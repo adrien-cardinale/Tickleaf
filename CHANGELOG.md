@@ -4,6 +4,16 @@ All notable changes to Tickleaf are documented here. The format follows [Keep a 
 
 The section matching the released version is attached automatically as the GitHub release notes.
 
+## [Unreleased]
+
+### Changed
+
+- A new look, in light and dark themes. The sidebar sits on a soft background and the content opens in a raised panel with rounded corners. Every view, dialog and menu follows it.
+- The interface uses the DM Sans font, bundled with the app so it also works offline.
+- An account block at the bottom of the sidebar replaces the former footer lines. It shows the open account and the synchronization status, and its menu holds the account switcher, **Synchroniser** and the theme.
+- Project sections become cards with a count of their open tasks. A distribution bar under the project title shows how its open tasks spread across sections.
+- On mobile, a tab bar at the bottom gives access to **Aujourd’hui**, **Focus**, **Projets** and **Plus**, and a floating **+** button opens quick add.
+
 ## [0.6.0] - 2026-11-07
 
 ### Added

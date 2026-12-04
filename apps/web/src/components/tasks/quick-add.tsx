@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react"
 import { type FormEvent, type KeyboardEvent, useState } from "react"
+import { Kbd } from "@/components/kbd"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useWorkspace } from "@/components/workspace-context"
@@ -67,9 +68,7 @@ function QuickAddForm({ context, placeholder }: QuickAddProps) {
           className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-[15px]"
         />
         <span aria-hidden="true" className="shrink-0">
-          <kbd className="rounded-md border border-border-tree px-2 py-0.5 font-sans text-xs text-muted-foreground">
-            /
-          </kbd>
+          <Kbd className="px-2 py-0.5 font-sans">/</Kbd>
         </span>
         <Button type="submit" className="h-10 rounded-full px-5 font-semibold pointer-coarse:h-11">
           {labels.quickAdd.submit}

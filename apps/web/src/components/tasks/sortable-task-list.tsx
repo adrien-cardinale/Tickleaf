@@ -111,7 +111,7 @@ export function SortableTaskRow({ task, now, projectName, placeholder = false }:
       {...attributes}
       {...listeners}
       aria-label={labels.task.dragHandle(task.title)}
-      className="mt-0.5 grid size-[18px] shrink-0 cursor-grab touch-none place-items-center rounded-sm text-muted-foreground outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing pointer-coarse:size-[22px] pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
+      className="relative mt-0.5 grid size-[18px] shrink-0 cursor-grab touch-none place-items-center rounded-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[11px] text-muted-foreground outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing pointer-coarse:size-[22px] pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
     >
       <GripVertical className="size-4" aria-hidden="true" />
     </button>

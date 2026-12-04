@@ -137,7 +137,7 @@ function DragPreview({ task, now, projectName }: { task: Task; now: Date; projec
     </span>
   )
   return (
-    <div className="overflow-hidden rounded-xl border border-border opacity-95 shadow-md">
+    <div className="overflow-hidden rounded-2xl border border-border opacity-95 shadow-md">
       <TaskRow task={task} now={now} projectName={projectName} handle={handle} />
     </div>
   )

@@ -16,7 +16,6 @@ const badgeVariants = cva(
         outline:
           "border-border text-foreground [a&]:hover:bg-app",
         ghost: "[a&]:hover:bg-app",
-        link: "text-primary underline-offset-4 [a&]:hover:underline",
       },
     },
     defaultVariants: {

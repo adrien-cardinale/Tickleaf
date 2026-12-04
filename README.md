@@ -129,7 +129,7 @@ The server is a blind, ordered log; clients do the merging.
 2. **Push**: local rows not yet sent (`sync_version` is `NULL`) go out in batches of 200, each sealed and appended to the log. Accepted rows get their sequence number as `sync_version`.
 3. **Conflicts**: the row with the most recent `updatedAt` wins. Deletions are soft (`deleted_at`) so they propagate between devices.
 
-Synchronization runs at startup, every 5 minutes, 5 seconds after each change, as soon as the tab goes to the background, when it comes back to the foreground, when the network comes back, and on demand from the sidebar.
+Synchronization runs at startup, every 5 minutes, 5 seconds after each change, as soon as the tab goes to the background, when it comes back to the foreground, when the network comes back, and on demand from the account menu at the bottom of the sidebar.
 
 ## Connecting a device
 
@@ -145,7 +145,7 @@ A device that already had data before this version goes through "Create a key" a
 A device can hold several accounts. Each account has its own key, its own encrypted database and its own relay address.
 
 - **Settings › Accounts** lists the accounts, renames them, opens another one (the app reloads) and adds one with the same create, restore or scan steps as the first launch.
-- With two accounts or more, an account switcher appears at the bottom of the sidebar.
+- With two accounts or more, the account menu at the bottom of the sidebar lists them and switches between them.
 - **Settings › This account** offers **Remove from this device**: it erases the key and the local database of the open account, then opens the next account or the welcome screen. Server data stays available to other devices.
 - With a relay, **Delete on the server** also calls `DELETE /api/account`: every device loses the data of this account.
 

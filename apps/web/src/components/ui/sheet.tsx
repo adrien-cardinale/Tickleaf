@@ -84,7 +84,7 @@ function SheetContent({
         {showCloseButton && (
           <SheetPrimitive.Close
             className={cn(
-              "absolute right-2 grid size-8 place-items-center rounded-full text-muted-foreground pointer-coarse:size-11 ring-offset-background transition-colors hover:bg-app hover:text-foreground focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none",
+              "absolute right-2 grid size-8 place-items-center rounded-full text-muted-foreground pointer-coarse:size-11 ring-offset-background transition-colors hover:bg-app hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 outline-hidden disabled:pointer-events-none",
               side === "bottom" ? "top-2" : "top-[calc(0.5rem+env(safe-area-inset-top))]"
             )}
           >

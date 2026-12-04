@@ -67,7 +67,7 @@ export function SectionTaskAdd({ project, section }: SectionTaskAddProps) {
         placeholder={text.addTaskPlaceholder(section.name)}
         autoComplete="off"
         enterKeyHint="done"
-        className="min-w-0 flex-1 rounded-full border-border bg-background px-4 dark:bg-background"
+        className="min-w-0 flex-1"
       />
       <Button type="submit" className="rounded-full font-semibold">
         {labels.quickAdd.submit}

@@ -58,7 +58,6 @@ export function NewSectionForm({ projectId }: NewSectionFormProps) {
         onBlur={() => name.trim() === "" && close()}
         placeholder={text.namePlaceholder}
         autoComplete="off"
-        className="rounded-full border-border bg-background px-4 dark:bg-background"
       />
     </form>
   )

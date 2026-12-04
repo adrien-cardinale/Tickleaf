@@ -84,7 +84,7 @@ function FocusStar({ focused, onToggle }: FocusStarProps) {
       aria-label={focused ? labels.task.menu.unfocus : labels.task.menu.focus}
       title={focused ? labels.task.menu.unfocus : labels.task.menu.focus}
       className={cn(
-        "mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-sm outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-[22px]",
+        "relative mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-sm outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-[22px] pointer-coarse:after:absolute pointer-coarse:after:-inset-[11px]",
         focused
           ? "text-focus"
           : "text-muted-foreground hover:text-foreground pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100",
@@ -141,7 +141,7 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
         className={cn(
           "group relative flex min-h-12 items-center gap-3 border-t border-border-inner bg-background py-1.5 pr-4 transition-colors hover:bg-app md:min-h-0 md:items-start md:px-4 md:py-3",
           selectedTaskId === task.id && "bg-app inset-ring inset-ring-border-tree",
-          selected && "bg-primary/10 hover:bg-primary/15",
+          selected && "bg-primary/10 hover:bg-primary/10",
         )}
       >
         <PriorityCheck

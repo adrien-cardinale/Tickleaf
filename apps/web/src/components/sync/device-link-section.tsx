@@ -9,6 +9,8 @@ import { readRecoveryKey } from "@/lib/crypto/onboarding"
 import { labels } from "@/lib/labels"
 
 const text = labels.settings.deviceLink
+const QR_BACKGROUND = "#ffffff"
+const QR_FOREGROUND = "#000000"
 
 function absoluteServerUrl(serverUrl: string | null): string | null {
   if (serverUrl === null) return null
@@ -49,14 +51,14 @@ export function DeviceLinkSection({ serverUrl }: { serverUrl: string | null }) {
             <AlertDescription>{text.secretDescription}</AlertDescription>
           </Alert>
           {/* Fond blanc et modules noirs en dur : un scanner lit mal un QR code aux couleurs du thème sombre. */}
-          <div className="w-full max-w-72 rounded-md border bg-white p-3">
+          <div className="w-full max-w-72 rounded-2xl border p-3" style={{ backgroundColor: QR_BACKGROUND }}>
             <QRCodeSVG
               value={link}
               size={256}
               level="M"
               marginSize={2}
-              bgColor="#ffffff"
-              fgColor="#000000"
+              bgColor={QR_BACKGROUND}
+              fgColor={QR_FOREGROUND}
               className="block h-auto w-full"
             />
           </div>

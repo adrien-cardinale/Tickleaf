@@ -35,7 +35,7 @@ function AccountMenu() {
             <button
               type="button"
               className={cn(
-                "flex min-w-0 flex-1 items-center gap-2.5 text-left group-data-[collapsible=icon]:flex-none",
+                "relative flex min-w-0 flex-1 items-center gap-2.5 text-left group-data-[collapsible=icon]:flex-none pointer-coarse:after:absolute pointer-coarse:after:-inset-2",
                 ROUND_CONTROL,
               )}
             >
@@ -80,7 +80,7 @@ function SettingsLink({ onNavigate }: { onNavigate: () => void }) {
           aria-label={settingsItem.title}
           aria-current={isActive ? "page" : undefined}
           className={cn(
-            "grid size-[30px] shrink-0 place-items-center text-foreground-secondary hover:bg-sidebar-accent hover:text-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground pointer-coarse:size-10 [&>svg]:size-4",
+            "relative grid size-[30px] shrink-0 place-items-center pointer-coarse:after:absolute pointer-coarse:after:-inset-0.5 text-foreground-secondary hover:bg-sidebar-accent hover:text-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground pointer-coarse:size-10 [&>svg]:size-4",
             ROUND_CONTROL,
           )}
         >

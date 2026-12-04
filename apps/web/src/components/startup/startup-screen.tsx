@@ -8,24 +8,26 @@ const SCREEN_PADDING = "px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1
 
 export function StartupLoading() {
   return (
-    <main className={`flex min-h-svh ${SCREEN_PADDING}`} aria-busy="true">
+    <main className={`flex min-h-svh gap-3 bg-app ${SCREEN_PADDING}`} aria-busy="true">
       <span className="sr-only">{labels.boot.opening}</span>
-      <div className="hidden w-64 shrink-0 flex-col gap-2 border-r pr-4 md:flex">
+      <div className="hidden w-[248px] shrink-0 flex-col gap-2 pr-3 md:flex">
         <Skeleton className="h-8 w-32" />
         <Skeleton className="mt-4 h-7 w-full" />
         <Skeleton className="h-7 w-full" />
         <Skeleton className="h-7 w-full" />
         <Skeleton className="h-7 w-full" />
       </div>
-      <div className="mx-auto flex w-full max-w-[720px] flex-col gap-5 md:px-6">
-        <Skeleton className="h-7 w-48" />
-        <div className="flex gap-2">
-          <Skeleton className="h-9 flex-1" />
-          <Skeleton className="h-9 w-24" />
+      <div className="min-w-0 flex-1 md:rounded-[20px] md:border md:border-border md:bg-background md:p-6">
+        <div className="mx-auto flex w-full max-w-[720px] flex-col gap-5">
+          <Skeleton className="h-7 w-48" />
+          <div className="flex gap-2">
+            <Skeleton className="h-9 flex-1" />
+            <Skeleton className="h-9 w-24" />
+          </div>
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-2/3" />
         </div>
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-2/3" />
       </div>
     </main>
   )

@@ -2,16 +2,16 @@ import type { ProjectColor } from "@tickleaf/core"
 import { cn } from "@/lib/utils"
 
 const PROJECT_COLOR_CLASSES: Record<ProjectColor, string> = {
-  gray: "bg-muted-foreground",
-  red: "bg-red-500 dark:bg-red-400",
-  orange: "bg-orange-500 dark:bg-orange-400",
-  yellow: "bg-yellow-500 dark:bg-yellow-400",
-  green: "bg-green-600 dark:bg-green-500",
-  teal: "bg-teal-500 dark:bg-teal-400",
-  blue: "bg-blue-500 dark:bg-blue-400",
-  indigo: "bg-indigo-500 dark:bg-indigo-400",
-  purple: "bg-purple-500 dark:bg-purple-400",
-  pink: "bg-pink-500 dark:bg-pink-400",
+  gray: "bg-project-gray",
+  red: "bg-project-red",
+  orange: "bg-project-orange",
+  yellow: "bg-project-yellow",
+  green: "bg-project-green",
+  teal: "bg-project-teal",
+  blue: "bg-project-blue",
+  indigo: "bg-project-indigo",
+  purple: "bg-project-purple",
+  pink: "bg-project-pink",
 }
 
 type ProjectDotProps = {

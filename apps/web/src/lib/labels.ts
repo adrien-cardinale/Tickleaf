@@ -183,7 +183,6 @@ export const labels = {
       moveTitle: "Déplacer le projet",
       moveDescription: (name: string) => `Choisissez le nouveau parent de « ${name} ».`,
       moveToRoot: "Aucun (racine)",
-      breadcrumb: "Projets parents",
       subprojects: "Sous-projets",
       subprojectCount: (count: number) =>
         `${count} ${plural(count, "tâche", "tâches")} ${plural(count, "ouverte", "ouvertes")}`,
