@@ -169,7 +169,7 @@ Each task can be put in focus for the current day, from the star on its row, the
 
 ## Reminders
 
-The task detail sets a reminder date and time. The desktop and Android apps show a notification at that time; the web build stores the reminder but never rings. On the desktop, the reminder only rings while the app is open. On Android, the system schedules it, so it rings with the app closed.
+The task detail sets a reminder at the due time or a delay before it, and the reminder follows the task when its due date or time moves. The desktop and Android apps show a notification at that time; the web build stores the reminder but never rings. On the desktop, the reminder only rings while the app is open. On Android, the system schedules it, so it rings with the app closed.
 
 ## Places
 

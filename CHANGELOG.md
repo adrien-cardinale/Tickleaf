@@ -4,15 +4,27 @@ All notable changes to Tickleaf are documented here. The format follows [Keep a 
 
 The section matching the released version is attached automatically as the GitHub release notes.
 
-## [Unreleased]
+## [0.7.0] - 2026-12-04
+
+### Added
+
+- Reminders relative to the due time. In the task detail, **Rappel** offers the due time itself or a delay before it, in minutes, hours or days, and the reminder follows the task when its due date or time moves.
+- A distribution bar under the project title shows how the open tasks of a project spread across its sections.
+- On mobile, a tab bar at the bottom gives access to **Aujourd’hui**, **Focus**, **Projets** and **Plus**, and a floating **+** button opens quick add for the current view.
 
 ### Changed
 
 - A new look, in light and dark themes. The sidebar sits on a soft background and the content opens in a raised panel with rounded corners. Every view, dialog and menu follows it.
 - The interface uses the DM Sans font, bundled with the app so it also works offline.
 - An account block at the bottom of the sidebar replaces the former footer lines. It shows the open account and the synchronization status, and its menu holds the account switcher, **Synchroniser** and the theme.
-- Project sections become cards with a count of their open tasks. A distribution bar under the project title shows how its open tasks spread across sections.
-- On mobile, a tab bar at the bottom gives access to **Aujourd’hui**, **Focus**, **Projets** and **Plus**, and a floating **+** button opens quick add.
+- Task groups become cards with a count of their tasks, in projects and in every list view.
+- The breadcrumb moves to the bar at the top of the content panel, next to the search field, and names every view. On the desktop, the content scrolls inside the panel.
+- Quick add shows its syntax as chips under the field: `demain`, `à 14h`, `chaque lundi`, `!focus`, `p1…p4`, `#Projet`.
+
+### Fixed
+
+- The task detail scrolls when the desktop window is too short to show it whole.
+- A reminder stays when the due date or time is cleared, "1 day before" keeps the same clock time across a daylight saving change, and a reminder already in the past is flagged.
 
 ## [0.6.0] - 2026-11-07
 
