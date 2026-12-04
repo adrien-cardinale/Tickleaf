@@ -111,7 +111,7 @@ export function SortableTaskRow({ task, now, projectName, placeholder = false }:
       {...attributes}
       {...listeners}
       aria-label={labels.task.dragHandle(task.title)}
-      className="-mr-1.5 mt-0.5 grid size-[18px] shrink-0 cursor-grab touch-none place-items-center rounded-sm text-muted-foreground outline-none transition-opacity focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing pointer-coarse:size-[22px] pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
+      className="mt-0.5 grid size-[18px] shrink-0 cursor-grab touch-none place-items-center rounded-sm text-muted-foreground outline-none transition-opacity focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing pointer-coarse:size-[22px] pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
     >
       <GripVertical className="size-4" aria-hidden="true" />
     </button>
@@ -121,7 +121,7 @@ export function SortableTaskRow({ task, now, projectName, placeholder = false }:
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(verticalOnly(transform)), transition }}
-      className={cn(isDragging && (placeholder ? "opacity-40" : "relative z-10 bg-background opacity-90 shadow-md"))}
+      className={cn(isDragging && (placeholder ? "opacity-40" : "relative z-10 opacity-90 shadow-md"))}
     >
       <TaskRow task={task} now={now} projectName={projectName} handle={handle} />
     </div>

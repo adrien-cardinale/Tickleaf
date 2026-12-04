@@ -132,12 +132,12 @@ function sameOrder(left: readonly string[], right: readonly string[]): boolean {
 
 function DragPreview({ task, now, projectName }: { task: Task; now: Date; projectName: string | null }) {
   const handle = (
-    <span className="-mr-1.5 mt-0.5 grid size-[18px] shrink-0 cursor-grabbing place-items-center text-muted-foreground pointer-coarse:size-[22px]">
+    <span className="mt-0.5 grid size-[18px] shrink-0 cursor-grabbing place-items-center text-muted-foreground pointer-coarse:size-[22px]">
       <GripVertical className="size-4" aria-hidden="true" />
     </span>
   )
   return (
-    <div className="bg-background opacity-90 shadow-md">
+    <div className="overflow-hidden rounded-xl border border-border opacity-95 shadow-md">
       <TaskRow task={task} now={now} projectName={projectName} handle={handle} />
     </div>
   )

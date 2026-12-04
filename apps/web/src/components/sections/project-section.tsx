@@ -28,7 +28,7 @@ export function ProjectSection({ project, section, tasks, now }: ProjectSectionP
       name={section.name}
       onDone={() => setEditing(false)}
       onRename={(name) => void rename(section.id, name)}
-      className="h-7 text-sm font-semibold"
+      className="h-7 text-[15px] font-bold md:text-[15px]"
     />
   ) : (
     section.name
@@ -37,7 +37,7 @@ export function ProjectSection({ project, section, tasks, now }: ProjectSectionP
   return (
     <TaskSection
       title={title}
-      detail={tasks.length > 0 ? String(tasks.length) : undefined}
+      count={tasks.length}
       action={
         <SectionMenu name={section.name} onRename={() => setEditing(true)} onDelete={() => void remove(section.id)} />
       }

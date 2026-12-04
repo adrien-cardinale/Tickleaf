@@ -3,10 +3,10 @@ import { Check } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const PRIORITY_CLASSES: Record<Priority, string> = {
-  1: "border-red-600 text-red-600 bg-red-600/10 dark:border-red-400 dark:text-red-400 dark:bg-red-400/10",
-  2: "border-amber-600 text-amber-600 bg-amber-600/10 dark:border-amber-400 dark:text-amber-400 dark:bg-amber-400/10",
+  1: "border-priority-1 text-priority-1",
+  2: "border-priority-2 text-priority-2",
   3: "border-foreground text-foreground",
-  4: "border-ring text-ring",
+  4: "border-checkbox text-checkbox",
 }
 
 const DONE_CLASSES = "border-muted-foreground bg-muted-foreground text-background"

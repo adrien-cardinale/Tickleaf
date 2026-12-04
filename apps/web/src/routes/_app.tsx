@@ -52,7 +52,7 @@ function AppShell({ children }: { children: ReactNode }) {
           </header>
           <div
             data-scroll-restoration-id={APP_SCROLL_ID}
-            className="flex-1 px-4 pt-6 pb-[calc(3rem+env(safe-area-inset-bottom))] text-sm sm:px-6 md:min-h-0 md:overflow-y-auto"
+            className="flex-1 px-4 pt-6 pb-[calc(3rem+env(safe-area-inset-bottom))] text-sm sm:px-6 md:min-h-0 md:overflow-y-auto md:px-0 md:pt-0 md:pb-[env(safe-area-inset-bottom)]"
           >
             {children}
           </div>
@@ -80,7 +80,7 @@ function AppError({ error }: ErrorComponentProps) {
   usePageTitle(labels.error.title)
   return (
     <AppShell>
-      <Card className="mx-auto max-w-lg">
+      <Card className="mx-auto max-w-lg md:my-9">
         <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
           <p className="font-medium">{labels.error.loadFailed}</p>
           <p className="text-sm text-muted-foreground">

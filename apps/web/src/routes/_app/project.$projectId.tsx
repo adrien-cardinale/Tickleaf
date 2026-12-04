@@ -8,6 +8,7 @@ import {
   sortManually,
 } from "@tickleaf/core"
 import { useState } from "react"
+import { DistributionBar, type DistributionEntry } from "@/components/distribution-bar"
 import { MoveProjectDialog } from "@/components/move-project-dialog"
 import { ProjectMenu } from "@/components/project-menu"
 import { ProjectTitle } from "@/components/project-title"
@@ -74,6 +75,10 @@ function ProjectPage() {
     ...sections.map((section) => ({ id: section.id, tasks: items.filter((task) => task.sectionId === section.id) })),
   ]
   const tasksOf = (columnId: string) => columns.find((column) => column.id === columnId)?.tasks ?? []
+  const distribution: DistributionEntry[] = [
+    { id: UNSECTIONED, name: text.section, count: unsectioned.length },
+    ...sections.map((section) => ({ id: section.id, name: section.name, count: tasksOf(section.id).length })),
+  ]
   const openByProject = countTasks(allTasks, today).byProject
   const openCountOf = (subproject: Project) => countWithDescendants(projects, openByProject, subproject.id)
   const closeDialog = (open: boolean) => {
@@ -103,7 +108,7 @@ function ProjectPage() {
       }
       documentTitle={project.name}
       description={text.description(items.length)}
-      actions={
+      titleAction={
         <ProjectMenu
           color={project.color}
           onColorChange={(color) => void setColor(project.id, color)}
@@ -114,12 +119,14 @@ function ProjectPage() {
           onArchive={() => void archiveProject()}
         />
       }
+      actions={sections.length > 0 && <DistributionBar entries={distribution} />}
     >
       <QuickAdd context={{ due: null, project }} placeholder={labels.quickAdd.placeholderProject(project.name)} />
       <TaskBoard columns={columns} now={now} projectNameOf={NO_PROJECT_NAME} onMove={moveTask}>
         {(sections.length === 0 || unsectioned.length > 0) && (
           <TaskSection
             title={text.section}
+            count={unsectioned.length}
             tasks={unsectioned}
             now={now}
             empty={text.empty}

@@ -19,7 +19,7 @@ function isDoFirst(quadrant: MatrixQuadrant): boolean {
 
 function QuadrantBadge({ quadrant, count }: { quadrant: MatrixQuadrant; count: number }) {
   if (isDoFirst(quadrant)) {
-    return <Badge className="bg-red-50 text-red-600 tabular-nums dark:bg-red-400/12 dark:text-red-400">{count}</Badge>
+    return <Badge className="bg-overdue/10 text-overdue tabular-nums">{count}</Badge>
   }
   return (
     <Badge variant="secondary" className="tabular-nums">
@@ -31,7 +31,7 @@ function QuadrantBadge({ quadrant, count }: { quadrant: MatrixQuadrant; count: n
 function QuadrantTitle({ quadrant }: { quadrant: MatrixQuadrant }) {
   const title = labels.views.matrix.quadrants[quadrant].title
   if (!isDoFirst(quadrant)) return title
-  return <span className="text-red-600 dark:text-red-400">{title}</span>
+  return <span className="text-overdue">{title}</span>
 }
 
 function MatrixPage() {

@@ -64,7 +64,13 @@ export function ProjectMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" aria-label={text.actions} title={text.actions}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="rounded-full text-foreground-secondary"
+            aria-label={text.actions}
+            title={text.actions}
+          >
             <Ellipsis />
           </Button>
         </DropdownMenuTrigger>

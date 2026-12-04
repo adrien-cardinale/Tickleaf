@@ -17,7 +17,7 @@ export function ProjectTitle({ name, editing, onEditingChange, onRename }: Proje
         name={name}
         onDone={() => onEditingChange(false)}
         onRename={onRename}
-        className="h-9 text-[22px] font-semibold tracking-tight md:text-[22px]"
+        className="h-auto py-1 text-[40px] leading-none font-bold tracking-[-0.04em] pointer-coarse:h-auto md:text-5xl md:leading-none"
       />
     )
   }

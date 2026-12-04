@@ -100,11 +100,8 @@ export const labels = {
     placeholderToday: "Ajouter une tâche pour aujourd’hui…",
     placeholderProject: (project: string) => `Ajouter une tâche dans ${project}…`,
     submit: "Ajouter",
-    hintBefore: "Tape",
-    hintOr: "ou",
-    hintAfter: "dans la phrase.",
-    hintShortcut: "pour écrire.",
-    hintTokens: ["demain", "à 14h", "lundi", "chaque lundi", "!focus"],
+    hintLabel: "Syntaxe reconnue",
+    hintTokens: ["demain", "à 14h", "chaque lundi", "!focus", "p1…p4", "#Projet"],
   },
   views: {
     today: {
@@ -162,6 +159,7 @@ export const labels = {
       description: (count: number) =>
         `${count} ${plural(count, "tâche", "tâches")} ${plural(count, "ouverte", "ouvertes")}`,
       section: "Tâches",
+      distribution: (parts: readonly string[]) => `Répartition : ${parts.join(", ")}`,
       empty: "Aucune tâche ouverte dans ce projet.",
       notFound: "Ce projet n’existe pas ou a été archivé.",
       backToInbox: "Aller à la boîte de réception",

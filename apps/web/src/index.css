@@ -43,6 +43,10 @@
   --neutral-mid: #8a8f9c;
   --status-ok: #1f9d57;
   --primary-count: #c8f169;
+  --priority-1: #e7000b;
+  --priority-2: #d46a00;
+  --overdue: #c10007;
+  --focus: #d46a00;
 }
 
 .dark {
@@ -84,6 +88,10 @@
   --neutral-mid: #8a8f9c;
   --status-ok: #1f9d57;
   --primary-count: #474c59;
+  --priority-1: #ff6467;
+  --priority-2: #ffb900;
+  --overdue: #ff6467;
+  --focus: #ffb900;
 }
 
 @theme inline {
@@ -129,6 +137,10 @@
   --color-neutral-mid: var(--neutral-mid);
   --color-status-ok: var(--status-ok);
   --color-primary-count: var(--primary-count);
+  --color-priority-1: var(--priority-1);
+  --color-priority-2: var(--priority-2);
+  --color-overdue: var(--overdue);
+  --color-focus: var(--focus);
   --font-sans: "DM Sans Variable", system-ui, sans-serif;
 }
 

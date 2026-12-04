@@ -20,7 +20,7 @@ export function SectionMenu({ name, onRename, onDelete }: SectionMenuProps) {
         <Button
           variant="ghost"
           size="icon"
-          className="size-7"
+          className="size-7 rounded-full text-foreground-secondary"
           aria-label={text.actions(name)}
           title={text.actions(name)}
         >

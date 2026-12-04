@@ -9,6 +9,7 @@ import { TaskRow } from "./task-row"
 type TaskSectionProps = {
   title: ReactNode
   detail?: string
+  count?: number
   badge?: ReactNode
   action?: ReactNode
   tasks: readonly Task[]
@@ -28,7 +29,18 @@ type TaskListProps = Pick<
 
 function EmptySection({ text }: { text: string | null | undefined }) {
   if (text === null) return <div className="h-2" />
-  return <p className="py-8 text-center text-muted-foreground">{text ?? labels.views.emptySection}</p>
+  return (
+    <p className="border-t border-border-inner py-8 text-center text-muted-foreground">
+      {text ?? labels.views.emptySection}
+    </p>
+  )
+}
+
+function CountChip({ count }: { count: number | undefined }) {
+  if (!count) return null
+  return (
+    <span className="rounded-full bg-brand px-[9px] py-px text-xs font-bold text-on-brand tabular-nums">{count}</span>
+  )
 }
 
 function TaskList({ tasks, now, empty, projectNameOf, onReorder, columnId, placeDetailOf }: TaskListProps) {
@@ -63,6 +75,7 @@ function TaskList({ tasks, now, empty, projectNameOf, onReorder, columnId, place
 export function TaskSection({
   title,
   detail,
+  count,
   badge,
   action,
   tasks,
@@ -75,13 +88,16 @@ export function TaskSection({
   placeDetailOf,
 }: TaskSectionProps) {
   return (
-    <section className="flex flex-col">
-      <h2 className="flex items-center gap-2 border-b pb-2 text-sm font-semibold tracking-tight">
-        {title}
-        {detail && <span className="font-normal text-muted-foreground">{detail}</span>}
-        {badge}
-        {action && <span className="ml-auto">{action}</span>}
-      </h2>
+    <section className="flex flex-col overflow-hidden rounded-2xl border border-border bg-section">
+      <div className="flex items-center gap-2 px-4 py-3">
+        <h2 className="flex min-w-0 flex-1 items-center gap-2 text-[15px] font-bold [overflow-wrap:anywhere]">
+          {title}
+          {detail && <span className="font-normal text-muted-foreground">{detail}</span>}
+          <CountChip count={count} />
+          {badge}
+        </h2>
+        {action && <div className="-my-1 shrink-0">{action}</div>}
+      </div>
       <TaskList
         tasks={tasks}
         now={now}

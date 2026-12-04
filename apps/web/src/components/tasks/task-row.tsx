@@ -65,7 +65,7 @@ function SelectCheck({ task, selected, selecting, onToggle }: SelectCheckProps) 
       tabIndex={selecting ? 0 : -1}
       aria-label={labels.selection.select(task.title)}
       className={cn(
-        "-mr-1 mt-0.5 transition-opacity pointer-coarse:size-[18px]",
+        "mt-0.5 transition-opacity pointer-coarse:size-[18px]",
         !selecting &&
           "pointer-coarse:hidden pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100",
       )}
@@ -86,7 +86,7 @@ function FocusStar({ focused, onToggle }: FocusStarProps) {
       className={cn(
         "mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-sm outline-none transition-opacity focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:size-[22px]",
         focused
-          ? "text-amber-500"
+          ? "text-focus"
           : "text-muted-foreground hover:text-foreground pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100",
       )}
     >
@@ -96,7 +96,7 @@ function FocusStar({ focused, onToggle }: FocusStarProps) {
 }
 
 function dueClass(task: Task, now: Date): string {
-  if (isOverdue(task, now)) return "text-red-600 dark:text-red-400"
+  if (isOverdue(task, now)) return "text-overdue"
   if (task.completedAt === null && task.due === todayIso(now)) return "font-medium text-foreground"
   return ""
 }
@@ -139,13 +139,11 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
     <TaskContextMenu task={task} today={today}>
       <div
         className={cn(
-          "group flex items-start gap-3 border-b px-2 py-2.5 transition-colors hover:bg-muted/50",
-          selectedTaskId === task.id && "bg-muted",
+          "group relative flex items-start gap-3 border-t border-border-inner bg-background px-4 py-3 transition-colors hover:bg-app",
+          selectedTaskId === task.id && "bg-app inset-ring inset-ring-border-tree",
           selected && "bg-primary/10 hover:bg-primary/15",
         )}
       >
-        <SelectCheck task={task} selected={selected} selecting={selecting} onToggle={() => toggleSelected(task.id)} />
-        {handle}
         <PriorityCheck
           priority={task.priority}
           done={done}
@@ -158,10 +156,13 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
           onMouseDown={keepTextUnselected}
           onKeyDown={toggleOnKey}
           {...rowAttributes}
-          className="min-w-0 flex-1 cursor-pointer rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="min-w-0 flex-1 cursor-pointer text-left outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
         >
           <span
-            className={cn("block leading-snug [overflow-wrap:anywhere]", done && "text-muted-foreground line-through")}
+            className={cn(
+              "block leading-snug font-medium text-foreground [overflow-wrap:anywhere]",
+              done && "text-muted-foreground line-through",
+            )}
           >
             {task.title}
           </span>
@@ -202,6 +203,10 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
             </span>
           )}
         </button>
+        <div className="flex shrink-0 items-start gap-1.5">
+          <SelectCheck task={task} selected={selected} selecting={selecting} onToggle={() => toggleSelected(task.id)} />
+          {handle}
+        </div>
         {!done && <FocusStar focused={focused} onToggle={() => void focus(task, today)} />}
         {done && (
           <Button variant="ghost" size="sm" className="self-center" onClick={() => void toggle(task)}>

@@ -1,6 +1,5 @@
 import { Plus } from "lucide-react"
 import { type FormEvent, type KeyboardEvent, useState } from "react"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useSectionActions } from "@/hooks/use-section-actions"
 import { labels } from "@/lib/labels"
@@ -35,9 +34,13 @@ export function NewSectionForm({ projectId }: NewSectionFormProps) {
 
   if (!open) {
     return (
-      <Button variant="ghost" className="self-center text-muted-foreground" onClick={() => setOpen(true)}>
-        <Plus /> {text.add}
-      </Button>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex items-center gap-2 self-center rounded-full border-[1.5px] border-dashed border-border-dashed px-4 py-2 font-medium text-foreground-secondary outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:py-3"
+      >
+        <Plus className="size-4" aria-hidden="true" /> {text.add}
+      </button>
     )
   }
 
@@ -55,6 +58,7 @@ export function NewSectionForm({ projectId }: NewSectionFormProps) {
         onBlur={() => name.trim() === "" && close()}
         placeholder={text.namePlaceholder}
         autoComplete="off"
+        className="rounded-full border-border bg-background px-4 dark:bg-background"
       />
     </form>
   )

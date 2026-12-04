@@ -3,30 +3,52 @@ import { usePageTitle } from "@/hooks/use-page-title"
 import { cn } from "@/lib/utils"
 
 const WIDTH_CLASSES = {
-  default: "max-w-[720px]",
-  wide: "max-w-[1100px]",
+  default: "max-w-[760px]",
+  wide: "max-w-[1148px]",
 } as const
 
 type ViewPageProps = {
   title: ReactNode
   documentTitle: string
   description?: string
+  titleAction?: ReactNode
   actions?: ReactNode
   width?: keyof typeof WIDTH_CLASSES
   children: ReactNode
 }
 
-export function ViewPage({ title, documentTitle, description, actions, width = "default", children }: ViewPageProps) {
+type ViewHeaderProps = Pick<ViewPageProps, "title" | "description" | "titleAction" | "actions">
+
+function ViewHeader({ title, description, titleAction, actions }: ViewHeaderProps) {
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-5">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="min-w-0 text-[40px] leading-none font-bold tracking-[-0.04em] text-balance md:text-5xl md:leading-none">
+            {title}
+          </h1>
+          {titleAction}
+        </div>
+        {description && <p className="text-foreground-secondary">{description}</p>}
+      </div>
+      {actions}
+    </header>
+  )
+}
+
+export function ViewPage({
+  title,
+  documentTitle,
+  description,
+  titleAction,
+  actions,
+  width = "default",
+  children,
+}: ViewPageProps) {
   usePageTitle(documentTitle)
   return (
-    <div className={cn("mx-auto flex w-full flex-col gap-5", WIDTH_CLASSES[width])}>
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-[22px] leading-tight font-semibold tracking-tight text-balance">{title}</h1>
-          {description && <p className="mt-1 text-muted-foreground">{description}</p>}
-        </div>
-        {actions}
-      </div>
+    <div className={cn("mx-auto flex w-full flex-col gap-7 md:px-6 md:pt-9 md:pb-10", WIDTH_CLASSES[width])}>
+      <ViewHeader title={title} description={description} titleAction={titleAction} actions={actions} />
       {children}
     </div>
   )

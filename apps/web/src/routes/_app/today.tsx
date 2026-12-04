@@ -29,11 +29,7 @@ function TodayPage() {
       {hasOverdue && (
         <TaskSection
           title={text.overdue}
-          badge={
-            <Badge className="bg-red-50 text-red-600 tabular-nums dark:bg-red-400/12 dark:text-red-400">
-              {view.overdue.length}
-            </Badge>
-          }
+          badge={<Badge className="bg-overdue/10 text-overdue tabular-nums">{view.overdue.length}</Badge>}
           action={
             <Button variant="link" className="h-auto p-0" onClick={() => void rescheduleOverdue(now)}>
               {text.reschedule}

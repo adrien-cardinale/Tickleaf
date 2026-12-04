@@ -39,14 +39,21 @@ export function SectionTaskAdd({ project, section }: SectionTaskAddProps) {
 
   if (!open) {
     return (
-      <Button variant="ghost" size="sm" className="self-start text-muted-foreground" onClick={() => setOpen(true)}>
-        <Plus /> {text.addTask}
-      </Button>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex w-full items-center gap-3 border-t border-border-inner px-4 py-[11px] text-left text-foreground-secondary outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      >
+        <span aria-hidden="true" className="grid w-[18px] shrink-0 place-items-center">
+          <Plus className="size-4" />
+        </span>
+        {text.addTask}
+      </button>
     )
   }
 
   return (
-    <form onSubmit={submit} className="flex gap-2 pt-2">
+    <form onSubmit={submit} className="flex gap-2 border-t border-border-inner px-3 py-2">
       <label className="sr-only" htmlFor={inputId}>
         {text.addTask}
       </label>
@@ -60,9 +67,11 @@ export function SectionTaskAdd({ project, section }: SectionTaskAddProps) {
         placeholder={text.addTaskPlaceholder(section.name)}
         autoComplete="off"
         enterKeyHint="done"
-        className="min-w-0 flex-1"
+        className="min-w-0 flex-1 rounded-full border-border bg-background px-4 dark:bg-background"
       />
-      <Button type="submit">{labels.quickAdd.submit}</Button>
+      <Button type="submit" className="rounded-full font-semibold">
+        {labels.quickAdd.submit}
+      </Button>
     </form>
   )
 }
