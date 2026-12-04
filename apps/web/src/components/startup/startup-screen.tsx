@@ -38,7 +38,7 @@ type StartupFailureProps = {
 
 export function StartupFailure({ message, onRetry }: StartupFailureProps) {
   return (
-    <main className={`flex min-h-svh items-start justify-center sm:items-center ${SCREEN_PADDING}`}>
+    <main className={`flex min-h-svh items-start justify-center bg-app sm:items-center ${SCREEN_PADDING}`}>
       <div className="w-full max-w-md space-y-4">
         <Alert variant="destructive">
           <TriangleAlert />

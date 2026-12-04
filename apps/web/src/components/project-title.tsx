@@ -26,7 +26,7 @@ export function ProjectTitle({ name, editing, onEditingChange, onRename }: Proje
       type="button"
       onClick={() => onEditingChange(true)}
       title={labels.views.project.rename}
-      className="max-w-full cursor-text truncate rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="max-w-full cursor-text truncate rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {name}
     </button>

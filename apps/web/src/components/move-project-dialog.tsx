@@ -28,7 +28,7 @@ function TargetButton({ name, depth, current, onSelect }: TargetButtonProps) {
         aria-current={current ? "true" : undefined}
         style={{ paddingLeft: `${0.5 + depth * 1.25}rem` }}
         className={cn(
-          "flex h-8 w-full items-center gap-2 rounded-md pr-2 text-left text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          "flex h-8 w-full items-center gap-2 rounded-lg pr-2 text-left text-sm hover:bg-app focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
           current && "font-medium",
         )}
       >

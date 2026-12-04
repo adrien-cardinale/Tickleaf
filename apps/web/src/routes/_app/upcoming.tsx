@@ -29,6 +29,7 @@ function UpcomingPage() {
             key={day.date}
             title={heading.title}
             detail={heading.detail}
+            count={day.tasks.length}
             tasks={day.tasks}
             now={now}
             empty={text.emptyDay}
@@ -37,9 +38,19 @@ function UpcomingPage() {
         )
       })}
       {view.later.length > 0 && (
-        <TaskSection title={text.later} tasks={view.later} now={now} projectNameOf={projectNameOf} />
+        <TaskSection
+          title={text.later}
+          count={view.later.length}
+          tasks={view.later}
+          now={now}
+          projectNameOf={projectNameOf}
+        />
       )}
-      {isEmpty && <p className="py-8 text-center text-muted-foreground">{text.empty}</p>}
+      {isEmpty && (
+        <p className="rounded-2xl border border-border bg-section py-8 text-center text-muted-foreground">
+          {text.empty}
+        </p>
+      )}
     </ViewPage>
   )
 }

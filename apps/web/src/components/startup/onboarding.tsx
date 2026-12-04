@@ -221,7 +221,7 @@ export function OnboardingSteps({ onDone }: { onDone: () => void }) {
 
 export function Onboarding({ onDone }: { onDone: () => void }) {
   return (
-    <main className="flex min-h-svh items-start justify-center bg-muted/40 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:items-center sm:px-6">
+    <main className="flex min-h-svh items-start justify-center bg-app px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:items-center sm:px-6">
       <Card className="w-full max-w-lg">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">

@@ -130,7 +130,7 @@ export function AccountsCard() {
         <CardDescription>{text.description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <ul className="divide-y">
+        <ul className="divide-y divide-border-inner">
           {index?.accounts.map((account) => (
             <AccountRow key={account.id} account={account} active={account.id === index.activeId} />
           ))}

@@ -19,7 +19,8 @@
   --muted-foreground: #5b6170;
   --accent: #f3f4f1;
   --accent-foreground: #15171c;
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: #c10007;
+  --destructive-foreground: #ffffff;
   --border: #e1e3dd;
   --input: #e1e3dd;
   --ring: #15171c;
@@ -47,6 +48,7 @@
   --priority-2: #d46a00;
   --overdue: #c10007;
   --focus: #d46a00;
+  --overlay: rgb(21 23 28 / 50%);
 }
 
 .dark {
@@ -64,7 +66,8 @@
   --muted-foreground: #9ba093;
   --accent: #101210;
   --accent-foreground: #f1f3ec;
-  --destructive: oklch(0.704 0.191 22.216);
+  --destructive: #ff6467;
+  --destructive-foreground: #181b18;
   --border: #2a2e29;
   --input: #2a2e29;
   --ring: #f1f3ec;
@@ -114,6 +117,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -141,6 +145,7 @@
   --color-priority-2: var(--priority-2);
   --color-overdue: var(--overdue);
   --color-focus: var(--focus);
+  --color-overlay: var(--overlay);
   --font-sans: "DM Sans Variable", system-ui, sans-serif;
 }
 

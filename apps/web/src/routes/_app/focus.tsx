@@ -32,8 +32,9 @@ function Suggestions({ suggestions, now, projectNameOf, onAddAll }: SuggestionsP
   return (
     <TaskSection
       title={text.suggestions}
+      count={suggestions.length}
       action={
-        <Button variant="link" className="h-auto p-0" onClick={onAddAll}>
+        <Button variant="outline" size="sm" onClick={onAddAll}>
           {text.addAll}
         </Button>
       }
@@ -76,6 +77,7 @@ function FocusPage() {
     >
       <TaskSection
         title={text.section}
+        count={view.tasks.length}
         tasks={view.tasks}
         now={now}
         empty={text.empty}

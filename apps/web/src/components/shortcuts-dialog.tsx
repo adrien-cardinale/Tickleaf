@@ -66,7 +66,7 @@ function ShortcutSection({ group }: { group: ShortcutGroup }) {
   return (
     <section>
       <h3 className="mb-1 text-xs font-medium text-muted-foreground">{text.groups[group]}</h3>
-      <ul className="divide-y text-sm">
+      <ul className="divide-y divide-border-inner text-sm">
         {items.map((shortcut) => (
           <ShortcutItem key={shortcut.id} shortcut={shortcut} />
         ))}

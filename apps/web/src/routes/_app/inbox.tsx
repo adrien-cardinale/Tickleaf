@@ -23,6 +23,7 @@ function InboxPage() {
       <QuickAdd context={INBOX_CONTEXT} placeholder={labels.quickAdd.placeholder} />
       <TaskSection
         title={text.section}
+        count={inbox.length}
         tasks={inbox}
         now={now}
         empty={text.empty}

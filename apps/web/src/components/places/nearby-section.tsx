@@ -24,6 +24,7 @@ function NearbyList({ nearby, now, projectNameOf }: NearbyListProps) {
   return (
     <TaskSection
       title={labels.places.nearby}
+      count={nearby.length}
       tasks={nearby.map((entry) => entry.task)}
       now={now}
       projectNameOf={projectNameOf}

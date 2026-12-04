@@ -84,7 +84,7 @@ function FocusStar({ focused, onToggle }: FocusStarProps) {
       aria-label={focused ? labels.task.menu.unfocus : labels.task.menu.focus}
       title={focused ? labels.task.menu.unfocus : labels.task.menu.focus}
       className={cn(
-        "mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-sm outline-none transition-opacity focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:size-[22px]",
+        "mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-sm outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-[22px]",
         focused
           ? "text-focus"
           : "text-muted-foreground hover:text-foreground pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100",

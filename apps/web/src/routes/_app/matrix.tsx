@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router"
 import { buildMatrixView, MATRIX_QUADRANTS, type MatrixQuadrant } from "@tickleaf/core"
 import { QuickAdd } from "@/components/tasks/quick-add"
 import { TaskSection } from "@/components/tasks/task-section"
-import { Badge } from "@/components/ui/badge"
 import { ViewPage } from "@/components/view-page"
 import { useViewData } from "@/hooks/use-view-data"
 import { labels } from "@/lib/labels"
@@ -17,23 +16,6 @@ function isDoFirst(quadrant: MatrixQuadrant): boolean {
   return quadrant === "doFirst"
 }
 
-function QuadrantBadge({ quadrant, count }: { quadrant: MatrixQuadrant; count: number }) {
-  if (isDoFirst(quadrant)) {
-    return <Badge className="bg-overdue/10 text-overdue tabular-nums">{count}</Badge>
-  }
-  return (
-    <Badge variant="secondary" className="tabular-nums">
-      {count}
-    </Badge>
-  )
-}
-
-function QuadrantTitle({ quadrant }: { quadrant: MatrixQuadrant }) {
-  const title = labels.views.matrix.quadrants[quadrant].title
-  if (!isDoFirst(quadrant)) return title
-  return <span className="text-overdue">{title}</span>
-}
-
 function MatrixPage() {
   const { today, now, openTasks, projectNameOf } = useViewData()
   const view = buildMatrixView(openTasks, today)
@@ -46,9 +28,11 @@ function MatrixPage() {
         {MATRIX_QUADRANTS.map((quadrant) => (
           <TaskSection
             key={quadrant}
-            title={<QuadrantTitle quadrant={quadrant} />}
+            title={text.quadrants[quadrant].title}
             detail={text.quadrants[quadrant].action}
-            badge={<QuadrantBadge quadrant={quadrant} count={view[quadrant].length} />}
+            count={view[quadrant].length}
+            tone={isDoFirst(quadrant) ? "overdue" : "default"}
+            className={isDoFirst(quadrant) ? "border-overdue/40" : undefined}
             tasks={view[quadrant]}
             now={now}
             empty={text.quadrants[quadrant].empty}

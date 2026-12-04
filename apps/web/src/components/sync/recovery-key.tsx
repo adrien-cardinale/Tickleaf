@@ -32,7 +32,7 @@ async function copyPhrase(phrase: string, container: HTMLElement): Promise<void>
 export function RecoveryKey({ phrase }: { phrase: string }) {
   return (
     <div className="space-y-2">
-      <p className="rounded-md border bg-muted/40 p-3 font-mono text-sm leading-relaxed tracking-wide break-words select-all">
+      <p className="rounded-2xl border border-border bg-app p-3 font-mono text-sm leading-relaxed tracking-wide break-words select-all">
         {phrase}
       </p>
       <Button

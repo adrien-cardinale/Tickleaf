@@ -2,6 +2,7 @@ import type { Task } from "@tickleaf/core"
 import type { ReactNode } from "react"
 import { useWorkspace } from "@/components/workspace-context"
 import { labels } from "@/lib/labels"
+import { cn } from "@/lib/utils"
 import { SortableTaskList } from "./sortable-task-list"
 import { BoardColumnList } from "./task-board"
 import { TaskRow } from "./task-row"
@@ -10,7 +11,8 @@ type TaskSectionProps = {
   title: ReactNode
   detail?: string
   count?: number
-  badge?: ReactNode
+  tone?: SectionTone
+  className?: string
   action?: ReactNode
   tasks: readonly Task[]
   now: Date
@@ -36,10 +38,19 @@ function EmptySection({ text }: { text: string | null | undefined }) {
   )
 }
 
-function CountChip({ count }: { count: number | undefined }) {
+type SectionTone = "default" | "overdue"
+
+const COUNT_TONE_CLASSES: Record<SectionTone, string> = {
+  default: "bg-brand text-on-brand",
+  overdue: "bg-overdue/10 text-overdue",
+}
+
+function CountChip({ count, tone }: { count: number | undefined; tone: SectionTone }) {
   if (!count) return null
   return (
-    <span className="rounded-full bg-brand px-[9px] py-px text-xs font-bold text-on-brand tabular-nums">{count}</span>
+    <span className={cn("rounded-full px-[9px] py-px text-xs font-bold tabular-nums", COUNT_TONE_CLASSES[tone])}>
+      {count}
+    </span>
   )
 }
 
@@ -76,7 +87,8 @@ export function TaskSection({
   title,
   detail,
   count,
-  badge,
+  tone = "default",
+  className,
   action,
   tasks,
   now,
@@ -88,13 +100,17 @@ export function TaskSection({
   placeDetailOf,
 }: TaskSectionProps) {
   return (
-    <section className="flex flex-col overflow-hidden rounded-2xl border border-border bg-section">
+    <section className={cn("flex flex-col overflow-hidden rounded-2xl border border-border bg-section", className)}>
       <div className="flex items-center gap-2 px-4 py-3">
-        <h2 className="flex min-w-0 flex-1 items-center gap-2 text-[15px] font-bold [overflow-wrap:anywhere]">
+        <h2
+          className={cn(
+            "flex min-w-0 flex-1 items-center gap-2 text-[15px] font-bold [overflow-wrap:anywhere]",
+            tone === "overdue" && "text-overdue",
+          )}
+        >
           {title}
           {detail && <span className="font-normal text-muted-foreground">{detail}</span>}
-          <CountChip count={count} />
-          {badge}
+          <CountChip count={count} tone={tone} />
         </h2>
         {action && <div className="-my-1 shrink-0">{action}</div>}
       </div>

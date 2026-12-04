@@ -120,7 +120,7 @@ export function SelectionBar() {
     <div
       role="toolbar"
       aria-label={labels.selection.toolbar}
-      className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1 rounded-lg border bg-popover p-1.5 text-sm text-popover-foreground shadow-lg"
+      className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1 rounded-3xl border border-border bg-background p-1.5 text-sm text-foreground shadow-md"
     >
       <span className="px-2 font-medium tabular-nums whitespace-nowrap" aria-live="polite">
         {labels.selection.count(selected.length)}

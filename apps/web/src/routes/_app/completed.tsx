@@ -20,7 +20,14 @@ function CompletedPage() {
   return (
     <ViewPage title={text.title} documentTitle={text.title} description={text.description(history.length)}>
       <QuickAdd context={COMPLETED_CONTEXT} placeholder={labels.quickAdd.placeholder} />
-      <TaskSection title={text.section} tasks={history} now={now} empty={text.empty} projectNameOf={projectNameOf} />
+      <TaskSection
+        title={text.section}
+        count={history.length}
+        tasks={history}
+        now={now}
+        empty={text.empty}
+        projectNameOf={projectNameOf}
+      />
     </ViewPage>
   )
 }

@@ -47,7 +47,7 @@ function TaskFocus({ task, today, projectName }: TaskFocusProps) {
   const meta = taskMeta(task, today, projectName)
   return (
     <div className="flex max-w-2xl flex-col items-center gap-3 text-center">
-      <h2 className="text-3xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere]">{task.title}</h2>
+      <h2 className="text-3xl font-bold tracking-[-0.03em] text-balance [overflow-wrap:anywhere]">{task.title}</h2>
       {task.description !== "" && (
         <p className="whitespace-pre-line text-muted-foreground [overflow-wrap:anywhere]">{task.description}</p>
       )}
@@ -83,7 +83,7 @@ function AllDone({ onExit }: { onExit: () => void }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
       <CircleCheckBig className="size-12 text-primary" aria-hidden="true" />
-      <h2 className="text-3xl font-semibold tracking-tight">{text.allDone}</h2>
+      <h2 className="text-3xl font-bold tracking-[-0.03em]">{text.allDone}</h2>
       <p className="text-muted-foreground">{text.allDoneDescription}</p>
       <Button onClick={onExit}>{text.quit}</Button>
     </div>

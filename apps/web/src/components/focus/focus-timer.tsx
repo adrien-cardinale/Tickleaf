@@ -62,7 +62,11 @@ function TimerControls({ countdown, minutes }: Omit<FocusTimerProps, "onMinutesC
 export function FocusTimer({ countdown, minutes, onMinutesChange }: FocusTimerProps) {
   return (
     <div className="flex flex-col items-center gap-4">
-      <p role="timer" aria-label={labels.focusSession.timer} className="text-6xl font-semibold tabular-nums">
+      <p
+        role="timer"
+        aria-label={labels.focusSession.timer}
+        className="text-6xl font-bold tracking-[-0.04em] tabular-nums"
+      >
         {formatCountdown(countdown.remainingSeconds)}
       </p>
       <p aria-live="polite" className="h-5 text-sm font-medium text-primary">

@@ -220,7 +220,7 @@ function PlaceSearch({ onPick, ref }: PlaceSearchProps) {
       {listOpen && (
         <div
           id={SEARCH_LIST_ID}
-          className="absolute inset-x-0 top-full z-10 mt-1 flex flex-col rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+          className="absolute inset-x-0 top-full z-10 mt-1 flex flex-col rounded-2xl border border-border bg-popover p-1 text-popover-foreground shadow-md"
         >
           <SearchStatus search={search} onPick={pickResult} />
         </div>
@@ -309,7 +309,7 @@ function PlaceMapPicker({ draft, searchRef, onConfirm, onCancel }: PlaceMapPicke
         <PlaceSearch ref={searchRef} onPick={(target) => placeAndFocus(target, SEARCH_ZOOM)} />
         {canReadPosition() && <LocateButton onLocate={(target) => placeAndFocus(target, LOCATED_ZOOM)} />}
       </div>
-      <div className="relative isolate z-0 h-[50dvh] overflow-hidden rounded-md border sm:h-80">
+      <div className="relative isolate z-0 h-[50dvh] overflow-hidden rounded-2xl border border-border sm:h-80">
         <MapContainer center={view.center} zoom={view.zoom} className="size-full">
           <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
           <SizeOnOpen />

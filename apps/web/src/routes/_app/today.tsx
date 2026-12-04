@@ -3,7 +3,6 @@ import { buildTodayView } from "@tickleaf/core"
 import { NearbySection } from "@/components/places/nearby-section"
 import { QuickAdd } from "@/components/tasks/quick-add"
 import { TaskSection } from "@/components/tasks/task-section"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ViewPage } from "@/components/view-page"
 import { useTaskActions } from "@/hooks/use-task-actions"
@@ -29,9 +28,10 @@ function TodayPage() {
       {hasOverdue && (
         <TaskSection
           title={text.overdue}
-          badge={<Badge className="bg-overdue/10 text-overdue tabular-nums">{view.overdue.length}</Badge>}
+          count={view.overdue.length}
+          tone="overdue"
           action={
-            <Button variant="link" className="h-auto p-0" onClick={() => void rescheduleOverdue(now)}>
+            <Button variant="outline" size="sm" onClick={() => void rescheduleOverdue(now)}>
               {text.reschedule}
             </Button>
           }
@@ -42,6 +42,7 @@ function TodayPage() {
       )}
       <TaskSection
         title={text.section}
+        count={view.today.length}
         tasks={view.today}
         now={now}
         empty={hasOverdue ? text.emptyAfterOverdue : text.empty}
