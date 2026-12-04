@@ -23,7 +23,7 @@ export function DistributionBar({ entries }: { entries: readonly DistributionEnt
   const segments = distributionSegments(entries)
   if (segments.length === 0) return null
   return (
-    <div className="flex w-[260px] max-w-full flex-col gap-2">
+    <div className="flex w-full flex-col gap-2 md:w-[260px] md:max-w-full">
       <div
         role="img"
         aria-label={labels.views.project.distribution(segments.map(entryText))}

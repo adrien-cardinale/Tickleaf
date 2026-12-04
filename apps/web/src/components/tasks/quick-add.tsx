@@ -1,5 +1,9 @@
+import { Plus } from "lucide-react"
 import { type FormEvent, type KeyboardEvent, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { useWorkspace } from "@/components/workspace-context"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { type QuickAddContext, useTaskActions } from "@/hooks/use-task-actions"
 import { useToday } from "@/hooks/use-today"
 import { labels } from "@/lib/labels"
@@ -25,7 +29,7 @@ function QuickAddHint() {
   )
 }
 
-export function QuickAdd({ context, placeholder }: QuickAddProps) {
+function QuickAddForm({ context, placeholder }: QuickAddProps) {
   const [value, setValue] = useState("")
   const today = useToday()
   const { add } = useTaskActions()
@@ -74,4 +78,39 @@ export function QuickAdd({ context, placeholder }: QuickAddProps) {
       <QuickAddHint />
     </div>
   )
+}
+
+function useFabHidden(): boolean {
+  const { selectedTaskId, selectedIds } = useWorkspace()
+  return selectedTaskId !== null || selectedIds.size > 0
+}
+
+function QuickAddSheet(props: QuickAddProps) {
+  const hidden = useFabHidden()
+  return (
+    <Sheet>
+      {!hidden && (
+        <SheetTrigger
+          aria-label={labels.quickAdd.label}
+          className="fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(var(--tab-bar-height)+1rem)] z-30 grid size-14 place-items-center rounded-full bg-brand text-on-brand shadow-fab outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          <Plus className="size-[22px]" strokeWidth={2.2} aria-hidden="true" />
+        </SheetTrigger>
+      )}
+      <SheetContent
+        side="bottom"
+        showCloseButton={false}
+        aria-describedby={undefined}
+        className="gap-0 px-4 pt-5 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+      >
+        <SheetTitle className="sr-only">{labels.quickAdd.label}</SheetTitle>
+        <QuickAddForm {...props} />
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+export function QuickAdd(props: QuickAddProps) {
+  const isMobile = useIsMobile()
+  return isMobile ? <QuickAddSheet {...props} /> : <QuickAddForm {...props} />
 }

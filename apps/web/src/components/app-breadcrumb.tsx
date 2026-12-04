@@ -1,11 +1,11 @@
 import { Link, useMatchRoute, useParams } from "@tanstack/react-router"
-import { ancestorsOf, type Project } from "@tickleaf/core"
+import { ancestorsOf, type Project, type ProjectColor } from "@tickleaf/core"
 import { navigationItems, settingsItem } from "@/components/navigation"
+import { ProjectDot } from "@/components/project-dot"
 import { labels } from "@/lib/labels"
 import { useProjects } from "@/lib/queries"
-import { cn } from "@/lib/utils"
 
-type Trail = { ancestors: readonly Project[]; current: string }
+type Trail = { ancestors: readonly Project[]; current: string; color?: ProjectColor }
 
 const pageItems = [...navigationItems, settingsItem]
 
@@ -17,7 +17,7 @@ function useTrail(): Trail | null {
   if (projectId !== undefined) {
     const project = projects.find((candidate) => candidate.id === projectId)
     if (!project) return { ancestors: [], current: labels.views.project.fallbackTitle }
-    return { ancestors: ancestorsOf(projects, project.id), current: project.name }
+    return { ancestors: ancestorsOf(projects, project.id), current: project.name, color: project.color }
   }
 
   const page = pageItems.find((item) => matchRoute({ to: item.to }))
@@ -29,8 +29,12 @@ export function AppBreadcrumb() {
   if (!trail) return null
 
   return (
-    <nav aria-label={labels.nav.breadcrumb} className={cn("min-w-0", trail.ancestors.length === 0 && "max-md:hidden")}>
-      <ol className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
+    <nav
+      aria-label={labels.nav.breadcrumb}
+      className="min-w-0 max-md:flex max-md:flex-1 max-md:items-center max-md:gap-2"
+    >
+      {trail.color && <ProjectDot color={trail.color} className="md:hidden" />}
+      <ol className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground max-md:text-sm max-md:text-foreground-secondary">
         {trail.ancestors.map((ancestor) => (
           <li key={ancestor.id} className="flex min-w-0 items-center gap-2">
             <Link
@@ -43,7 +47,10 @@ export function AppBreadcrumb() {
             <span aria-hidden="true">/</span>
           </li>
         ))}
-        <li aria-current="page" className="min-w-0 truncate font-medium text-foreground">
+        <li
+          aria-current="page"
+          className="min-w-0 truncate font-medium text-foreground max-md:font-normal max-md:text-foreground-secondary"
+        >
           {trail.current}
         </li>
       </ol>

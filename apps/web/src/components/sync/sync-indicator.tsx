@@ -3,13 +3,14 @@ import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/co
 import { labels } from "@/lib/labels"
 import { describeSyncState, describeSyncStatus } from "@/lib/sync/sync-labels"
 import { isSyncConfigured, syncNow, useSyncState } from "@/lib/sync/sync-store"
+import { cn } from "@/lib/utils"
 import { SyncStatusIcon } from "./sync-status-icon"
 
-export function SyncIndicator() {
+export function SyncIndicator({ className }: { className?: string }) {
   const state = useSyncState()
   return (
     <span
-      className="flex min-w-0 items-center gap-1.5 text-xs text-foreground-secondary"
+      className={cn("flex min-w-0 items-center gap-1.5 text-xs text-foreground-secondary", className)}
       title={describeSyncState(state)}
     >
       <SyncStatusIcon state={state} />

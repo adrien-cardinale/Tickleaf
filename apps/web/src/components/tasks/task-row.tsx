@@ -139,7 +139,7 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
     <TaskContextMenu task={task} today={today}>
       <div
         className={cn(
-          "group relative flex items-start gap-3 border-t border-border-inner bg-background px-4 py-3 transition-colors hover:bg-app",
+          "group relative flex min-h-12 items-center gap-3 border-t border-border-inner bg-background py-1.5 pr-4 transition-colors hover:bg-app md:min-h-0 md:items-start md:px-4 md:py-3",
           selectedTaskId === task.id && "bg-app inset-ring inset-ring-border-tree",
           selected && "bg-primary/10 hover:bg-primary/15",
         )}

@@ -56,8 +56,8 @@ createRoot(rootElement).render(
           </AppBoot>
           <Toaster
             position="bottom-center"
-            offset={{ bottom: "calc(env(safe-area-inset-bottom) + 24px)" }}
-            mobileOffset={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)" }}
+            offset={{ bottom: "calc(var(--bottom-inset) + 24px)" }}
+            mobileOffset={{ bottom: "calc(var(--bottom-inset) + 12px)" }}
           />
         </TooltipProvider>
       </QueryClientProvider>

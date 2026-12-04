@@ -21,7 +21,7 @@ type ViewHeaderProps = Pick<ViewPageProps, "title" | "description" | "titleActio
 
 function ViewHeader({ title, description, titleAction, actions }: ViewHeaderProps) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-5">
+    <header className="flex flex-wrap items-end justify-between gap-4 md:gap-5">
       <div className="flex min-w-0 flex-col gap-1.5">
         <div className="flex min-w-0 items-center gap-2">
           <h1 className="min-w-0 text-[40px] leading-none font-bold tracking-[-0.04em] text-balance md:text-5xl md:leading-none">
@@ -47,7 +47,7 @@ export function ViewPage({
 }: ViewPageProps) {
   usePageTitle(documentTitle)
   return (
-    <div className={cn("mx-auto flex w-full flex-col gap-7 md:px-6 md:pt-9 md:pb-10", WIDTH_CLASSES[width])}>
+    <div className={cn("mx-auto flex w-full flex-col gap-4 md:gap-7 md:px-6 md:pt-9 md:pb-10", WIDTH_CLASSES[width])}>
       <ViewHeader title={title} description={description} titleAction={titleAction} actions={actions} />
       {children}
     </div>

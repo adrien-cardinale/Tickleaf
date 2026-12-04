@@ -25,15 +25,22 @@ export function PriorityCheck({ priority, done, label, onToggle }: PriorityCheck
       onClick={onToggle}
       aria-label={label}
       aria-pressed={done}
-      className={cn(
-        "group/check mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-[22px]",
-        done ? DONE_CLASSES : PRIORITY_CLASSES[priority],
-      )}
+      className="group/check -mr-3 grid h-11 w-12 shrink-0 place-items-center outline-none md:mt-0.5 md:mr-0 md:size-[18px] md:rounded-full md:focus-visible:ring-2 md:focus-visible:ring-ring md:pointer-coarse:size-[22px]"
     >
-      <Check
-        strokeWidth={3}
-        className={cn("size-2.5 transition-opacity", done ? "opacity-100" : "opacity-0 group-hover/check:opacity-100")}
-      />
+      <span
+        className={cn(
+          "grid size-5 place-items-center rounded-full border-[1.5px] group-focus-visible/check:ring-2 group-focus-visible/check:ring-ring md:size-full md:group-focus-visible/check:ring-0",
+          done ? DONE_CLASSES : PRIORITY_CLASSES[priority],
+        )}
+      >
+        <Check
+          strokeWidth={3}
+          className={cn(
+            "size-2.5 transition-opacity",
+            done ? "opacity-100" : "opacity-0 group-hover/check:opacity-100",
+          )}
+        />
+      </span>
     </button>
   )
 }
