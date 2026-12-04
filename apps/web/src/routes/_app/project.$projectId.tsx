@@ -1,6 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import {
-  ancestorsOf,
   canAddSubproject,
   childProjectsOf,
   countTasks,
@@ -10,7 +9,6 @@ import {
 } from "@tickleaf/core"
 import { useState } from "react"
 import { MoveProjectDialog } from "@/components/move-project-dialog"
-import { ProjectBreadcrumb } from "@/components/project-breadcrumb"
 import { ProjectMenu } from "@/components/project-menu"
 import { ProjectTitle } from "@/components/project-title"
 import { NewSectionForm } from "@/components/sections/new-section-form"
@@ -105,7 +103,6 @@ function ProjectPage() {
       }
       documentTitle={project.name}
       description={text.description(items.length)}
-      breadcrumb={<ProjectBreadcrumb ancestors={ancestorsOf(projects, project.id)} />}
       actions={
         <ProjectMenu
           color={project.color}

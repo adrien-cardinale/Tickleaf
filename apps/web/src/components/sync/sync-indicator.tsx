@@ -1,6 +1,5 @@
-import { Link } from "@tanstack/react-router"
 import { RefreshCw } from "lucide-react"
-import { SidebarMenuAction, SidebarMenuButton, useSidebar } from "@/components/ui/sidebar"
+import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { labels } from "@/lib/labels"
 import { describeSyncState, describeSyncStatus } from "@/lib/sync/sync-labels"
 import { isSyncConfigured, syncNow, useSyncState } from "@/lib/sync/sync-store"
@@ -8,27 +7,30 @@ import { SyncStatusIcon } from "./sync-status-icon"
 
 export function SyncIndicator() {
   const state = useSyncState()
-  const { isMobile, setOpenMobile } = useSidebar()
-  const description = describeSyncState(state)
+  return (
+    <span
+      className="flex min-w-0 items-center gap-1.5 text-xs text-foreground-secondary"
+      title={describeSyncState(state)}
+    >
+      <SyncStatusIcon state={state} />
+      <span className="truncate">{describeSyncStatus(state)}</span>
+    </span>
+  )
+}
 
+export function SyncMenuItems() {
+  const state = useSyncState()
+  if (!isSyncConfigured(state)) return null
   return (
     <>
-      <SidebarMenuButton asChild tooltip={description}>
-        <Link to="/settings" replace={isMobile} onClick={() => setOpenMobile(false)} aria-label={description}>
-          <SyncStatusIcon status={state.status} />
-          <span className="truncate">{describeSyncStatus(state)}</span>
-        </Link>
-      </SidebarMenuButton>
-      {isSyncConfigured(state) && (
-        <SidebarMenuAction
-          title={labels.sync.syncNow}
-          aria-label={labels.sync.syncNow}
-          disabled={state.status === "syncing"}
-          onClick={() => void syncNow()}
-        >
-          <RefreshCw />
-        </SidebarMenuAction>
-      )}
+      <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+        {describeSyncState(state)}
+      </DropdownMenuLabel>
+      <DropdownMenuItem disabled={state.status === "syncing"} onClick={() => void syncNow()}>
+        <RefreshCw />
+        {labels.sync.syncNow}
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
     </>
   )
 }

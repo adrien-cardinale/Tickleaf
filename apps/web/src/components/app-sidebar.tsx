@@ -2,13 +2,11 @@ import { Link, useMatchRoute } from "@tanstack/react-router"
 import { countTasks } from "@tickleaf/core"
 import { Plus } from "lucide-react"
 import { useState } from "react"
-import { AccountSwitcher } from "@/components/account-switcher"
+import { AccountBlock } from "@/components/account-block"
 import { BrandMark } from "@/components/brand-mark"
-import { navigationItems, settingsItem } from "@/components/navigation"
+import { navigationItems } from "@/components/navigation"
 import { NewProjectForm } from "@/components/new-project-form"
 import { SidebarProjectTree } from "@/components/sidebar-project-tree"
-import { SyncIndicator } from "@/components/sync/sync-indicator"
-import { ThemeToggle } from "@/components/theme-toggle"
 import {
   Sidebar,
   SidebarContent,
@@ -30,23 +28,7 @@ import { useProjects, useTasks } from "@/lib/queries"
 
 function CountBadge({ value }: { value: number }) {
   if (value === 0) return null
-  return <SidebarMenuBadge className="font-normal text-muted-foreground tabular-nums">{value}</SidebarMenuBadge>
-}
-
-function SettingsMenuItem({ onNavigate }: { onNavigate: () => void }) {
-  const matchRoute = useMatchRoute()
-  const { isMobile } = useSidebar()
-  const isActive = Boolean(matchRoute({ to: settingsItem.to }))
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={isActive} tooltip={settingsItem.title}>
-        <Link to={settingsItem.to} replace={isMobile} onClick={onNavigate} aria-current={isActive ? "page" : undefined}>
-          <settingsItem.icon />
-          <span>{settingsItem.title}</span>
-        </Link>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  )
+  return <SidebarMenuBadge>{value}</SidebarMenuBadge>
 }
 
 export function AppSidebar() {
@@ -62,9 +44,13 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex h-8 items-center gap-2 px-2 text-[15px] font-semibold tracking-tight">
-          <BrandMark className="size-5 shrink-0" />
-          <span className="group-data-[collapsible=icon]:hidden">{labels.app.name}</span>
+        <div className="flex items-center gap-2.5 px-2 py-1 group-data-[collapsible=icon]:px-0.5">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-on-brand">
+            <BrandMark className="size-[15px]" />
+          </span>
+          <span className="text-[17px] font-bold tracking-[-0.02em] group-data-[collapsible=icon]:hidden">
+            {labels.app.name}
+          </span>
         </div>
       </SidebarHeader>
       <SidebarContent>
@@ -95,9 +81,7 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
         <SidebarGroup>
-          <SidebarGroupLabel className="text-xs font-medium tracking-[0.06em] uppercase">
-            {labels.nav.projects}
-          </SidebarGroupLabel>
+          <SidebarGroupLabel>{labels.nav.projects}</SidebarGroupLabel>
           <SidebarGroupAction
             title={labels.nav.newProject}
             aria-label={labels.nav.newProject}
@@ -123,16 +107,7 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <ThemeToggle />
-          </SidebarMenuItem>
-          <SettingsMenuItem onNavigate={closeMobileSidebar} />
-          <SidebarMenuItem>
-            <SyncIndicator />
-          </SidebarMenuItem>
-          <AccountSwitcher />
-        </SidebarMenu>
+        <AccountBlock onNavigate={closeMobileSidebar} />
       </SidebarFooter>
     </Sidebar>
   )

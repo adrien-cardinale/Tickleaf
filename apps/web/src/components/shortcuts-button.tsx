@@ -9,7 +9,12 @@ export function ShortcutsButton() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon" className="hidden size-7 md:inline-flex" onClick={openShortcuts}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="hidden size-7 rounded-full text-foreground-secondary md:inline-flex"
+          onClick={openShortcuts}
+        >
           <Keyboard />
           <span className="sr-only">{labels.shortcuts.title}</span>
         </Button>

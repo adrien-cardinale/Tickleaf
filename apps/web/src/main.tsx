@@ -10,6 +10,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { bootApp } from "@/lib/boot"
 import { blockNativeContextMenu } from "@/lib/native-context-menu"
 import { isDesktopBuild, isTauri } from "@/lib/runtime"
+import { APP_SCROLL_SELECTOR } from "@/lib/scroll"
 import { routeTree } from "./routeTree.gen"
 import "@fontsource-variable/dm-sans"
 import "./index.css"
@@ -32,6 +33,7 @@ const router = createRouter({
   defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
   scrollRestoration: true,
+  scrollToTopSelectors: [APP_SCROLL_SELECTOR],
 })
 
 declare module "@tanstack/react-router" {

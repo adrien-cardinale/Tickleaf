@@ -35,26 +35,22 @@ type ProjectItemProps = { node: ProjectNode<Project>; tree: ProjectTreeContext }
 
 function CountBadge({ value, className }: { value: number; className?: string }) {
   if (value === 0) return null
-  return (
-    <SidebarMenuBadge className={cn("font-normal text-muted-foreground tabular-nums", className)}>
-      {value}
-    </SidebarMenuBadge>
-  )
+  return <SidebarMenuBadge className={cn("top-[7px]", className)}>{value}</SidebarMenuBadge>
 }
 
-function ToggleAction({ node, tree, className }: ProjectItemProps & { className?: string }) {
+function ToggleAction({ node, tree }: ProjectItemProps) {
   if (node.children.length === 0) return null
   const open = tree.isOpen(node)
   const label = open ? labels.nav.collapseProject(node.project.name) : labels.nav.expandProject(node.project.name)
   return (
     <SidebarMenuAction
-      className={className}
+      className="top-[7px]"
       aria-label={label}
       title={label}
       aria-expanded={open}
       onClick={() => tree.toggle(node.project.id)}
     >
-      <ChevronRight className={cn("transition-transform", open && "rotate-90")} />
+      <ChevronRight className={cn("size-3.5! transition-transform", open && "rotate-90")} />
     </SidebarMenuAction>
   )
 }
@@ -70,7 +66,7 @@ function ProjectLink({ node, tree, ...slotProps }: ProjectItemProps & ComponentP
       onClick={tree.onNavigate}
       aria-current={active ? "page" : undefined}
     >
-      <span className="grid size-4 shrink-0 place-items-center" aria-hidden="true">
+      <span className="grid size-2 shrink-0 place-items-center group-data-[collapsible=icon]:size-4" aria-hidden="true">
         <ProjectDot color={node.project.color} />
       </span>
       <span>{node.project.name}</span>
@@ -93,7 +89,7 @@ function ProjectMenuArea({ node, tree, children }: ProjectItemProps & { children
 function ChildProjects({ node, tree }: ProjectItemProps) {
   if (node.children.length === 0 || !tree.isOpen(node)) return null
   return (
-    <SidebarMenuSub className="mr-0">
+    <SidebarMenuSub>
       {node.children.map((child) => (
         <SubProjectItem key={child.project.id} node={child} tree={tree} />
       ))}
@@ -116,8 +112,8 @@ function SubProjectItem({ node, tree }: ProjectItemProps) {
           </ContextMenuTrigger>
         </SidebarMenuSubButton>
       </ProjectMenuArea>
-      <ToggleAction node={node} tree={tree} className="top-1" />
-      <CountBadge value={tree.countOf(node)} className={cn("top-1", hasChildren && "right-7")} />
+      <ToggleAction node={node} tree={tree} />
+      <CountBadge value={tree.countOf(node)} className={cn(hasChildren && "right-8")} />
       <ChildProjects node={node} tree={tree} />
     </SidebarMenuSubItem>
   )
@@ -132,7 +128,7 @@ function RootProjectItem({ node, tree }: ProjectItemProps) {
           asChild
           isActive={tree.isActive(node.project.id)}
           tooltip={node.project.name}
-          className={cn(hasChildren && "group-has-data-[sidebar=menu-action]/menu-item:pr-14")}
+          className={cn("h-8.5", hasChildren && "group-has-data-[sidebar=menu-action]/menu-item:pr-14")}
         >
           <ContextMenuTrigger asChild>
             <ProjectLink node={node} tree={tree} />
@@ -140,7 +136,7 @@ function RootProjectItem({ node, tree }: ProjectItemProps) {
         </SidebarMenuButton>
       </ProjectMenuArea>
       <ToggleAction node={node} tree={tree} />
-      <CountBadge value={tree.countOf(node)} className={cn(hasChildren && "right-7")} />
+      <CountBadge value={tree.countOf(node)} className={cn(hasChildren && "right-8")} />
       <ChildProjects node={node} tree={tree} />
     </SidebarMenuItem>
   )

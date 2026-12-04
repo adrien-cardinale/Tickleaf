@@ -1,6 +1,7 @@
 import { createFileRoute, type ErrorComponentProps, Outlet, useRouter } from "@tanstack/react-router"
 import { RotateCw } from "lucide-react"
 import type { ReactNode } from "react"
+import { AppBreadcrumb } from "@/components/app-breadcrumb"
 import { AppSidebar } from "@/components/app-sidebar"
 import { BrandMark } from "@/components/brand-mark"
 import { PlaceScheduler } from "@/components/place-scheduler"
@@ -19,6 +20,7 @@ import { usePageTitle } from "@/hooks/use-page-title"
 import { labels } from "@/lib/labels"
 import { projectsQuery, tasksQuery } from "@/lib/queries"
 import { isAndroid, isTauri } from "@/lib/runtime"
+import { APP_SCROLL_ID } from "@/lib/scroll"
 
 export const Route = createFileRoute("/_app")({
   loader: ({ context }) =>
@@ -35,19 +37,25 @@ function KeyboardShortcuts() {
 function AppShell({ children }: { children: ReactNode }) {
   return (
     <WorkspaceProvider>
-      <SidebarProvider>
+      <SidebarProvider className="bg-app">
         <AppSidebar />
         <SidebarInset>
-          <header className="sticky top-0 z-10 flex min-h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-3 border-b bg-background/88 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-[8px]">
-            <SidebarTrigger className="-ml-1" />
+          <header className="sticky top-0 z-10 flex min-h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-3 border-b bg-background/88 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-[8px] md:static md:min-h-0 md:border-border-inner md:bg-background md:px-5 md:py-3 md:backdrop-blur-none">
+            <SidebarTrigger className="-ml-1 rounded-full text-foreground-secondary" />
             <span className="flex items-center gap-2 text-[15px] font-semibold tracking-tight md:hidden">
               <BrandMark className="size-5" />
               {labels.app.name}
             </span>
+            <AppBreadcrumb />
             <SearchField />
             <ShortcutsButton />
           </header>
-          <div className="flex-1 px-4 pt-6 pb-[calc(3rem+env(safe-area-inset-bottom))] text-sm sm:px-6">{children}</div>
+          <div
+            data-scroll-restoration-id={APP_SCROLL_ID}
+            className="flex-1 px-4 pt-6 pb-[calc(3rem+env(safe-area-inset-bottom))] text-sm sm:px-6 md:min-h-0 md:overflow-y-auto"
+          >
+            {children}
+          </div>
         </SidebarInset>
         <SelectionBar />
         <TaskDetailSheet />

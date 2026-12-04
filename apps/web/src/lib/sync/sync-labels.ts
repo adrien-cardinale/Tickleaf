@@ -17,6 +17,10 @@ export function describeSyncStatus(state: SyncState): string {
   return state.lastAt === null ? labels.sync.state.never : labels.sync.state.upToDate
 }
 
+export function isUpToDate(state: SyncState): boolean {
+  return state.status === "idle" && state.pendingCount === 0 && state.lastAt !== null
+}
+
 export function describeSyncState(state: SyncState): string {
   if (state.status === "local") return labels.sync.state.local
   return `${describeSyncStatus(state)} · ${formatLastSync(state.lastAt)}`

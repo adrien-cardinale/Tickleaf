@@ -144,6 +144,9 @@
   body {
     overscroll-behavior-y: none;
   }
+  [data-sidebar="sidebar"] svg.lucide {
+    stroke-width: 1.4;
+  }
   button,
   [role="button"],
   a {

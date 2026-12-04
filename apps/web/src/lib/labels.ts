@@ -33,6 +33,7 @@ export const labels = {
     expandProject: (name: string) => `Déplier ${name}`,
     collapseProject: (name: string) => `Replier ${name}`,
     settings: "Paramètres",
+    breadcrumb: "Fil d’Ariane",
   },
   colors: {
     gray: "Gris",
