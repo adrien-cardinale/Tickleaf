@@ -16,7 +16,8 @@
       "!apps/web/public",
       "!apps/desktop/src-tauri/plugins/*/android/build",
       "!apps/desktop/src-tauri/plugins/*/android/.tauri",
-      "!apps/desktop/src-tauri/plugins/*/permissions/schemas"
+      "!apps/desktop/src-tauri/plugins/*/permissions/schemas",
+      "!design"
     ]
   },
   "formatter": {

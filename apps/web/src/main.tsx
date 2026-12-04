@@ -11,6 +11,7 @@ import { bootApp } from "@/lib/boot"
 import { blockNativeContextMenu } from "@/lib/native-context-menu"
 import { isDesktopBuild, isTauri } from "@/lib/runtime"
 import { routeTree } from "./routeTree.gen"
+import "@fontsource-variable/dm-sans"
 import "./index.css"
 
 const queryClient = new QueryClient({

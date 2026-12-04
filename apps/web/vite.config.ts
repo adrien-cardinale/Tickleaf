@@ -13,7 +13,7 @@ const DESKTOP_MODE = "desktop"
 const STATIC_MODE = "static"
 const API_PROXY = { "/api": "http://localhost:3000" }
 const MOBILE_HMR_PORT = 5175
-const THEME_COLOR = "#ffffff"
+const THEME_COLOR = "#F3F4F1"
 const MAX_PRECACHE_BYTES = 4 * 1024 * 1024
 
 // GitHub Pages sert 404.html pour toute URL inconnue : une copie de index.html y fait démarrer la SPA.
