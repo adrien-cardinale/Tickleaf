@@ -6,55 +6,136 @@
 <title>Tickleaf — private task manager</title>
 <meta name="description" content="Local-first task app with end-to-end encrypted sync. Web, desktop and Android. Self-hostable.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
 </head>
 <body>
 <header class="top"><div class="wrap bar">
-<a class="brand" href="index.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 19.5C4.5 10.5 10 4.5 19.5 4.5c0 9.5-6 15-15 15z"/><path d="M9 12.5l2.2 2.2 4.3-4.6"/></svg>tickleaf</a>
-<nav><a href="docs/index.html">Docs</a><a href="download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn primary" href="app/">Open the app</a>
+<a class="brand" href="index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
+<nav><a href="docs/index.html">Docs</a><a href="download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="app/">Open the app</a>
 <button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
-<main>
-<section class="hero"><div class="wrap">
-<p class="eyebrow">Personal task manager</p>
-<h1>Plan your day.<br>Keep it to yourself.</h1>
-<p class="lead">Tickleaf keeps your tasks, projects and reminders on your device, works offline and syncs across your computers and phone. The server never sees anything in clear text.</p>
-<p class="cta"><a class="btn primary" href="docs/getting-started.html">Get started</a><a class="btn" href="download.html">Download</a><a class="btn" href="https://github.com/adrien-cardinale/Tickleaf">View on GitHub</a></p>
-<figure class="shot hero-shot">
-<img class="light" src="screenshots/today-light.webp" alt="The Today view: overdue tasks, then the tasks due today with their priority and project" width="1512" height="920">
-<img class="dark" src="screenshots/today-dark.webp" alt="The Today view in dark mode" width="1512" height="920" loading="lazy">
+<main class="landing">
+<section class="wrap intro">
+<p class="pill"><span class="dot" aria-hidden="true"></span>Personal task manager</p>
+<h1 class="display">Plan your day.<br><span class="hl">Keep it to yourself.</span></h1>
+<p class="intro-lead">Tickleaf keeps your tasks, projects and reminders on your device, works offline and syncs across your computers and phone. The server never sees anything in clear text.</p>
+<p class="actions"><a class="btn primary" href="docs/getting-started.html">Get started</a><a class="text-link" href="download.html">Download</a><a class="text-link" href="https://github.com/adrien-cardinale/Tickleaf">View on GitHub</a></p>
+</section>
+<div class="wrap">
+<figure class="today" role="img" aria-label="The Today view in Tickleaf: two overdue tasks, then three tasks due today with their priority and project">
+<div class="today-side">
+<span class="today-app">Tickleaf</span>
+<span class="today-nav"><span>Boîte de réception</span><span class="count">2</span></span>
+<span class="today-nav current"><span>Aujourd’hui</span><span class="count">8</span></span>
+<span class="today-nav"><span>À venir</span><span class="count">4</span></span>
+<span class="today-nav"><span>Terminées</span></span>
+<span class="today-label">PROJETS</span>
+<span class="today-nav"><span class="project"><span class="swatch blue"></span>Travail</span><span class="count">3</span></span>
+<span class="today-nav"><span class="project"><span class="swatch purple"></span>Maison</span><span class="count">4</span></span>
+<span class="today-nav"><span class="project"><span class="swatch green"></span>Perso</span><span class="count">3</span></span>
+<span class="today-nav"><span class="project"><span class="swatch orange"></span>Vacances à Lisbonne</span><span class="count">8</span></span>
+</div>
+<div class="today-main">
+<div class="today-head">
+<span class="today-title">Aujourd’hui</span>
+<span class="today-date">Samedi 17 octobre</span>
+</div>
+<div class="task-group late">
+<span class="task-group-head">En retard <span class="chip">2</span></span>
+<span class="task"><span class="check p1"></span><span class="task-title">Relire le rapport de projet</span><span class="task-due">Hier</span><span class="task-project">Travail</span></span>
+<span class="task"><span class="check p2"></span><span class="task-title">Renvoyer le formulaire de l’assurance</span><span class="task-due">Hier</span><span class="task-project">Perso</span></span>
+</div>
+<div class="task-group">
+<span class="task-group-head">Aujourd’hui <span class="chip">3</span></span>
+<span class="task"><span class="check p1"></span><span class="task-title">Préparer la présentation du sprint</span><span class="task-project">Travail</span></span>
+<span class="task"><span class="check p2"></span><span class="task-title">Payer la facture d’électricité</span><span class="task-project">Maison</span></span>
+<span class="task"><span class="check"></span><span class="task-title">Appeler le garage pour le service</span><span class="task-project">Maison</span></span>
+</div>
+</div>
 </figure>
-</div></section>
-<section class="wrap"><h2 class="sr">Features</h2>
-<div class="grid"><article class="card"><h3>Quick add</h3><p>Type “Call the bank tomorrow p1 #Admin”: the date, priority and project are read from the sentence.</p></article><article class="card"><h3>Today and upcoming</h3><p>Overdue tasks first, then today. The next seven days, day by day, then everything later.</p></article><article class="card"><h3>Projects and sections</h3><p>Group tasks into projects, split projects into sections, and keep an inbox for what is not sorted yet.</p></article><article class="card"><h3>Reminders</h3><p>Set a date and time on a task. The desktop and Android apps notify you when it is due.</p></article><article class="card"><h3>End-to-end encrypted</h3><p>Your data is encrypted on your device. The sync server is a relay that only stores opaque blobs.</p></article><article class="card"><h3>Local-first</h3><p>Everything runs on the device, online or not. Install it as a PWA, or use the native apps.</p></article><article class="card"><h3>Several accounts</h3><p>Keep personal and work tasks apart, each with its own key and server, and switch from the sidebar.</p></article><article class="card"><h3>Web, desktop and Android</h3><p>The same interface in the browser, on Windows, macOS and Linux, and on Android. Pair a phone by scanning a QR code.</p></article></div>
-<div class="shot-row">
-<figure class="shot">
-<img class="light" src="screenshots/project-light.webp" alt="A project split into sections, each with its own tasks" width="1512" height="920" loading="lazy">
-<img class="dark" src="screenshots/project-dark.webp" alt="A project with sections in dark mode" width="1512" height="920" loading="lazy">
-<figcaption>A project split into sections.</figcaption>
+</div>
+<section class="wrap feature">
+<div class="feature-text">
+<p class="kicker">PRIVATE</p>
+<h2>Nobody reads your list. Not even the server.</h2>
+<p>Your tasks are encrypted on your device before they are sent. Only your recovery key opens them on another device, and you are the one who holds it.</p>
+<ul class="dashes">
+<li>Pair a new device with the key or a QR code</li>
+<li><a href="docs/self-hosting.html">Point the app at your own server</a></li>
+<li>Or use no server and keep everything on one device</li>
+</ul>
+<p class="more"><a href="docs/encryption.html">How the encryption works →</a></p>
+</div>
+<figure class="cipher" role="img" aria-label="A task is readable on your device. It is encrypted before sync, so the server only stores unreadable bytes.">
+<div class="cipher-card">
+<span class="cipher-label">On your device</span>
+<span class="cipher-task"><span class="check"></span>Renvoyer le formulaire de l’assurance</span>
+</div>
+<span class="cipher-step"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>encrypted, then synced</span>
+<div class="cipher-card server">
+<span class="cipher-label">On the server</span>
+<span class="cipher-bytes">9f3a c41e 07bd e2a8 5d10 b6f3 88c2 1a4e</span>
+</div>
 </figure>
-<figure class="shot">
-<img class="light" src="screenshots/task-light.webp" alt="The task detail: due date, priority, reminder, project and section" width="1512" height="920" loading="lazy">
-<img class="dark" src="screenshots/task-dark.webp" alt="The task detail in dark mode" width="1512" height="920" loading="lazy">
-<figcaption>Task detail: due date, priority, reminder and section.</figcaption>
+</section>
+<section class="wrap feature">
+<figure class="quick" role="img" aria-label="Quick add: the sentence “Payer la facture d’électricité demain à 14h p1 #Maison” with the date, time, priority and project recognised">
+<div class="quick-input">
+<span>Payer la facture d’électricité</span>
+<span class="token">demain</span>
+<span class="token">à 14h</span>
+<span class="token">p1</span>
+<span class="token">#Maison</span>
+</div>
+<div class="quick-hints">
+<span>lundi</span>
+<span>dans 3 jours</span>
+<span>chaque lundi</span>
+<span>!focus</span>
+<span>p1…p4</span>
+</div>
 </figure>
-</div></section>
-<section class="band"><div class="wrap split">
-<div><h2>Your key, your data</h2>
-<p>On first launch Tickleaf generates a 32-byte master key and shows it as a recovery key. Everything is derived from it on your device: the user id, the auth secret and the AES-256-GCM encryption key. There is no password and no account to hand over.</p>
-<p><a href="docs/encryption.html">How the encryption works →</a></p></div>
-<pre class="code"><code>master key (32 bytes, stays on device)
- ├─ HKDF → user id        (public)
- ├─ HKDF → auth secret    (server stores SHA-256)
- └─ HKDF → AES-256-GCM key (never leaves device)</code></pre>
-</div></section>
-<section class="wrap"><h2>Self-host in a minute</h2>
-<pre class="code"><code>git clone https://github.com/adrien-cardinale/Tickleaf.git
-cd Tickleaf
-docker compose up -d --build
-# open http://localhost:3000</code></pre>
-<p>One container, one SQLite file. <a href="docs/self-hosting.html">Self-hosting guide →</a></p></section>
+<div class="feature-text">
+<p class="kicker">FAST</p>
+<h2>Type the task the way you would say it.</h2>
+<p>Write the date, the time, the priority and the project in the same sentence. Tickleaf files the task for you. Press <kbd>/</kbd> from anywhere to start typing.</p>
+</div>
+</section>
+<section class="wrap clear">
+<div class="feature-text">
+<p class="kicker">CLEAR</p>
+<h2>Know what to do next, not just what is left.</h2>
+</div>
+<div class="tiles">
+<article class="tile">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2"/></svg>
+<h3>Focus</h3>
+<p>Pick three to five tasks for the day, then start a session and work through them.</p>
+</article>
+<article class="tile">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+<h3>Eisenhower matrix</h3>
+<p>Priorities and due dates sort every task into do, plan, delegate or drop.</p>
+</article>
+<article class="tile">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5h7a3 3 0 00.6-5.9 4.2 4.2 0 00-8.1 1A2.5 2.5 0 004.5 12.5z"/></svg>
+<h3>Offline first</h3>
+<p>Everything works without a connection. Changes sync when your devices are back online.</p>
+</article>
+</div>
+</section>
+<section class="wrap closing">
+<div class="closing-panel">
+<h2>Your day, on your devices.</h2>
+<p>Open the app in your browser or download it for your computer and phone.</p>
+<a class="btn primary" href="docs/getting-started.html">Get started</a>
+</div>
+</section>
 </main>
-<footer class="foot"><div class="wrap">Tickleaf is a personal project. <a href="https://github.com/adrien-cardinale/Tickleaf">Source on GitHub</a>.</div></footer>
+<footer class="foot"><div class="wrap foot-bar">
+<span class="foot-brand">tickleaf</span>
+<nav aria-label="Footer"><a href="docs/index.html">Docs</a><a href="download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a></nav>
+</div></footer>
 <script src="site.js"></script>
 </body></html>
