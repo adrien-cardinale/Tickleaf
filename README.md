@@ -5,10 +5,10 @@ Task app inspired by Todoist. Local-first: data lives in the browser, the app in
 ## Stack
 
 - Bun (workspaces), TypeScript.
-- `packages/core`: domain types, quick-add parser, dates, sorting. No dependency.
+- `packages/core`: domain types, quick-add parser, dates and due times, sorting, recurrence, reminder offsets, and the matrix, focus and place rules. No dependency.
 - `packages/db`: Drizzle SQLite schema, bundled migrations.
-- `apps/web`: React 19, Vite, TanStack Router and Query, Tailwind 4, shadcn/ui, sql.js, vite-plugin-pwa, Leaflet for the map. Encryption lives in `src/lib/crypto`, synchronization in `src/lib/sync`.
-- `apps/desktop`: Tauri 2 shell for Windows, macOS, Linux and Android. It packages the `apps/web` build made with `--mode desktop`.
+- `apps/web`: React 19, Vite, TanStack Router and Query, Tailwind 4, shadcn/ui, sql.js, vite-plugin-pwa, Leaflet for the map, DM Sans bundled through Fontsource. Encryption lives in `src/lib/crypto`, synchronization in `src/lib/sync`.
+- `apps/desktop`: Tauri 2 shell for Windows, macOS, Linux and Android. It packages the `apps/web` build made with `--mode desktop`. The `src-tauri/plugins/geofence` plugin registers place zones with Android.
 - `apps/server`: Hono relay on `bun:sqlite`. It stores a log of encrypted blobs and serves the web build. No business logic.
 
 ## Commands
@@ -28,6 +28,7 @@ Task app inspired by Todoist. Local-first: data lives in the browser, the app in
 | `bun run typecheck` | Type-checks every package. |
 | `bun run test` | Runs the unit tests of `core`, `web` and `server`. |
 | `bun run lint` | Runs Biome. |
+| `bun run format` | Formats the code with Biome. |
 | `bun run db:generate` | Generates a migration after a schema change, then bundles it. |
 | `bun run db:bundle` | Bundles the migrations into `migrations.generated.ts`. |
 | `bun run icons` | Regenerates the PWA icons. |
@@ -153,7 +154,7 @@ Account names and relay addresses are stored in clear text in IndexedDB.
 
 ## Export
 
-**Settings › Export** downloads every task of the open account as CSV: `;` separator, UTF-8 with BOM, one row per task, subtasks included with the title of their parent task. The Android app saves the file in its Download folder and shows the path.
+**Settings › Export** downloads every task of the open account as CSV: `;` separator, UTF-8 with BOM, one row per task, subtasks included with the title of their parent task. Columns: Titre, Description, Projet, Tâche parente, Échéance, Heure (in the exporting device's time zone), Répétition, Lieu (name, or coordinates without one), Priorité, Focus (focus date), Statut, Terminée le, Créée le. The Android app saves the file in its Download folder and shows the path.
 
 ## Due time
 
@@ -161,15 +162,17 @@ A task with a due date can carry an optional time, set in the task detail under 
 
 ## Selecting tasks
 
-`Ctrl`/`⌘`+click, `Shift`+click or `s` on a focused row selects a task, and a checkbox appears on every row while a selection exists. On touch screens, **Sélectionner** in the long-press menu starts the selection. A toolbar at the bottom completes, reschedules, reprioritises, moves, puts in focus or deletes the selection, with undo. `Esc` clears it.
+`Ctrl`/`⌘`+click, `Shift`+click or `s` on a focused row selects a task, and a checkbox appears on every row while a selection exists. On touch screens, **Sélectionner** in the long-press menu starts the selection. A toolbar at the bottom completes, reschedules, reprioritises, moves, puts in focus or deletes the selection, with undo. `Esc` or leaving the view clears it.
+
+Right-clicking a task opens a menu to open, complete, focus, reschedule, reprioritise, move or delete it; it applies to the whole selection when the task belongs to it. Right-clicking a project in the sidebar renames it, adds a subproject, changes its color, moves or archives it. A new project gets a random color. The desktop and Android apps block the browser menu outside text fields.
 
 ## Focus
 
-Each task can be put in focus for the current day, from the star on its row, the right-click menu, the selection bar, the task detail or quick add with `@focus` or `!focus`. The **Focus** view lists the tasks in focus today in your own order and warns past five, the recommended limit. When nothing is in focus, it suggests the urgent and important tasks of the matrix. **Démarrer** opens a full-screen session that shows one task at a time with a 15, 25 or 45 minute timer: `Space` pauses, `x` completes, `n` skips and `Esc` quits. A focus lasts one day, and the next occurrence of a repeating task starts out of focus. Press `g` then `f` to open the view.
+Each task can be put in focus for the current day, from the star on its row, the right-click menu, the selection bar, the task detail or quick add with `@focus` or `!focus`. The **Focus** view lists the tasks in focus today in your own order and warns past five, the recommended limit. When nothing is in focus, it suggests the urgent and important tasks of the matrix. **Démarrer** opens a full-screen session that shows one task at a time with a 15, 25 or 45 minute timer: `Space` starts or pauses, `x` or `e` completes, `n` skips and `Esc` quits. A focus lasts one day, and the next occurrence of a repeating task starts out of focus. Press `g` then `f` to open the view.
 
 ## Reminders
 
-The task detail sets a reminder at the due time or a delay before it, and the reminder follows the task when its due date or time moves. The desktop and Android apps show a notification at that time; the web build stores the reminder but never rings. On the desktop, the reminder only rings while the app is open. On Android, the system schedules it, so it rings with the app closed.
+The task detail sets a reminder at the due time or a delay before it, so it needs a due time. The reminder is still stored as an instant (`reminderAt`); `packages/core/src/reminders.ts` derives the delay from it and moves it when the due date or time moves. Clearing the due date or time keeps the reminder where it is. The desktop and Android apps show a notification at that time; the web build stores the reminder but never rings. On the desktop, the reminder only rings while the app is open. On Android, the system schedules it, so it rings with the app closed.
 
 ## Places
 

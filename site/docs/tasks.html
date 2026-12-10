@@ -14,30 +14,41 @@
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../app/">Open the app</a>
 <button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
-<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html" aria-current="page">Tasks and projects</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="accounts.html">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html">Desktop and Android apps</a></li><li><a href="encryption.html">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html" aria-current="page">Tasks and projects</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="accounts.html">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html">Desktop and Android apps</a></li><li><a href="encryption.html">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
 <main class="prose"><h1>Tasks and projects</h1>
-<p>Tasks live in an inbox or in a project. A project can be split into sections. Each task has a title, notes, subtasks, a due date, a priority, an optional repetition and an optional reminder.</p>
+<p>Tasks live in an inbox or in a project. A project can be split into sections. Each task has a title, a description, subtasks, a due date with an optional time, and a priority. It can also repeat, ring a <a href="reminders.html">reminder</a>, carry a <a href="places.html">place</a> and be in <a href="focus.html">focus</a> for today.</p>
 <h2 id="quick-add">Quick add</h2>
-<p>The field at the top of each view adds a task. Press <kbd>/</kbd> anywhere to jump to it. Tickleaf reads the date, the repetition, the priority and the project from the sentence, then removes them from the title.</p>
+<p>The field at the top of most views adds a task. Press <kbd>/</kbd> anywhere to jump to it. Tickleaf reads the date, the time, the repetition, the priority, the project and the focus from the sentence, then removes them from the title.</p>
+<p>Chips under the field recall the syntax: <code>demain</code>, <code>à 14h</code>, <code>chaque lundi</code>, <code>!focus</code>, <code>p1…p4</code>, <code>#Projet</code>. On a phone, the <strong>+</strong> button opens the field: see <a href="#phone">On a phone</a>.</p>
 <table><thead><tr><th>Type</th><th>Result</th></tr></thead><tbody>
 <tr><td><code>aujourd'hui</code>, <code>demain</code>, <code>après-demain</code></td><td>Due today, tomorrow or the day after.</td></tr>
 <tr><td><code>lundi</code> … <code>dimanche</code></td><td>Due on the next such weekday.</td></tr>
 <tr><td><code>dans 3 jours</code></td><td>Due in 3 days.</td></tr>
 <tr><td><code>24.12</code>, <code>24/12</code>, <code>2026-12-24</code></td><td>Due on that date. Without a year, the next occurrence.</td></tr>
+<tr><td><code>14h</code>, <code>14h30</code>, <code>14:30</code>, <code>à 14h</code></td><td>Due at that time. Without a date, the task is due today.</td></tr>
 <tr><td><code>tous les jours</code>, <code>chaque semaine</code>, <code>tous les mois</code>, <code>chaque année</code></td><td>Repeats from today.</td></tr>
 <tr><td><code>tous les 3 jours</code>, <code>toutes les 2 semaines</code></td><td>Repeats with that interval.</td></tr>
 <tr><td><code>tous les jours ouvrés</code></td><td>Repeats from Monday to Friday.</td></tr>
 <tr><td><code>chaque lundi</code>, <code>tous les vendredis</code></td><td>Repeats every week on that day.</td></tr>
 <tr><td><code>p1</code> … <code>p4</code>, or <code>!1</code> … <code>!4</code></td><td>Priority, from urgent to low. The default is <code>p4</code>.</td></tr>
 <tr><td><code>#Project</code></td><td>Files the task in that project.</td></tr>
+<tr><td><code>@focus</code> or <code>!focus</code></td><td>Puts the task in <a href="focus.html">focus</a> for today.</td></tr>
 </tbody></table>
-<p>Example: <code>Appeler la banque demain p1 #Admin</code> creates “Appeler la banque”, due tomorrow, urgent, in the Admin project.</p>
+<p>Example: <code>Appeler la banque demain à 14h p1 #Admin</code> creates “Appeler la banque”, due tomorrow at 14:00, urgent, in the Admin project.</p>
 <p>A date in the same sentence sets the first occurrence: <code>Loyer tous les mois 01.11</code>.</p>
+<h2 id="due-time">Due time</h2>
+<p>Once a task has a due date, the task detail shows an <strong>Heure</strong> field. The time is optional, and the button next to it clears it.</p>
+<ul><li>Task rows show the time after the date. Tasks of the same day are sorted by time.</li>
+<li>A task due today turns overdue once its time has passed. Without a time, it turns overdue at midnight.</li>
+<li><strong>Reporter à aujourd’hui</strong> keeps the time only when it is still to come. Otherwise it clears the time.</li>
+<li>Clearing the due date clears the time. A recurring task keeps its time on the next occurrence.</li>
+<li>The time is saved with the time zone of the device that sets it. Each device shows it in its own time zone, so synced devices agree on the deadline. When the zones differ, the detail shows the original time and zone.</li></ul>
 <h2 id="recurring">Recurring tasks</h2>
 <p>A recurring task shows a repeat icon next to its date. Completing it does not move it to <strong>Terminées</strong>: its due date moves to the next occurrence and the task stays open.</p>
 <ul><li>The next occurrence comes after today. An overdue daily task moves to tomorrow, not to the missed day.</li>
 <li>A monthly task keeps its day of the month. A task on the 31st falls on the last day of shorter months.</li>
-<li>A reminder moves by the same number of days, at the same time.</li>
+<li>The due time stays the same. A reminder keeps its delay before the due time: see <a href="reminders.html#moves">Reminders</a>.</li>
+<li>The next occurrence starts out of focus.</li>
 <li><strong>Annuler</strong> in the notification puts the previous date back.</li>
 <li>To stop the repetition, choose <strong>Ne se répète pas</strong> in the task detail.</li></ul>
 <h2 id="subtasks">Subtasks</h2>
@@ -48,41 +59,107 @@
 <li>Completing the task completes its open subtasks. Deleting the task deletes its subtasks. <strong>Annuler</strong> brings both back.</li>
 <li>When a recurring task moves to its next occurrence, its subtasks are reopened.</li>
 <li>The CSV export lists subtasks with the title of their parent task.</li></ul>
-<h2>Views</h2>
-<ul><li><strong>Aujourd’hui</strong>: overdue tasks first, with a button to move them to today, then the tasks due today.</li>
+<h2 id="views">Views</h2>
+<p>The sidebar lists the views in this order, each with a counter.</p>
+<figure class="shot">
+<img class="light" src="../screenshots/today-light.webp" alt="The Aujourd’hui view: Près de moi, En retard and Aujourd’hui, each group in a card with its count" width="1512" height="920" loading="lazy">
+<img class="dark" src="../screenshots/today-dark.webp" alt="The Aujourd’hui view: Près de moi, En retard and Aujourd’hui, each group in a card with its count (dark mode)" width="1512" height="920" loading="lazy">
+</figure>
+<ul><li><strong>Boîte de réception</strong>: tasks without a project, waiting to be sorted.</li>
+<li><strong>Aujourd’hui</strong>: <strong>Près de moi</strong> first when a task with a place is close by, then <strong>En retard</strong>, then the tasks due today. <strong>Reporter à aujourd’hui</strong> moves the overdue tasks to today. See <a href="places.html#nearby">Près de moi</a>.</li>
+<li><strong>Focus</strong>: the tasks you chose for today, in your own order. See <a href="focus.html">Focus</a>.</li>
 <li><strong>À venir</strong>: the next seven days, day by day, then everything later.</li>
-<li><strong>Matrice</strong>: the Eisenhower matrix. Open tasks fall into four quadrants. A task is important with priority P1 or P2, and urgent when it is overdue or due within two days. A task without a due date is never urgent.</li>
-<li><strong>Boîte de réception</strong>: tasks without a project, waiting to be sorted.</li>
+<li><strong>Matrice</strong>: the Eisenhower matrix. Open tasks fall into four quadrants. A task is important with priority P1 or P2, and urgent when it is overdue or due within two days. A task without a due date is never urgent. The sidebar counts the urgent and important tasks.</li>
 <li><strong>Terminées</strong>: completed tasks. <strong>Restaurer</strong> reopens one.</li></ul>
-<p>The search field filters the open view. <kbd>Ctrl</kbd>+<kbd>B</kbd> (<kbd>⌘</kbd>+<kbd>B</kbd> on a Mac) hides the sidebar.</p>
+<figure class="shot">
+<img class="light" src="../screenshots/matrix-light.webp" alt="The Matrice view: open tasks split into four quadrants by urgency and importance" width="1512" height="920" loading="lazy">
+<img class="dark" src="../screenshots/matrix-dark.webp" alt="The Matrice view: open tasks split into four quadrants by urgency and importance (dark mode)" width="1512" height="920" loading="lazy">
+</figure>
+<p>Each view groups its tasks in cards, for example <strong>En retard</strong> and <strong>Aujourd’hui</strong>. The card title shows the number of tasks.</p>
+<p>The bar at the top of the content names the open view. For a subproject, it also shows its parent projects. On a computer, the search field at its right filters the open view, and the keyboard icon lists the shortcuts.</p>
+<h3 id="sidebar">Sidebar</h3>
+<ul><li>The account block at the bottom shows the open account and the sync status.</li>
+<li>Click the account block to open its menu. It holds the account list, <strong>Synchroniser</strong> and <strong>Thème</strong>.</li>
+<li><strong>Thème</strong> offers <strong>Clair</strong>, <strong>Sombre</strong> and <strong>Système</strong>.</li>
+<li>The gear next to the account block opens <strong>Paramètres</strong>.</li>
+<li><kbd>Ctrl</kbd>+<kbd>B</kbd> (<kbd>⌘</kbd>+<kbd>B</kbd> on a Mac) hides the sidebar.</li></ul>
+<p>The menu lists the accounts only when the device holds two or more. <strong>Synchroniser</strong> appears only with a sync server.</p>
+<h3 id="phone">On a phone</h3>
+<ul><li>A bar at the bottom holds <strong>Aujourd’hui</strong>, <strong>Focus</strong>, <strong>Projets</strong> and <strong>Plus</strong>.</li>
+<li><strong>Projets</strong> opens the sidebar. The menu button at the top left opens it too.</li>
+<li><strong>Plus</strong> lists the other views and <strong>Paramètres</strong>.</li>
+<li>The <strong>+</strong> button at the bottom right opens quick add for the current view. It hides while a task detail is open or tasks are selected.</li>
+<li>The top bar shows the sync status. The search field is not shown.</li></ul>
+<h2>Task rows</h2>
+<ul><li>Click a task to open its detail. Click the circle at the left to complete it. The circle color shows the priority.</li>
+<li>The star at the right puts the task in focus for today, or takes it out.</li>
+<li>Below the title, a row shows the due date and time, the place name, the subtask progress and the project. The first line of the description follows.</li>
+<li>Right-click a task for its menu. On a touch screen, press and hold the task.</li></ul>
+<p>The task menu holds <strong>Sélectionner</strong>, <strong>Ouvrir</strong>, <strong>Terminer</strong> or <strong>Rouvrir</strong>, <strong>Mettre en focus</strong> or <strong>Retirer du focus</strong>, <strong>Échéance</strong>, <strong>Priorité</strong>, <strong>Projet</strong> and <strong>Supprimer</strong>.</p>
+<ul><li><strong>Échéance</strong> sets the due date to <strong>Aujourd’hui</strong> or <strong>Demain</strong>, or removes it with <strong>Sans échéance</strong>.</li>
+<li><strong>Projet</strong> moves the task to another project or to the <strong>Boîte de réception</strong>.</li>
+<li>When the task belongs to the selection, the menu acts on the whole selection.</li></ul>
+<h2 id="selection">Multi-selection</h2>
+<figure class="shot">
+<img class="light" src="../screenshots/selection-light.webp" alt="Several tasks selected, with the selection toolbar at the bottom of the screen" width="1512" height="920" loading="lazy">
+<img class="dark" src="../screenshots/selection-dark.webp" alt="Several tasks selected, with the selection toolbar at the bottom of the screen (dark mode)" width="1512" height="920" loading="lazy">
+</figure>
+<p>Select several tasks to change them in one go.</p>
+<ul><li><kbd>Ctrl</kbd>+click or <kbd>Shift</kbd>+click a task to select it, or to deselect it. On a Mac, use <kbd>⌘</kbd>+click.</li>
+<li>With the keyboard, focus a task and press <kbd>s</kbd>.</li>
+<li>On a touch screen, press and hold a task, then choose <strong>Sélectionner</strong>.</li>
+<li>While a selection exists, each row shows a checkbox at its right. Tick more tasks there.</li>
+<li><kbd>Esc</kbd>, the cross in the toolbar or leaving the view clears the selection.</li></ul>
+<p>A toolbar at the bottom of the screen shows the number of selected tasks. It acts on the whole selection:</p>
+<ul><li><strong>Terminer</strong> or <strong>Rouvrir</strong>.</li>
+<li><strong>Mettre en focus</strong> or <strong>Retirer du focus</strong>.</li>
+<li><strong>Échéance</strong>, <strong>Priorité</strong> and <strong>Projet</strong>, with the same choices as the task menu.</li>
+<li><strong>Supprimer</strong>.</li></ul>
+<p>Each action shows <strong>Annuler</strong> in its notification.</p>
 <h2>Projects and sections</h2>
 <figure class="shot">
-<img class="light" src="../screenshots/project-light.webp" alt="A project split into sections, each with its own tasks" width="1512" height="920" loading="lazy">
-<img class="dark" src="../screenshots/project-dark.webp" alt="A project split into sections, each with its own tasks (dark mode)" width="1512" height="920" loading="lazy">
+<img class="light" src="../screenshots/project-light.webp" alt="A project split into section cards, with the distribution bar under its title" width="1512" height="920" loading="lazy">
+<img class="dark" src="../screenshots/project-dark.webp" alt="A project split into section cards, with the distribution bar under its title (dark mode)" width="1512" height="920" loading="lazy">
 </figure>
-<ul><li>Add a project from the sidebar. Its menu renames, moves or archives it. Archiving sends its open tasks back to the inbox.</li>
-<li>Each project has a color, gray by default. Pick it below the name when you create the project, or later with <strong>Couleur</strong> in its menu. The color tints the project dot in the sidebar, the breadcrumb, the subproject list and the task rows.</li>
-<li>Inside a project, <strong>Ajouter une section</strong> creates a section. Each section has its own add field.</li>
+<ul><li>Add a project from the sidebar. A new project gets a random color.</li>
+<li>Right-click a project in the sidebar, or use the menu on its page. The menu holds <strong>Renommer</strong>, <strong>Ajouter un sous-projet</strong>, <strong>Couleur</strong>, <strong>Déplacer vers…</strong> and <strong>Archiver</strong>.</li>
+<li><strong>Couleur</strong> offers ten colors. The color tints the project dot in the sidebar, the subproject list and the task rows.</li>
+<li>Archiving a project sends its open tasks back to the inbox.</li>
+<li>Inside a project, <strong>Ajouter une section</strong> creates a section. Each section is a card, with <strong>Ajouter une tâche</strong> at its bottom.</li>
+<li>When a project has sections, a bar in its header shows how its open tasks spread across them. Tasks without a section count under <strong>Tâches</strong>.</li>
 <li>A section menu renames or deletes it. Deleting a section keeps its tasks in the project, without a section.</li>
-<li>Drag the handle at the left of a task to reorder tasks in the inbox, in a project and inside a section. On a phone, press and hold the handle first. Today and Upcoming stay sorted by priority and date.</li></ul>
+<li>Drag the handle at the right of a task to reorder tasks in the inbox, in a project and inside a section. With a mouse, the handle appears when the pointer is over the task. Drag a task to another section to move it there. On a phone, press and hold the handle first.</li>
+<li><strong>Aujourd’hui</strong>, <strong>À venir</strong> and <strong>Matrice</strong> stay sorted by priority and date. <strong>Focus</strong> keeps your own order.</li></ul>
 <h2 id="subprojects">Subprojects</h2>
 <p>A project can hold subprojects, up to four levels deep. In the project menu, <strong>Ajouter un sous-projet</strong> creates one and opens it.</p>
 <ul><li><strong>Déplacer vers…</strong> moves a project under another project, or back to the top with <strong>Aucun (racine)</strong>. A project cannot move under one of its own subprojects.</li>
 <li>In the sidebar, subprojects are indented under their parent. The chevron folds or unfolds the parent. Tickleaf remembers the choice on each device.</li>
 <li>The counter shows the open tasks of each project. A folded parent adds the open tasks of its subprojects.</li>
-<li>A project page shows its parents above the title and its subprojects below the tasks. The list only holds the tasks of the project itself.</li>
+<li>The bar at the top of a project page shows its parents before its name. Click a parent to open it.</li>
+<li>A project page shows its subprojects below the tasks. The list only holds the tasks of the project itself.</li>
 <li>Archiving a project archives its subprojects too, and sends their open tasks back to the inbox. <strong>Annuler</strong> brings everything back.</li></ul>
 <h2>Task detail</h2>
 <figure class="shot">
-<img class="light" src="../screenshots/task-light.webp" alt="The task detail: due date, priority, reminder, project and section" width="1512" height="920" loading="lazy">
-<img class="dark" src="../screenshots/task-dark.webp" alt="The task detail: due date, priority, reminder, project and section (dark mode)" width="1512" height="920" loading="lazy">
+<img class="light" src="../screenshots/task-light.webp" alt="The task detail: subtasks, due date and time, priority, focus, reminder, repetition, place and project" width="1512" height="920" loading="lazy">
+<img class="dark" src="../screenshots/task-dark.webp" alt="The task detail: subtasks, due date and time, priority, focus, reminder, repetition, place and project (dark mode)" width="1512" height="920" loading="lazy">
 </figure>
-<p>Click a task to open its detail. There you change the title, the notes, the subtasks, the due date, the priority, the repetition, the <a href="reminders.html">reminder</a>, the project and the section. The trash icon in the header deletes the task.</p>
+<p>Click a task to open its detail. Changes are saved automatically. The detail holds these fields, in this order:</p>
+<ul><li><strong>Titre</strong> and <strong>Description</strong>.</li>
+<li><strong>Sous-tâches</strong>: see <a href="#subtasks">Subtasks</a>.</li>
+<li><strong>Échéance</strong> and <strong>Priorité</strong>.</li>
+<li><strong>Focus aujourd’hui</strong>: puts the task in <a href="focus.html">focus</a> for today.</li>
+<li><strong>Heure</strong>, once the task has a due date: see <a href="#due-time">Due time</a>.</li>
+<li><strong>Rappel</strong>, once the task has a due time: see <a href="reminders.html">Reminders</a>.</li>
+<li><strong>Répétition</strong>: see <a href="#recurring">Recurring tasks</a>.</li>
+<li><strong>Lieu</strong>: see <a href="places.html">Places</a>.</li>
+<li><strong>Projet</strong>, and <strong>Section</strong> when the project has sections.</li></ul>
+<p>The trash icon in the header deletes the task.</p>
 <h2 id="shortcuts">Keyboard shortcuts</h2>
-<p>On a computer, the keyboard drives most of the app. Press <kbd>?</kbd> to list the shortcuts, or open <strong>Paramètres › Raccourcis clavier</strong>. Single-key shortcuts do nothing while you type in a field. On a Mac, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.</p>
+<p>On a computer, the keyboard drives most of the app. Press <kbd>?</kbd> to list the shortcuts, click the keyboard icon in the top bar, or open <strong>Paramètres › Raccourcis clavier</strong>. Single-key shortcuts do nothing while you type in a field. On a Mac, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.</p>
 <table><thead><tr><th>Keys</th><th>Action</th></tr></thead><tbody>
 <tr><td><kbd>g</kbd> then <kbd>i</kbd></td><td>Go to <strong>Boîte de réception</strong>.</td></tr>
 <tr><td><kbd>g</kbd> then <kbd>t</kbd></td><td>Go to <strong>Aujourd’hui</strong>.</td></tr>
+<tr><td><kbd>g</kbd> then <kbd>f</kbd></td><td>Go to <strong>Focus</strong>.</td></tr>
 <tr><td><kbd>g</kbd> then <kbd>u</kbd></td><td>Go to <strong>À venir</strong>.</td></tr>
 <tr><td><kbd>g</kbd> then <kbd>m</kbd></td><td>Go to <strong>Matrice</strong>.</td></tr>
 <tr><td><kbd>g</kbd> then <kbd>c</kbd></td><td>Go to <strong>Terminées</strong>.</td></tr>
@@ -92,12 +169,15 @@
 <tr><td><kbd>k</kbd> or <kbd>↑</kbd></td><td>Focus the previous task.</td></tr>
 <tr><td><kbd>Enter</kbd></td><td>Open the focused task.</td></tr>
 <tr><td><kbd>x</kbd> or <kbd>e</kbd></td><td>Complete or reopen the focused task.</td></tr>
+<tr><td><kbd>s</kbd>, <kbd>Ctrl</kbd>+click or <kbd>Shift</kbd>+click</td><td>Select or deselect the task.</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Clear the selection.</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Jump to the search field.</td></tr>
 <tr><td><kbd>Esc</kbd></td><td>In the search field, clear the search. In the quick add field, leave it.</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td><td>Hide or show the sidebar.</td></tr>
 <tr><td><kbd>?</kbd></td><td>Show the list of shortcuts.</td></tr>
 </tbody></table>
-<nav class="pager"><a href="getting-started.html">← Getting started</a><a href="reminders.html">Reminders →</a></nav></main></div>
+<p>The focus session has its own keys: see <a href="focus.html#session">Focus session</a>.</p>
+<nav class="pager"><a href="getting-started.html">← Getting started</a><a href="focus.html">Focus →</a></nav></main></div>
 <footer class="foot"><div class="wrap">Tickleaf is a personal project. <a href="https://github.com/adrien-cardinale/Tickleaf">Source on GitHub</a>.</div></footer>
 <script src="../site.js"></script>
 </body></html>

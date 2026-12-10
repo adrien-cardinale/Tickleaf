@@ -14,7 +14,7 @@
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../app/">Open the app</a>
 <button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
-<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html">Tasks and projects</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="accounts.html" aria-current="page">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html">Desktop and Android apps</a></li><li><a href="encryption.html">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html">Tasks and projects</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="accounts.html" aria-current="page">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html">Desktop and Android apps</a></li><li><a href="encryption.html">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
 <main class="prose"><h1>Accounts and devices</h1>
 <p>An account is one recovery key, with its own tasks, its own encrypted database and its own server address. A device can hold several accounts, for example personal and work.</p>
 <h2>Several accounts</h2>
@@ -24,7 +24,7 @@
 </figure>
 <ul><li><strong>Paramètres › Comptes</strong> lists the accounts, renames them and opens another one. The app reloads on the chosen account.</li>
 <li>Adding an account goes through the same steps as the first launch: create a key, enter one or scan a QR code.</li>
-<li>With two accounts or more, an account switcher appears at the bottom of the sidebar.</li></ul>
+<li>The account block at the bottom of the sidebar shows the open account. With two accounts or more, its menu lists them under <strong>Changer de compte</strong>. Choose one to open it.</li></ul>
 <p>Account names and server addresses are stored in clear text on the device. Tasks are not.</p>
 <h2 id="pairing">Pair a phone</h2>
 <ol><li>On a device already set up and connected to a server, open <strong>Paramètres › Clé de récupération</strong>.</li>
@@ -34,6 +34,11 @@
 <p>Without a QR code, enter the recovery key by hand on the new device, then the server address.</p>
 <h2>Export</h2>
 <p><strong>Paramètres › Export</strong> downloads every task of the open account as CSV: <code>;</code> separator, UTF-8 with BOM, one row per task. A spreadsheet opens it as is. The Android app saves the file in its Download folder and shows the path.</p>
+<p>The columns are <strong>Titre</strong>, <strong>Description</strong>, <strong>Projet</strong>, <strong>Tâche parente</strong>, <strong>Échéance</strong>, <strong>Heure</strong>, <strong>Répétition</strong>, <strong>Lieu</strong>, <strong>Priorité</strong>, <strong>Focus</strong>, <strong>Statut</strong>, <strong>Terminée le</strong> and <strong>Créée le</strong>.</p>
+<ul><li>Subtasks have their own row, with the title of their parent task in <strong>Tâche parente</strong>.</li>
+<li><strong>Heure</strong> is the due time in the time zone of the exporting device.</li>
+<li><strong>Lieu</strong> holds the place name, or its coordinates when it has no name.</li>
+<li><strong>Focus</strong> holds the last date the task was in focus.</li></ul>
 <h2>Remove an account</h2>
 <ul><li><strong>Paramètres › Ce compte › Retirer de cet appareil</strong> erases the key and the local database of the open account. The tasks stay on the server for your other devices.</li>
 <li><strong>Supprimer sur le serveur</strong> also erases the account on the server. Every device loses its tasks. This cannot be undone.</li></ul>
