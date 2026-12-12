@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Self-hosting — Tickleaf docs</title>
 <meta name="description" content="Self-hosting">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/self-hosting.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/self-hosting.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/self-hosting.html">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
 <script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
@@ -13,7 +16,7 @@
 <header class="top"><div class="wrap bar">
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../app/">Open the app</a>
-<button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
+<a class="lang" href="../fr/docs/self-hosting.html" hreflang="fr" lang="fr" data-lang="fr" title="Lire en français">FR</a><button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
 <div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html">Tasks and projects</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="accounts.html">Accounts and devices</a></li><li><a href="self-hosting.html" aria-current="page">Self-hosting</a></li><li><a href="apps.html">Desktop and Android apps</a></li><li><a href="encryption.html">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
 <main class="prose"><h1>Self-hosting</h1>
 <p>The relay is a small server that stores encrypted blobs and serves the web app. It holds no business logic and never sees your tasks in clear text.</p>
@@ -32,7 +35,7 @@ docker run -d -p 3000:3000 -v tickleaf-data:/app/data tickleaf</code></pre>
 <table><thead><tr><th>Variable</th><th>Default</th><th>Role</th></tr></thead><tbody>
 <tr><td><code>PORT</code></td><td><code>3000</code></td><td>Listening port.</td></tr>
 <tr><td><code>DATABASE_PATH</code></td><td><code>./data/relay.db</code></td><td>Relay SQLite database (<code>/app/data/relay.db</code> in the image).</td></tr>
-<tr><td><code>ALLOW_SIGNUP</code></td><td><code>true</code></td><td><code>false</code> refuses any new key. Set it once your devices are connected.</td></tr>
+<tr><td><code>ALLOW_SIGNUP</code></td><td><code>true</code></td><td><code>false</code> refuses any new key. Set it to <code>false</code> once your devices are connected.</td></tr>
 <tr><td><code>STATIC_DIR</code></td><td><code>apps/web/dist</code></td><td>Web build folder to serve.</td></tr>
 <tr><td><code>MAX_USER_BYTES</code></td><td>512 MiB</td><td>Log quota per key. <code>0</code> disables it.</td></tr>
 <tr><td><code>RATE_LIMIT_PER_MINUTE</code></td><td><code>300</code></td><td>Requests per minute and per client. <code>0</code> disables it.</td></tr>

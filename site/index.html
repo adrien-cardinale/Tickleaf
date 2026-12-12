@@ -5,16 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tickleaf — private task manager</title>
 <meta name="description" content="Local-first task app with end-to-end encrypted sync. Web, desktop and Android. Self-hostable.">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>try{const l=localStorage.getItem("lang")||navigator.language||"";if(/^fr/i.test(l))location.replace("fr/index.html")}catch{}</script>
 <script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
 </head>
 <body>
 <header class="top"><div class="wrap bar">
 <a class="brand" href="index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="docs/index.html">Docs</a><a href="download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="app/">Open the app</a>
-<button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
+<a class="lang" href="fr/index.html" hreflang="fr" lang="fr" data-lang="fr" title="Lire en français">FR</a><button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
 <main class="landing">
 <section class="wrap intro">
 <p class="pill"><span class="dot" aria-hidden="true"></span>Personal task manager</p>
@@ -26,31 +30,31 @@
 <figure class="today" role="img" aria-label="The Today view in Tickleaf: two overdue tasks, then three tasks due today with their priority and project">
 <div class="today-side">
 <span class="today-app">Tickleaf</span>
-<span class="today-nav"><span>Boîte de réception</span><span class="count">2</span></span>
-<span class="today-nav current"><span>Aujourd’hui</span><span class="count">8</span></span>
-<span class="today-nav"><span>À venir</span><span class="count">4</span></span>
-<span class="today-nav"><span>Terminées</span></span>
-<span class="today-label">PROJETS</span>
-<span class="today-nav"><span class="project"><span class="swatch blue"></span>Travail</span><span class="count">3</span></span>
-<span class="today-nav"><span class="project"><span class="swatch purple"></span>Maison</span><span class="count">4</span></span>
-<span class="today-nav"><span class="project"><span class="swatch green"></span>Perso</span><span class="count">3</span></span>
-<span class="today-nav"><span class="project"><span class="swatch orange"></span>Vacances à Lisbonne</span><span class="count">8</span></span>
+<span class="today-nav"><span>Inbox</span><span class="count">2</span></span>
+<span class="today-nav current"><span>Today</span><span class="count">8</span></span>
+<span class="today-nav"><span>Upcoming</span><span class="count">4</span></span>
+<span class="today-nav"><span>Completed</span></span>
+<span class="today-label">PROJECTS</span>
+<span class="today-nav"><span class="project"><span class="swatch blue"></span>Work</span><span class="count">3</span></span>
+<span class="today-nav"><span class="project"><span class="swatch purple"></span>Home</span><span class="count">4</span></span>
+<span class="today-nav"><span class="project"><span class="swatch green"></span>Personal</span><span class="count">3</span></span>
+<span class="today-nav"><span class="project"><span class="swatch orange"></span>Lisbon holiday</span><span class="count">8</span></span>
 </div>
 <div class="today-main">
 <div class="today-head">
-<span class="today-title">Aujourd’hui</span>
-<span class="today-date">Samedi 17 octobre</span>
+<span class="today-title">Today</span>
+<span class="today-date">Saturday, October 17</span>
 </div>
 <div class="task-group late">
-<span class="task-group-head">En retard <span class="chip">2</span></span>
-<span class="task"><span class="check p1"></span><span class="task-title">Relire le rapport de projet</span><span class="task-due">Hier</span><span class="task-project">Travail</span></span>
-<span class="task"><span class="check p2"></span><span class="task-title">Renvoyer le formulaire de l’assurance</span><span class="task-due">Hier</span><span class="task-project">Perso</span></span>
+<span class="task-group-head">Overdue <span class="chip">2</span></span>
+<span class="task"><span class="check p1"></span><span class="task-title">Review the project report</span><span class="task-due">Yesterday</span><span class="task-project">Work</span></span>
+<span class="task"><span class="check p2"></span><span class="task-title">Send back the insurance form</span><span class="task-due">Yesterday</span><span class="task-project">Personal</span></span>
 </div>
 <div class="task-group">
-<span class="task-group-head">Aujourd’hui <span class="chip">3</span></span>
-<span class="task"><span class="check p1"></span><span class="task-title">Préparer la présentation du sprint</span><span class="task-project">Travail</span></span>
-<span class="task"><span class="check p2"></span><span class="task-title">Payer la facture d’électricité</span><span class="task-project">Maison</span></span>
-<span class="task"><span class="check"></span><span class="task-title">Appeler le garage pour le service</span><span class="task-project">Maison</span></span>
+<span class="task-group-head">Today <span class="chip">3</span></span>
+<span class="task"><span class="check p1"></span><span class="task-title">Prepare the sprint presentation</span><span class="task-project">Work</span></span>
+<span class="task"><span class="check p2"></span><span class="task-title">Pay the electricity bill</span><span class="task-project">Home</span></span>
+<span class="task"><span class="check"></span><span class="task-title">Call the garage for a service</span><span class="task-project">Home</span></span>
 </div>
 </div>
 </figure>
@@ -70,7 +74,7 @@
 <figure class="cipher" role="img" aria-label="A task is readable on your device. It is encrypted before sync, so the server only stores unreadable bytes.">
 <div class="cipher-card">
 <span class="cipher-label">On your device</span>
-<span class="cipher-task"><span class="check"></span>Renvoyer le formulaire de l’assurance</span>
+<span class="cipher-task"><span class="check"></span>Send back the insurance form</span>
 </div>
 <span class="cipher-step"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>encrypted, then synced</span>
 <div class="cipher-card server">
@@ -80,18 +84,18 @@
 </figure>
 </section>
 <section class="wrap feature">
-<figure class="quick" role="img" aria-label="Quick add: the sentence “Payer la facture d’électricité demain à 14h p1 #Maison” with the date, time, priority and project recognised">
+<figure class="quick" role="img" aria-label="Quick add: the sentence “Pay the electricity bill tomorrow at 2pm p1 #Home” with the date, time, priority and project recognised">
 <div class="quick-input">
-<span>Payer la facture d’électricité</span>
-<span class="token">demain</span>
-<span class="token">à 14h</span>
+<span>Pay the electricity bill</span>
+<span class="token">tomorrow</span>
+<span class="token">at 2pm</span>
 <span class="token">p1</span>
-<span class="token">#Maison</span>
+<span class="token">#Home</span>
 </div>
 <div class="quick-hints">
-<span>lundi</span>
-<span>dans 3 jours</span>
-<span>chaque lundi</span>
+<span>monday</span>
+<span>in 3 days</span>
+<span>every monday</span>
 <span>!focus</span>
 <span>p1…p4</span>
 </div>

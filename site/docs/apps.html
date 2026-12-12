@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Desktop and Android apps — Tickleaf docs</title>
 <meta name="description" content="Desktop and Android apps">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/apps.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/apps.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/apps.html">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
 <script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
@@ -13,7 +16,7 @@
 <header class="top"><div class="wrap bar">
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../app/">Open the app</a>
-<button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
+<a class="lang" href="../fr/docs/apps.html" hreflang="fr" lang="fr" data-lang="fr" title="Lire en français">FR</a><button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
 <div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html">Tasks and projects</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="accounts.html">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html" aria-current="page">Desktop and Android apps</a></li><li><a href="encryption.html">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
 <main class="prose"><h1>Desktop and Android apps</h1>
 <p>The native apps are the web interface packaged with Tauri 2. They work offline, ring <a href="reminders.html">reminders</a> and sync through your server. The Android app also notifies you when you arrive at the <a href="places.html">place</a> of a task.</p>
@@ -25,7 +28,7 @@
 <li><strong>Linux</strong>: no warning. Make an AppImage executable first: <code>chmod +x Tickleaf_*.AppImage</code>.</li>
 <li><strong>Android</strong>: allow installs from your browser when Android asks.</li></ul>
 <h2>Updates</h2>
-<p><strong>Paramètres › Mises à jour</strong> shows the installed version and compares it with the latest release on GitHub.</p>
+<p><strong>Settings › Updates</strong> shows the installed version and compares it with the latest release on GitHub.</p>
 <ul><li><strong>Desktop</strong>: the app downloads the signed package, installs it and restarts.</li>
 <li><strong>Android</strong>: the app downloads the <code>.apk</code> of the release, which Android installs over the current one.</li>
 <li><strong>Browser</strong>: the page updates itself when the server deploys a new version.</li></ul>
@@ -34,14 +37,14 @@
 <p>The Android app asks for each permission the first time a feature needs it.</p>
 <ul><li><strong>Notifications</strong>: for reminders and arrival alerts.</li>
 <li><strong>Camera</strong>: to scan the QR code at first launch.</li>
-<li><strong>Location</strong>: the first time a task has a place, or when you tap <strong>Utiliser ma position</strong>.</li>
-<li><strong>Background location</strong>, shown as <strong>Toujours autoriser</strong>: right after the location, so arrivals notify with the app closed. From Android 11, the app opens the system settings for this choice.</li></ul>
-<p><strong>Paramètres › Lieux</strong> shows whether the arrival alert works with the app closed and asks for the permission again. See <a href="places.html#android">Arrival alerts on Android</a>.</p>
+<li><strong>Location</strong>: the first time a task has a place, or when you tap <strong>Use my location</strong>.</li>
+<li><strong>Background location</strong>, shown as <strong>Allow all the time</strong>: right after the location, so arrivals notify with the app closed. From Android 11, the app opens the system settings for this choice.</li></ul>
+<p><strong>Settings › Places</strong> shows whether the arrival alert works with the app closed and asks for the permission again. See <a href="places.html#android">Arrival alerts on Android</a>.</p>
 <h2>Closing the app</h2>
 <p>The desktop app waits for the local save before it closes, up to 3 seconds. Pending changes go to the server as soon as the app moves to the background.</p>
 <h2>Connect synchronization</h2>
 <ol><li>On first launch, create a key, enter one, or scan a QR code on Android.</li>
-<li>Enter the server address on that screen, or later in <strong>Paramètres › Synchronisation</strong>.</li>
+<li>Enter the server address on that screen, or later in <strong>Settings › Sync</strong>.</li>
 <li>The app derives its credentials from the key and runs a first sync.</li></ol>
 <h2>Build them</h2>
 <p>You need stable Rust and the <a href="https://v2.tauri.app/start/prerequisites/">Tauri prerequisites</a>, plus the Android SDK, NDK and a JDK for Android.</p>

@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Focus — Tickleaf docs</title>
 <meta name="description" content="Focus">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/focus.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/focus.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/focus.html">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
 <script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
@@ -13,7 +16,7 @@
 <header class="top"><div class="wrap bar">
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../app/">Open the app</a>
-<button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
+<a class="lang" href="../fr/docs/focus.html" hreflang="fr" lang="fr" data-lang="fr" title="Lire en français">FR</a><button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
 <div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html">Tasks and projects</a></li><li><a href="focus.html" aria-current="page">Focus</a></li><li><a href="places.html">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="accounts.html">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html">Desktop and Android apps</a></li><li><a href="encryption.html">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
 <main class="prose"><h1>Focus</h1>
 <p>Focus holds the few tasks you choose for today. Pick three to five, then work through them one at a time with a timer.</p>
@@ -23,34 +26,34 @@
 </figure>
 <h2>Put a task in focus</h2>
 <ul><li>Click the star at the right of the task row.</li>
-<li>Right-click the task and choose <strong>Mettre en focus</strong>.</li>
-<li>Select several tasks and choose <strong>Mettre en focus</strong> in the toolbar. See <a href="tasks.html#selection">Multi-selection</a>.</li>
-<li>Tick <strong>Focus aujourd’hui</strong> in the task detail.</li>
+<li>Right-click the task and choose <strong>Add to focus</strong>.</li>
+<li>Select several tasks and choose <strong>Add to focus</strong> in the toolbar. See <a href="tasks.html#selection">Multi-selection</a>.</li>
+<li>Tick <strong>Focus today</strong> in the task detail.</li>
 <li>Type <code>@focus</code> or <code>!focus</code> in quick add.</li></ul>
-<p>The same star, menu item and checkbox take the task out of focus. The menu and the toolbar then show <strong>Retirer du focus</strong>. Each change shows <strong>Annuler</strong> in its notification.</p>
+<p>The same star, menu item and checkbox take the task out of focus. The menu and the toolbar then show <strong>Remove from focus</strong>. Each change shows <strong>Undo</strong> in its notification.</p>
 <h2>How long a focus lasts</h2>
 <ul><li>A focus lasts one day. The next day, the task leaves the view on its own.</li>
 <li>A completed task leaves the view.</li>
 <li>Completing a recurring task moves it to its next occurrence, out of focus.</li>
 <li>The focus syncs between devices. Update every device to 0.6.0 or later: an older version cannot read the changes.</li></ul>
 <h2>The Focus view</h2>
-<p><strong>Focus</strong> sits in the sidebar between <strong>Aujourd’hui</strong> and <strong>À venir</strong>. Its counter shows the tasks in focus today. Press <kbd>g</kbd> then <kbd>f</kbd> to open it.</p>
-<ul><li>The <strong>Ma journée</strong> list keeps your own order. Drag the handle at the right of a task to reorder it.</li>
-<li>The description counts the tasks against the limit of five, for example <strong>3 sur 5</strong>.</li>
+<p><strong>Focus</strong> sits in the sidebar between <strong>Today</strong> and <strong>Upcoming</strong>. Its counter shows the tasks in focus today. Press <kbd>g</kbd> then <kbd>f</kbd> to open it.</p>
+<ul><li>The <strong>My day</strong> list keeps your own order. Drag the handle at the right of a task to reorder it.</li>
+<li>The description counts the tasks against the limit of five, for example <strong>3 of 5</strong>.</li>
 <li>Past five, the description turns into a warning. Tickleaf does not block more tasks.</li></ul>
 <h2>Suggestions</h2>
-<p>When nothing is in focus, the view shows <strong>Suggestions</strong>. It lists up to five tasks from the <strong>Urgent et important</strong> quadrant of the <a href="tasks.html#views">Matrice</a>. <strong>Tout ajouter au focus</strong> puts them all in focus.</p>
+<p>When nothing is in focus, the view shows <strong>Suggestions</strong>. It lists up to five tasks from the <strong>Urgent and important</strong> quadrant of the <a href="tasks.html#views">Matrice</a>. <strong>Add all to focus</strong> puts them all in focus.</p>
 <h2 id="session">Focus session</h2>
-<p><strong>Démarrer</strong> at the top of the view opens a full-screen session. The button is disabled while nothing is in focus.</p>
+<p><strong>Start</strong> at the top of the view opens a full-screen session. The button is disabled while nothing is in focus.</p>
 <ul><li>The session shows one task at a time, with its description, its project and its due date. The top left corner shows its position, for example <code>2 / 4</code>.</li>
 <li>Choose a timer of <strong>15 min</strong>, <strong>25 min</strong> or <strong>45 min</strong>. The default is 25 minutes. Changing the duration resets the timer.</li>
-<li><strong>Démarrer</strong> starts the timer. <strong>Pause</strong> and <strong>Reprendre</strong> stop and resume it. The arrow button resets it.</li>
-<li>The timer stays accurate when the tab sits in the background. At zero, the session shows <strong>Temps écoulé</strong>.</li></ul>
+<li><strong>Start</strong> starts the timer. <strong>Pause</strong> and <strong>Resume</strong> stop and resume it. The arrow button resets it.</li>
+<li>The timer stays accurate when the tab sits in the background. At zero, the session shows <strong>Time’s up</strong>.</li></ul>
 <p>Three buttons move to the next task and reset the timer:</p>
-<ul><li><strong>Terminer</strong> completes the task.</li>
-<li><strong>Passer</strong> skips the task. After the last task, the session starts again from the first one.</li>
-<li><strong>Retirer du focus</strong> takes the task out of focus.</li></ul>
-<p>When no task is left in focus, the session shows <strong>Tout est fait</strong>. <strong>Quitter</strong> closes the session.</p>
+<ul><li><strong>Complete</strong> completes the task.</li>
+<li><strong>Skip</strong> skips the task. After the last task, the session starts again from the first one.</li>
+<li><strong>Remove from focus</strong> takes the task out of focus.</li></ul>
+<p>When no task is left in focus, the session shows <strong>All done</strong>. <strong>Quit</strong> closes the session.</p>
 <table><thead><tr><th>Keys</th><th>Action</th></tr></thead><tbody>
 <tr><td><kbd>Space</kbd></td><td>Start, pause or resume the timer.</td></tr>
 <tr><td><kbd>x</kbd> or <kbd>e</kbd></td><td>Complete the task.</td></tr>

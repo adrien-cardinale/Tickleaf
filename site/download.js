@@ -10,8 +10,23 @@
     appimage: /\.appimage$/i,
     apk: /\.apk$/i,
   }
+  const TEXTS = {
+    en: {
+      yourPlatform: "Your platform",
+      latestRelease: "Latest release: ",
+      allReleases: "See all releases on GitHub",
+    },
+    fr: {
+      yourPlatform: "Votre plateforme",
+      latestRelease: "Dernière version\u00a0: ",
+      allReleases: "Voir toutes les versions sur GitHub",
+    },
+  }
+  const language = document.documentElement.lang.startsWith("fr") ? "fr" : "en"
+  const text = TEXTS[language]
   const line = document.getElementById("release")
-  const megabytes = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`
+  const megabytes = (bytes) =>
+    `${(bytes / 1048576).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0${language === "fr" ? "Mo" : "MB"}`
 
   function detectOs() {
     const nav = navigator
@@ -29,7 +44,7 @@
     const card = os && document.querySelector(`[data-os="${os}"]`)
     if (!card) return
     card.classList.add("mine")
-    card.querySelector("h3").insertAdjacentHTML("beforeend", ' <span class="badge">Your platform</span>')
+    card.querySelector("h3").insertAdjacentHTML("beforeend", ` <span class="badge">${text.yourPlatform}</span>`)
     card.querySelector(".dl .btn")?.classList.add("primary")
   }
 
@@ -45,15 +60,15 @@
     link.href = page
     link.textContent = release.tag_name
     const date = release.published_at
-      ? ` · ${new Date(release.published_at).toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric" })}`
+      ? ` · ${new Date(release.published_at).toLocaleDateString(language, { year: "numeric", month: "long", day: "numeric" })}`
       : ""
-    line.replaceChildren("Latest release: ", link, date)
+    line.replaceChildren(text.latestRelease, link, date)
   }
 
   function fail() {
     const link = document.createElement("a")
     link.href = RELEASES
-    link.textContent = "See all releases on GitHub"
+    link.textContent = text.allReleases
     line.replaceChildren(link)
   }
 

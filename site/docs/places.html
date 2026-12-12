@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Places — Tickleaf docs</title>
 <meta name="description" content="Places">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/places.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/places.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/places.html">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
 <script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
@@ -13,35 +16,35 @@
 <header class="top"><div class="wrap bar">
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../app/">Open the app</a>
-<button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
+<a class="lang" href="../fr/docs/places.html" hreflang="fr" lang="fr" data-lang="fr" title="Lire en français">FR</a><button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
 <div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html">Tasks and projects</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html" aria-current="page">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="accounts.html">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html">Desktop and Android apps</a></li><li><a href="encryption.html">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
 <main class="prose"><h1>Places</h1>
-<p>A place ties a task to a zone on the map. When you are close, the task shows up in <strong>Près de moi</strong>. On Android, entering the zone rings a notification.</p>
+<p>A place ties a task to a zone on the map. When you are close, the task shows up in <strong>Near me</strong>. On Android, entering the zone rings a notification.</p>
 <h2>Attach a place</h2>
-<p>The <strong>Lieu</strong> field in the task detail holds the place. Fill it in one of these ways:</p>
+<p>The <strong>Place</strong> field in the task detail holds the place. Fill it in one of these ways:</p>
 <ul><li>Type the latitude and the longitude.</li>
-<li><strong>Utiliser ma position</strong> fills in the current position. It appears on Android and in the browser.</li>
-<li><strong>Choisir sur la carte</strong> opens a map. See <a href="#map">Pick on the map</a>.</li>
+<li><strong>Use my location</strong> fills in the current position. It appears on Android and in the browser.</li>
+<li><strong>Choose on the map</strong> opens a map. See <a href="#map">Pick on the map</a>.</li>
 <li>The star button applies a favorite place in one click. It appears once you have favorites.</li></ul>
 <p>Once the task has a place, a second row appears:</p>
-<ul><li>An optional name, for example “Pharmacie”. Task rows show it next to the due date.</li>
-<li><strong>Rayon</strong>: the size of the zone, from 50 m to 1 km. The default is 100 m.</li>
+<ul><li>An optional name, for example “Pharmacy”. Task rows show it next to the due date.</li>
+<li><strong>Radius</strong>: the size of the zone, from 50 m to 1 km. The default is 100 m.</li>
 <li>The star saves the place as a favorite. It stays filled when the place already is one.</li>
 <li>The cross removes the place.</li></ul>
 <h2 id="map">Pick on the map</h2>
-<p><strong>Choisir sur la carte</strong> opens an OpenStreetMap map.</p>
-<ol><li>Type an address and press <kbd>Enter</kbd>, or click <strong>Rechercher</strong>. Pick a result in the list.</li>
+<p><strong>Choose on the map</strong> opens an OpenStreetMap map.</p>
+<ol><li>Type an address and press <kbd>Enter</kbd>, or click <strong>Search</strong>. Pick a result in the list.</li>
 <li>Or tap the map, or drag the marker. The circle shows the radius.</li>
-<li>Click <strong>Valider</strong>.</li></ol>
+<li>Click <strong>Confirm</strong>.</li></ol>
 <p>The address search runs only when you ask for it, and needs a network connection.</p>
 <h2 id="favorites">Favorite places</h2>
-<p><strong>Paramètres › Lieux favoris</strong> keeps named places ready for your tasks.</p>
-<ul><li><strong>Ajouter un lieu</strong> opens the map to place a new favorite.</li>
+<p><strong>Settings › Favorite places</strong> keeps named places ready for your tasks.</p>
+<ul><li><strong>Add a place</strong> opens the map to place a new favorite.</li>
 <li>Rename a favorite in place, or change its radius.</li>
 <li>The cross deletes it. Tasks that use it keep their place.</li>
 <li>Favorites sync between devices.</li></ul>
 <h2 id="arming">When a zone is active</h2>
-<p>A zone is armed when it can notify and appear in <strong>Près de moi</strong>. Before that, Tickleaf ignores it.</p>
+<p>A zone is armed when it can notify and appear in <strong>Near me</strong>. Before that, Tickleaf ignores it.</p>
 <table><thead><tr><th>Task</th><th>Zone armed</th></tr></thead><tbody>
 <tr><td>Due date with a time</td><td>One hour before the due time.</td></tr>
 <tr><td>Due date without a time</td><td>From 23:00 the day before.</td></tr>
@@ -50,9 +53,9 @@
 <tr><td>Completed</td><td>Never.</td></tr>
 </tbody></table>
 <p>The due time carries the time zone of the device that set it, so every synced device arms the zone at the same moment.</p>
-<h2 id="nearby">Près de moi</h2>
-<p><strong>Près de moi</strong> appears at the top of <strong>Aujourd’hui</strong>. It lists the open tasks with an armed zone within 5 km of you.</p>
-<ul><li>Tasks whose zone contains you come first, marked <strong>Sur place</strong>.</li>
+<h2 id="nearby">Near me</h2>
+<p><strong>Near me</strong> appears at the top of <strong>Today</strong>. It lists the open tasks with an armed zone within 5 km of you.</p>
+<ul><li>Tasks whose zone contains you come first, marked <strong>On site</strong>.</li>
 <li>The other tasks follow, sorted by distance, with the distance shown.</li>
 <li>The section needs your position. It works on Android and in a browser that allows geolocation.</li>
 <li>Tickleaf reads the position only while a zone is armed. With no armed zone, the section stays hidden and the location stays off.</li>
@@ -66,13 +69,13 @@
 <li>An armed time is honored even with the app closed, give or take a few minutes.</li>
 <li>With the app closed, the phone only knows the tasks of its last sync. After you add or change a place on another device, open the Android app once so it registers the zone.</li></ul>
 <h3>Location permission</h3>
-<p>The first time a task has a place, the app asks for the location, then for the background location. Android shows the second one as <strong>Toujours autoriser</strong> in the system settings.</p>
-<p>Without <strong>Toujours autoriser</strong>, arrivals only notify while the app is open. The app then shows <strong>Alerte à l’arrivée inactive app fermée</strong>.</p>
-<p><strong>Paramètres › Lieux</strong> exists on Android only. It shows whether the alert works with the app closed, and counts the zones Android watches. <strong>Autoriser l’alerte à l’arrivée</strong> asks for the permission again.</p>
+<p>The first time a task has a place, the app asks for the location, then for the background location. Android shows the second one as <strong>Allow all the time</strong> in the system settings.</p>
+<p>Without <strong>Allow all the time</strong>, arrivals only notify while the app is open. The app then shows <strong>Arrival alert off while the app is closed</strong>.</p>
+<p><strong>Settings › Places</strong> exists on Android only. It shows whether the alert works with the app closed, and counts the zones Android watches. <strong>Allow the arrival alert</strong> asks for the permission again.</p>
 <h2>By platform</h2>
 <table><thead><tr><th>Platform</th><th>Behavior</th></tr></thead><tbody>
-<tr><td>Android</td><td>Reads the position, shows <strong>Près de moi</strong> and notifies on arrival, even closed.</td></tr>
-<tr><td>Browser</td><td>Reads the position if the browser allows it and shows <strong>Près de moi</strong>. Never notifies.</td></tr>
+<tr><td>Android</td><td>Reads the position, shows <strong>Near me</strong> and notifies on arrival, even closed.</td></tr>
+<tr><td>Browser</td><td>Reads the position if the browser allows it and shows <strong>Near me</strong>. Never notifies.</td></tr>
 <tr><td>Windows, macOS, Linux</td><td>Stores and shows places, and opens the map. Does not read the position.</td></tr>
 </tbody></table>
 <p>Places sync between devices. Update every device to 0.5.0 or later: an older version cannot read the changes.</p>

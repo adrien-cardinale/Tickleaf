@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Encryption and sync — Tickleaf docs</title>
 <meta name="description" content="Encryption and sync">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/encryption.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/encryption.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/encryption.html">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
 <script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
@@ -13,7 +16,7 @@
 <header class="top"><div class="wrap bar">
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../app/">Open the app</a>
-<button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
+<a class="lang" href="../fr/docs/encryption.html" hreflang="fr" lang="fr" data-lang="fr" title="Lire en français">FR</a><button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
 <div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html">Tasks and projects</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="accounts.html">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html">Desktop and Android apps</a></li><li><a href="encryption.html" aria-current="page">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
 <main class="prose"><h1>Encryption and sync</h1>
 <p>Each device keeps its own SQLite database with all your tasks. The server only relays encrypted blobs and never sees anything in clear text.</p>
@@ -29,8 +32,8 @@
 <ol><li><strong>Pull</strong>: the client reads the log from its cursor, decrypts each entry and applies its rows. An unreadable entry stops the sync without moving the cursor.</li>
 <li><strong>Push</strong>: local changes not yet sent go out in batches of 200, each sealed and appended to the log.</li>
 <li><strong>Conflicts</strong>: the most recent change wins. Deletions are soft, so they reach every device.</li></ol>
-<p>Sync runs at startup, every 5 minutes, 5 seconds after each change, as soon as the app moves to the background, when it comes back to the foreground, when the network comes back, and on demand. To sync now, choose <strong>Synchroniser</strong> in the account menu at the bottom of the sidebar, or in <strong>Paramètres › Synchronisation</strong>.</p>
-<p>The account block shows the sync status, for example <strong>À jour</strong>, <strong>Hors ligne</strong> or the number of changes waiting. On a phone, the top bar shows it.</p>
+<p>Sync runs at startup, every 5 minutes, 5 seconds after each change, as soon as the app moves to the background, when it comes back to the foreground, when the network comes back, and on demand. To sync now, choose <strong>Sync now</strong> in the account menu at the bottom of the sidebar, or in <strong>Settings › Sync</strong>.</p>
+<p>The account block shows the sync status, for example <strong>Up to date</strong>, <strong>Offline</strong> or the number of changes waiting. On a phone, the top bar shows it.</p>
 <p>Update every device to the same version. An entry written by a newer version stops the sync and asks you to update the app.</p>
 <nav class="pager"><a href="apps.html">← Desktop and Android apps</a><a href="api.html">Relay API →</a></nav></main></div>
 <footer class="foot"><div class="wrap">Tickleaf is a personal project. <a href="https://github.com/adrien-cardinale/Tickleaf">Source on GitHub</a>.</div></footer>

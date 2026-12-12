@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rappels — Documentation Tickleaf</title>
+<meta name="description" content="Rappels">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/reminders.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/reminders.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/reminders.html">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
+<nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Télécharger</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../../app/">Ouvrir l’app</a>
+<a class="lang" href="../../docs/reminders.html" hreflang="en" lang="en" data-lang="en" title="Read in English">EN</a><button id="theme" type="button" aria-label="Changer de thème">◐</button></nav></div></header>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html" aria-current="page">Rappels</a></li><li><a href="accounts.html">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
+<main class="prose"><h1>Rappels</h1>
+<p>Un rappel déclenche une notification avant l’échéance d’une tâche. Il demande une échéance avec une heure.</p>
+<p>Pour être prévenu en arrivant quelque part, ajoutez plutôt un <a href="places.html">lieu</a> à la tâche.</p>
+<h2>Régler un rappel</h2>
+<ol><li>Ouvrez le détail de la tâche.</li>
+<li>Réglez l’<strong>Échéance</strong> et l’<strong>Heure</strong>. Le champ <strong>Rappel</strong> apparaît en dessous.</li>
+<li>Dans <strong>Rappel</strong>, choisissez quand le rappel sonne.</li>
+<li>À la première utilisation, autorisez les notifications quand le système le demande.</li></ol>
+<p><strong>Rappel</strong> propose ces choix&nbsp;:</p>
+<ul><li><strong>À l’heure de l’échéance</strong>&nbsp;: à l’heure d’échéance.</li>
+<li><strong>5 min avant</strong>, <strong>15 min avant</strong>, <strong>30 min avant</strong>, <strong>1 h avant</strong>, <strong>2 h avant</strong> ou <strong>1 jour avant</strong>&nbsp;: ce délai avant l’heure d’échéance.</li>
+<li><strong>Aucun rappel</strong>&nbsp;: retire le rappel.</li></ul>
+<p>Un choix déjà passé est grisé. <strong>1 jour avant</strong> sonne la veille à la même heure, même lors d’un changement d’heure.</p>
+<p>La notification affiche le titre de la tâche, et ses notes s’il y en a. Le rappel d’une tâche terminée ne sonne jamais.</p>
+<h2 id="moves">Quand l’échéance change</h2>
+<ul><li>Changez la date ou l’heure&nbsp;: le rappel garde son délai. Un rappel réglé sur <strong>1 h avant</strong> sonne toujours une heure avant la nouvelle heure.</li>
+<li>Terminez une <a href="tasks.html#recurring">tâche récurrente</a>&nbsp;: le rappel garde son délai sur la prochaine occurrence.</li>
+<li>Effacez l’heure ou l’échéance&nbsp;: le rappel reste à sa date et à son heure.</li>
+<li>Déplacez la date d’une tâche sans heure&nbsp;: le rappel se déplace du même nombre de jours.</li></ul>
+<p>Un rappel qui ne correspond à aucun choix s’affiche comme <strong>Le</strong> suivi de sa date et de son heure. Cela arrive quand vous effacez l’échéance ou l’heure. Cela arrive aussi pour un rappel réglé à une date fixe avant la version 0.7.0. Ce rappel sonne quand même. Choisissez un délai pour le remplacer.</p>
+<p>Une fois le rappel passé, le champ affiche <strong>Ce rappel est déjà passé.</strong></p>
+<h2>Où il sonne</h2>
+<table><thead><tr><th>Plateforme</th><th>Comportement</th></tr></thead><tbody>
+<tr><td>Android</td><td>Le système planifie la notification&nbsp;: le rappel sonne même app fermée.</td></tr>
+<tr><td>Windows, macOS, Linux</td><td>Le rappel sonne seulement quand l’app est ouverte, même réduite.</td></tr>
+<tr><td>Navigateur</td><td>Le rappel est enregistré et synchronisé, mais ne sonne jamais. Le champ l’indique en dessous.</td></tr>
+</tbody></table>
+<p>Les rappels se synchronisent comme le reste de la tâche&nbsp;: réglez-en un sur votre ordinateur et il sonne sur votre téléphone.</p>
+<h2>Notifications bloquées</h2>
+<p>Si vous avez refusé l’autorisation, Tickleaf affiche <strong>Notifications désactivées</strong> quand vous réglez un rappel. Autorisez les notifications de Tickleaf dans les réglages de l’appareil, puis rouvrez l’app.</p>
+<nav class="pager"><a href="places.html">← Lieux</a><a href="accounts.html">Comptes et appareils →</a></nav></main></div>
+<footer class="foot"><div class="wrap">Tickleaf est un projet personnel. <a href="https://github.com/adrien-cardinale/Tickleaf">Code source sur GitHub</a>.</div></footer>
+<script src="../../site.js"></script>
+</body></html>

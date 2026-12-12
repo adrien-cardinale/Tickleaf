@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tâches et projets — Documentation Tickleaf</title>
+<meta name="description" content="Tâches et projets">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/tasks.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/tasks.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/tasks.html">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
+<nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Télécharger</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../../app/">Ouvrir l’app</a>
+<a class="lang" href="../../docs/tasks.html" hreflang="en" lang="en" data-lang="en" title="Read in English">EN</a><button id="theme" type="button" aria-label="Changer de thème">◐</button></nav></div></header>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html" aria-current="page">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html">Rappels</a></li><li><a href="accounts.html">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
+<main class="prose"><h1>Tâches et projets</h1>
+<p>Une tâche se trouve dans la boîte de réception ou dans un projet. Un projet peut se diviser en sections. Chaque tâche a un titre, une description, des sous-tâches, une échéance avec une heure facultative, et une priorité. Elle peut aussi se répéter, déclencher un <a href="reminders.html">rappel</a>, porter un <a href="places.html">lieu</a> et être en <a href="focus.html">focus</a> pour aujourd’hui.</p>
+<h2 id="quick-add">Saisie rapide</h2>
+<p>Le champ en haut de la plupart des vues ajoute une tâche. Appuyez sur <kbd>/</kbd> n’importe où pour y aller. Tickleaf lit dans la phrase la date, l’heure, la répétition, la priorité, le projet et le focus, puis les retire du titre.</p>
+<p>Des étiquettes sous le champ rappellent la syntaxe&nbsp;: <code>demain</code>, <code>à 14h</code>, <code>chaque lundi</code>, <code>!focus</code>, <code>p1…p4</code>, <code>#Projet</code>. Sur un téléphone, le bouton <strong>+</strong> ouvre le champ&nbsp;: voir <a href="#phone">Sur un téléphone</a>.</p>
+<p>La saisie rapide suit la langue de l’app. En anglais, elle lit les mots anglais, par exemple <code>tomorrow at 2pm</code>. Les dates numériques comme <code>24.12</code> ne fonctionnent qu’en français.</p>
+<table><thead><tr><th>Saisie</th><th>Résultat</th></tr></thead><tbody>
+<tr><td><code>aujourd'hui</code>, <code>demain</code>, <code>après-demain</code></td><td>Échéance aujourd’hui, demain ou après-demain.</td></tr>
+<tr><td><code>lundi</code> … <code>dimanche</code></td><td>Échéance le prochain jour de ce nom.</td></tr>
+<tr><td><code>dans 3 jours</code></td><td>Échéance dans 3 jours.</td></tr>
+<tr><td><code>24.12</code>, <code>24/12</code>, <code>2026-12-24</code></td><td>Échéance à cette date. Sans année, la prochaine occurrence.</td></tr>
+<tr><td><code>14h</code>, <code>14h30</code>, <code>14:30</code>, <code>à 14h</code></td><td>Échéance à cette heure. Sans date, la tâche est pour aujourd’hui.</td></tr>
+<tr><td><code>tous les jours</code>, <code>chaque semaine</code>, <code>tous les mois</code>, <code>chaque année</code></td><td>Se répète à partir d’aujourd’hui.</td></tr>
+<tr><td><code>tous les 3 jours</code>, <code>toutes les 2 semaines</code></td><td>Se répète avec cet intervalle.</td></tr>
+<tr><td><code>tous les jours ouvrés</code></td><td>Se répète du lundi au vendredi.</td></tr>
+<tr><td><code>chaque lundi</code>, <code>tous les vendredis</code></td><td>Se répète chaque semaine ce jour-là.</td></tr>
+<tr><td><code>p1</code> … <code>p4</code>, ou <code>!1</code> … <code>!4</code></td><td>Priorité, d’urgente à basse. Par défaut&nbsp;: <code>p4</code>.</td></tr>
+<tr><td><code>#Projet</code></td><td>Range la tâche dans ce projet.</td></tr>
+<tr><td><code>@focus</code> ou <code>!focus</code></td><td>Met la tâche en <a href="focus.html">focus</a> pour aujourd’hui.</td></tr>
+</tbody></table>
+<p>Exemple&nbsp;: <code>Appeler la banque demain à 14h p1 #Admin</code> crée «&nbsp;Appeler la banque&nbsp;», pour demain à 14:00, urgente, dans le projet Admin.</p>
+<p>Une date dans la même phrase fixe la première occurrence&nbsp;: <code>Loyer tous les mois 01.11</code>.</p>
+<h2 id="due-time">Heure d’échéance</h2>
+<p>Dès qu’une tâche a une échéance, le détail de la tâche affiche un champ <strong>Heure</strong>. L’heure est facultative, et le bouton à côté l’efface.</p>
+<ul><li>Les lignes de tâche affichent l’heure après la date. Les tâches du même jour sont triées par heure.</li>
+<li>Une tâche pour aujourd’hui passe en retard une fois son heure passée. Sans heure, elle passe en retard à minuit.</li>
+<li><strong>Reporter à aujourd’hui</strong> garde l’heure seulement si elle est encore à venir. Sinon, il efface l’heure.</li>
+<li>Effacer l’échéance efface l’heure. Une tâche récurrente garde son heure à la prochaine occurrence.</li>
+<li>L’heure est enregistrée avec le fuseau horaire de l’appareil qui la fixe. Chaque appareil l’affiche dans son propre fuseau&nbsp;: les appareils synchronisés s’accordent donc sur l’échéance. Quand les fuseaux diffèrent, le détail affiche l’heure et le fuseau d’origine.</li></ul>
+<h2 id="recurring">Tâches récurrentes</h2>
+<p>Une tâche récurrente affiche une icône de répétition à côté de sa date. La terminer ne l’envoie pas dans <strong>Terminées</strong>&nbsp;: son échéance passe à la prochaine occurrence et la tâche reste ouverte.</p>
+<ul><li>La prochaine occurrence tombe après aujourd’hui. Une tâche quotidienne en retard passe à demain, pas au jour manqué.</li>
+<li>Une tâche mensuelle garde son jour du mois. Une tâche du 31 tombe le dernier jour des mois plus courts.</li>
+<li>L’heure d’échéance reste la même. Un rappel garde son délai avant l’heure d’échéance&nbsp;: voir <a href="reminders.html#moves">Rappels</a>.</li>
+<li>La prochaine occurrence démarre hors du focus.</li>
+<li><strong>Annuler</strong> dans la notification remet la date précédente.</li>
+<li>Pour arrêter la répétition, choisissez <strong>Ne se répète pas</strong> dans le détail de la tâche.</li></ul>
+<h2 id="subtasks">Sous-tâches</h2>
+<p>Le champ <strong>Sous-tâches</strong> du détail de la tâche découpe une tâche en étapes. Tapez une étape et appuyez sur <kbd>Entrée</kbd>.</p>
+<ul><li>Cochez une étape pour la terminer. Modifiez son texte sur place, ou supprimez-la avec la croix.</li>
+<li>Dans la liste, la tâche affiche le nombre d’étapes terminées, par exemple <code>2/5</code>.</li>
+<li>Les sous-tâches n’apparaissent que dans le détail de leur tâche, pas dans les vues.</li>
+<li>Terminer la tâche termine ses sous-tâches ouvertes. Supprimer la tâche supprime ses sous-tâches. <strong>Annuler</strong> rétablit les deux.</li>
+<li>Quand une tâche récurrente passe à sa prochaine occurrence, ses sous-tâches sont rouvertes.</li>
+<li>L’export CSV liste les sous-tâches avec le titre de leur tâche parente.</li></ul>
+<h2 id="views">Vues</h2>
+<p>La barre latérale liste les vues dans cet ordre, chacune avec un compteur.</p>
+<figure class="shot">
+<img class="light" src="../../screenshots/today-light.webp" alt="La vue Aujourd’hui&nbsp;: Près de moi, En retard et Aujourd’hui, chaque groupe dans une carte avec son nombre de tâches" width="1512" height="920" loading="lazy">
+<img class="dark" src="../../screenshots/today-dark.webp" alt="La vue Aujourd’hui&nbsp;: Près de moi, En retard et Aujourd’hui, chaque groupe dans une carte avec son nombre de tâches (mode sombre)" width="1512" height="920" loading="lazy">
+</figure>
+<ul><li><strong>Boîte de réception</strong>&nbsp;: les tâches sans projet, à trier.</li>
+<li><strong>Aujourd’hui</strong>&nbsp;: d’abord <strong>Près de moi</strong> quand une tâche avec un lieu est proche, puis <strong>En retard</strong>, puis les tâches pour aujourd’hui. <strong>Reporter à aujourd’hui</strong> reporte les tâches en retard à aujourd’hui. Voir <a href="places.html#nearby">Près de moi</a>.</li>
+<li><strong>Focus</strong>&nbsp;: les tâches choisies pour aujourd’hui, dans votre ordre. Voir <a href="focus.html">Focus</a>.</li>
+<li><strong>À venir</strong>&nbsp;: les sept prochains jours, jour par jour, puis tout le reste.</li>
+<li><strong>Matrice</strong>&nbsp;: la matrice d’Eisenhower. Les tâches ouvertes se répartissent en quatre quadrants. Une tâche est importante avec la priorité P1 ou P2, et urgente quand elle est en retard ou que son échéance tombe dans les deux jours. Une tâche sans échéance n’est jamais urgente. La barre latérale compte les tâches urgentes et importantes.</li>
+<li><strong>Terminées</strong>&nbsp;: les tâches terminées. <strong>Restaurer</strong> en rouvre une.</li></ul>
+<figure class="shot">
+<img class="light" src="../../screenshots/matrix-light.webp" alt="La vue Matrice&nbsp;: les tâches ouvertes réparties en quatre quadrants selon l’urgence et l’importance" width="1512" height="920" loading="lazy">
+<img class="dark" src="../../screenshots/matrix-dark.webp" alt="La vue Matrice&nbsp;: les tâches ouvertes réparties en quatre quadrants selon l’urgence et l’importance (mode sombre)" width="1512" height="920" loading="lazy">
+</figure>
+<p>Chaque vue regroupe ses tâches dans des cartes, par exemple <strong>En retard</strong> et <strong>Aujourd’hui</strong>. Le titre de la carte affiche le nombre de tâches.</p>
+<p>La barre en haut du contenu nomme la vue ouverte. Pour un sous-projet, elle affiche aussi ses projets parents. Sur un ordinateur, le champ de recherche à sa droite filtre la vue ouverte, et l’icône de clavier liste les raccourcis.</p>
+<h3 id="sidebar">Barre latérale</h3>
+<ul><li>Le bloc du compte, en bas, affiche le compte ouvert et l’état de la synchronisation.</li>
+<li>Cliquez sur le bloc du compte pour ouvrir son menu. Il contient la liste des comptes, <strong>Synchroniser</strong> et <strong>Thème</strong>.</li>
+<li><strong>Thème</strong> propose <strong>Clair</strong>, <strong>Sombre</strong> et <strong>Système</strong>.</li>
+<li>La roue dentée à côté du bloc du compte ouvre <strong>Paramètres</strong>.</li>
+<li><kbd>Ctrl</kbd>+<kbd>B</kbd> (<kbd>⌘</kbd>+<kbd>B</kbd> sur Mac) masque la barre latérale.</li></ul>
+<p>Le menu liste les comptes seulement quand l’appareil en contient au moins deux. <strong>Synchroniser</strong> apparaît seulement avec un serveur de synchronisation.</p>
+<h3 id="phone">Sur un téléphone</h3>
+<ul><li>Une barre en bas contient <strong>Aujourd’hui</strong>, <strong>Focus</strong>, <strong>Projets</strong> et <strong>Plus</strong>.</li>
+<li><strong>Projets</strong> ouvre la barre latérale. Le bouton de menu en haut à gauche l’ouvre aussi.</li>
+<li><strong>Plus</strong> liste les autres vues et <strong>Paramètres</strong>.</li>
+<li>Le bouton <strong>+</strong> en bas à droite ouvre la saisie rapide pour la vue en cours. Il se masque quand le détail d’une tâche est ouvert ou que des tâches sont sélectionnées.</li>
+<li>La barre du haut affiche l’état de la synchronisation. Le champ de recherche n’est pas affiché.</li></ul>
+<h2>Lignes de tâche</h2>
+<ul><li>Cliquez sur une tâche pour ouvrir son détail. Cliquez sur le cercle à gauche pour la terminer. La couleur du cercle indique la priorité.</li>
+<li>L’étoile à droite met la tâche en focus pour aujourd’hui, ou la retire du focus.</li>
+<li>Sous le titre, une ligne affiche l’échéance et l’heure, le nom du lieu, l’avancement des sous-tâches et le projet. La première ligne de la description suit.</li>
+<li>Faites un clic droit sur une tâche pour ouvrir son menu. Sur un écran tactile, appuyez longuement sur la tâche.</li></ul>
+<p>Le menu de la tâche contient <strong>Sélectionner</strong>, <strong>Ouvrir</strong>, <strong>Terminer</strong> ou <strong>Rouvrir</strong>, <strong>Mettre en focus</strong> ou <strong>Retirer du focus</strong>, <strong>Échéance</strong>, <strong>Priorité</strong>, <strong>Projet</strong> et <strong>Supprimer</strong>.</p>
+<ul><li><strong>Échéance</strong> fixe l’échéance à <strong>Aujourd’hui</strong> ou <strong>Demain</strong>, ou la retire avec <strong>Sans échéance</strong>.</li>
+<li><strong>Projet</strong> déplace la tâche vers un autre projet ou vers la <strong>Boîte de réception</strong>.</li>
+<li>Quand la tâche fait partie de la sélection, le menu agit sur toute la sélection.</li></ul>
+<h2 id="selection">Sélection multiple</h2>
+<figure class="shot">
+<img class="light" src="../../screenshots/selection-light.webp" alt="Plusieurs tâches sélectionnées, avec la barre de sélection en bas de l’écran" width="1512" height="920" loading="lazy">
+<img class="dark" src="../../screenshots/selection-dark.webp" alt="Plusieurs tâches sélectionnées, avec la barre de sélection en bas de l’écran (mode sombre)" width="1512" height="920" loading="lazy">
+</figure>
+<p>Sélectionnez plusieurs tâches pour les modifier en une fois.</p>
+<ul><li>Faites <kbd>Ctrl</kbd>+clic ou <kbd>Maj</kbd>+clic sur une tâche pour la sélectionner ou la désélectionner. Sur Mac, faites <kbd>⌘</kbd>+clic.</li>
+<li>Au clavier, placez-vous sur une tâche et appuyez sur <kbd>s</kbd>.</li>
+<li>Sur un écran tactile, appuyez longuement sur une tâche, puis choisissez <strong>Sélectionner</strong>.</li>
+<li>Tant qu’une sélection existe, chaque ligne affiche une case à cocher à sa droite. Cochez ces cases pour ajouter d’autres tâches.</li>
+<li><kbd>Échap</kbd>, la croix de la barre de sélection ou un changement de vue vide la sélection.</li></ul>
+<p>Une barre de sélection en bas de l’écran affiche le nombre de tâches sélectionnées. Elle agit sur toute la sélection&nbsp;:</p>
+<ul><li><strong>Terminer</strong> ou <strong>Rouvrir</strong>.</li>
+<li><strong>Mettre en focus</strong> ou <strong>Retirer du focus</strong>.</li>
+<li><strong>Échéance</strong>, <strong>Priorité</strong> et <strong>Projet</strong>, avec les mêmes choix que le menu de la tâche.</li>
+<li><strong>Supprimer</strong>.</li></ul>
+<p>Chaque action affiche <strong>Annuler</strong> dans sa notification.</p>
+<h2>Projets et sections</h2>
+<figure class="shot">
+<img class="light" src="../../screenshots/project-light.webp" alt="Un projet divisé en cartes de section, avec la barre de répartition sous son titre" width="1512" height="920" loading="lazy">
+<img class="dark" src="../../screenshots/project-dark.webp" alt="Un projet divisé en cartes de section, avec la barre de répartition sous son titre (mode sombre)" width="1512" height="920" loading="lazy">
+</figure>
+<ul><li>Ajoutez un projet depuis la barre latérale. Un nouveau projet reçoit une couleur au hasard.</li>
+<li>Faites un clic droit sur un projet dans la barre latérale, ou utilisez le menu de sa page. Le menu contient <strong>Renommer</strong>, <strong>Ajouter un sous-projet</strong>, <strong>Couleur</strong>, <strong>Déplacer vers…</strong> et <strong>Archiver</strong>.</li>
+<li><strong>Couleur</strong> propose dix couleurs. La couleur teinte la pastille du projet dans la barre latérale, la liste des sous-projets et les lignes de tâche.</li>
+<li>Archiver un projet renvoie ses tâches ouvertes dans la boîte de réception.</li>
+<li>Dans un projet, <strong>Ajouter une section</strong> crée une section. Chaque section est une carte, avec <strong>Ajouter une tâche</strong> en bas.</li>
+<li>Quand un projet a des sections, une barre dans son en-tête montre la répartition de ses tâches ouvertes entre elles. Les tâches sans section comptent sous <strong>Tâches</strong>.</li>
+<li>Le menu d’une section la renomme ou la supprime. Supprimer une section garde ses tâches dans le projet, sans section.</li>
+<li>Faites glisser la poignée à droite d’une tâche pour réordonner les tâches dans la boîte de réception, dans un projet et dans une section. À la souris, la poignée apparaît quand le pointeur survole la tâche. Faites glisser une tâche vers une autre section pour l’y déplacer. Sur un téléphone, appuyez d’abord longuement sur la poignée.</li>
+<li><strong>Aujourd’hui</strong>, <strong>À venir</strong> et <strong>Matrice</strong> restent triées par priorité et par date. <strong>Focus</strong> garde votre ordre.</li></ul>
+<h2 id="subprojects">Sous-projets</h2>
+<p>Un projet peut contenir des sous-projets, jusqu’à quatre niveaux. Dans le menu du projet, <strong>Ajouter un sous-projet</strong> en crée un et l’ouvre.</p>
+<ul><li><strong>Déplacer vers…</strong> place un projet sous un autre projet, ou le remet au premier niveau avec <strong>Aucun (racine)</strong>. Un projet ne peut pas aller sous l’un de ses propres sous-projets.</li>
+<li>Dans la barre latérale, les sous-projets sont décalés sous leur parent. Le chevron replie ou déplie le parent. Tickleaf retient ce choix sur chaque appareil.</li>
+<li>Le compteur affiche les tâches ouvertes de chaque projet. Un parent replié ajoute les tâches ouvertes de ses sous-projets.</li>
+<li>La barre en haut d’une page de projet affiche ses parents avant son nom. Cliquez sur un parent pour l’ouvrir.</li>
+<li>Une page de projet affiche ses sous-projets sous les tâches. La liste ne contient que les tâches du projet lui-même.</li>
+<li>Archiver un projet archive aussi ses sous-projets, et renvoie leurs tâches ouvertes dans la boîte de réception. <strong>Annuler</strong> rétablit le tout.</li></ul>
+<h2>Détail de la tâche</h2>
+<figure class="shot">
+<img class="light" src="../../screenshots/task-light.webp" alt="Le détail de la tâche&nbsp;: sous-tâches, échéance et heure, priorité, focus, rappel, répétition, lieu et projet" width="1512" height="920" loading="lazy">
+<img class="dark" src="../../screenshots/task-dark.webp" alt="Le détail de la tâche&nbsp;: sous-tâches, échéance et heure, priorité, focus, rappel, répétition, lieu et projet (mode sombre)" width="1512" height="920" loading="lazy">
+</figure>
+<p>Cliquez sur une tâche pour ouvrir son détail. Les changements sont enregistrés automatiquement. Le détail contient ces champs, dans cet ordre&nbsp;:</p>
+<ul><li><strong>Titre</strong> et <strong>Description</strong>.</li>
+<li><strong>Sous-tâches</strong>&nbsp;: voir <a href="#subtasks">Sous-tâches</a>.</li>
+<li><strong>Échéance</strong> et <strong>Priorité</strong>.</li>
+<li><strong>Focus aujourd’hui</strong>&nbsp;: met la tâche en <a href="focus.html">focus</a> pour aujourd’hui.</li>
+<li><strong>Heure</strong>, dès que la tâche a une échéance&nbsp;: voir <a href="#due-time">Heure d’échéance</a>.</li>
+<li><strong>Rappel</strong>, dès que la tâche a une heure d’échéance&nbsp;: voir <a href="reminders.html">Rappels</a>.</li>
+<li><strong>Répétition</strong>&nbsp;: voir <a href="#recurring">Tâches récurrentes</a>.</li>
+<li><strong>Lieu</strong>&nbsp;: voir <a href="places.html">Lieux</a>.</li>
+<li><strong>Projet</strong>, et <strong>Section</strong> quand le projet a des sections.</li></ul>
+<p>L’icône de corbeille dans l’en-tête supprime la tâche.</p>
+<h2 id="shortcuts">Raccourcis clavier</h2>
+<p>Sur un ordinateur, le clavier pilote presque toute l’app. Appuyez sur <kbd>?</kbd> pour lister les raccourcis, cliquez sur l’icône de clavier dans la barre du haut, ou ouvrez <strong>Paramètres › Raccourcis clavier</strong>. Les raccourcis à une touche ne font rien pendant la saisie dans un champ. Sur Mac, utilisez <kbd>⌘</kbd> au lieu de <kbd>Ctrl</kbd>.</p>
+<table><thead><tr><th>Touches</th><th>Action</th></tr></thead><tbody>
+<tr><td><kbd>g</kbd> puis <kbd>i</kbd></td><td>Aller à <strong>Boîte de réception</strong>.</td></tr>
+<tr><td><kbd>g</kbd> puis <kbd>t</kbd></td><td>Aller à <strong>Aujourd’hui</strong>.</td></tr>
+<tr><td><kbd>g</kbd> puis <kbd>f</kbd></td><td>Aller à <strong>Focus</strong>.</td></tr>
+<tr><td><kbd>g</kbd> puis <kbd>u</kbd></td><td>Aller à <strong>À venir</strong>.</td></tr>
+<tr><td><kbd>g</kbd> puis <kbd>m</kbd></td><td>Aller à <strong>Matrice</strong>.</td></tr>
+<tr><td><kbd>g</kbd> puis <kbd>c</kbd></td><td>Aller à <strong>Terminées</strong>.</td></tr>
+<tr><td><kbd>g</kbd> puis <kbd>s</kbd></td><td>Aller à <strong>Paramètres</strong>.</td></tr>
+<tr><td><kbd>/</kbd></td><td>Aller au champ de saisie rapide.</td></tr>
+<tr><td><kbd>j</kbd> ou <kbd>↓</kbd></td><td>Aller à la tâche suivante.</td></tr>
+<tr><td><kbd>k</kbd> ou <kbd>↑</kbd></td><td>Aller à la tâche précédente.</td></tr>
+<tr><td><kbd>Entrée</kbd></td><td>Ouvrir la tâche active.</td></tr>
+<tr><td><kbd>x</kbd> ou <kbd>e</kbd></td><td>Terminer ou rouvrir la tâche active.</td></tr>
+<tr><td><kbd>s</kbd>, <kbd>Ctrl</kbd>+clic ou <kbd>Maj</kbd>+clic</td><td>Sélectionner ou désélectionner la tâche.</td></tr>
+<tr><td><kbd>Échap</kbd></td><td>Vider la sélection.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Aller au champ de recherche.</td></tr>
+<tr><td><kbd>Échap</kbd></td><td>Dans le champ de recherche, vider la recherche. Dans le champ de saisie rapide, le quitter.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td><td>Masquer ou afficher la barre latérale.</td></tr>
+<tr><td><kbd>?</kbd></td><td>Afficher la liste des raccourcis.</td></tr>
+</tbody></table>
+<p>La session de focus a ses propres touches&nbsp;: voir <a href="focus.html#session">Session de focus</a>.</p>
+<nav class="pager"><a href="getting-started.html">← Premiers pas</a><a href="focus.html">Focus →</a></nav></main></div>
+<footer class="foot"><div class="wrap">Tickleaf est un projet personnel. <a href="https://github.com/adrien-cardinale/Tickleaf">Code source sur GitHub</a>.</div></footer>
+<script src="../../site.js"></script>
+</body></html>

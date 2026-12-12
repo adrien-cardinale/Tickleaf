@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comptes et appareils — Documentation Tickleaf</title>
+<meta name="description" content="Comptes et appareils">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/accounts.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/accounts.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/accounts.html">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
+<nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Télécharger</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../../app/">Ouvrir l’app</a>
+<a class="lang" href="../../docs/accounts.html" hreflang="en" lang="en" data-lang="en" title="Read in English">EN</a><button id="theme" type="button" aria-label="Changer de thème">◐</button></nav></div></header>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html">Rappels</a></li><li><a href="accounts.html" aria-current="page">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
+<main class="prose"><h1>Comptes et appareils</h1>
+<p>Un compte correspond à une clé de récupération, avec ses propres tâches, sa propre base locale chiffrée et sa propre adresse de serveur. Un appareil peut contenir plusieurs comptes, par exemple perso et travail.</p>
+<h2>Plusieurs comptes</h2>
+<figure class="shot">
+<img class="light" src="../../screenshots/accounts-light.webp" alt="Paramètres&nbsp;: la liste des comptes de cet appareil" width="1512" height="920" loading="lazy">
+<img class="dark" src="../../screenshots/accounts-dark.webp" alt="Paramètres&nbsp;: la liste des comptes de cet appareil (mode sombre)" width="1512" height="920" loading="lazy">
+</figure>
+<ul><li><strong>Paramètres › Comptes</strong> liste les comptes, les renomme et en ouvre un autre. L’app se recharge sur le compte choisi.</li>
+<li>Ajouter un compte suit les mêmes étapes que le premier lancement&nbsp;: créer une clé, en entrer une ou scanner un QR code.</li>
+<li>Le bloc du compte, en bas de la barre latérale, affiche le compte ouvert. À partir de deux comptes, son menu les liste sous <strong>Changer de compte</strong>. Choisissez-en un pour l’ouvrir.</li></ul>
+<p>Les noms des comptes et les adresses des serveurs sont stockés en clair sur l’appareil. Les tâches ne le sont pas.</p>
+<h2 id="pairing">Associer un téléphone</h2>
+<ol><li>Sur un appareil déjà configuré et connecté à un serveur, ouvrez <strong>Paramètres › Clé de récupération</strong>.</li>
+<li>Choisissez <strong>Afficher le QR code</strong>.</li>
+<li>Sur le téléphone, au premier lancement, choisissez <strong>Scanner un QR code</strong>.</li></ol>
+<p>Le QR code contient la clé de récupération et l’adresse du serveur. Quiconque le photographie peut lire vos tâches&nbsp;: montrez-le seulement à votre propre téléphone, puis masquez-le.</p>
+<p>Sans QR code, entrez la clé de récupération à la main sur le nouvel appareil, puis l’adresse du serveur.</p>
+<h2>Export</h2>
+<p><strong>Paramètres › Export</strong> télécharge toutes les tâches du compte ouvert en CSV&nbsp;: séparateur <code>;</code>, UTF-8 avec BOM, une ligne par tâche. Un tableur l’ouvre tel quel. L’app Android enregistre le fichier dans son dossier Download et affiche le chemin.</p>
+<p>Les colonnes sont <strong>Titre</strong>, <strong>Description</strong>, <strong>Projet</strong>, <strong>Tâche parente</strong>, <strong>Échéance</strong>, <strong>Heure</strong>, <strong>Répétition</strong>, <strong>Lieu</strong>, <strong>Priorité</strong>, <strong>Focus</strong>, <strong>Statut</strong>, <strong>Terminée le</strong> et <strong>Créée le</strong>. Leurs noms suivent la langue de l’app.</p>
+<ul><li>Les sous-tâches ont leur propre ligne, avec le titre de leur tâche parente dans <strong>Tâche parente</strong>.</li>
+<li><strong>Heure</strong> est l’heure d’échéance dans le fuseau horaire de l’appareil qui exporte.</li>
+<li><strong>Lieu</strong> contient le nom du lieu, ou ses coordonnées s’il n’a pas de nom.</li>
+<li><strong>Focus</strong> contient la dernière date où la tâche était en focus.</li></ul>
+<h2>Retirer un compte</h2>
+<ul><li><strong>Paramètres › Ce compte › Retirer de cet appareil</strong> efface la clé et la base locale du compte ouvert. Les tâches restent sur le serveur pour vos autres appareils.</li>
+<li><strong>Supprimer sur le serveur</strong> efface aussi le compte sur le serveur. Tous vos appareils perdent les tâches de ce compte. Cette action est définitive.</li></ul>
+<nav class="pager"><a href="reminders.html">← Rappels</a><a href="self-hosting.html">Auto-hébergement →</a></nav></main></div>
+<footer class="foot"><div class="wrap">Tickleaf est un projet personnel. <a href="https://github.com/adrien-cardinale/Tickleaf">Code source sur GitHub</a>.</div></footer>
+<script src="../../site.js"></script>
+</body></html>

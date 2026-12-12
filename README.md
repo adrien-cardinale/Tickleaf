@@ -5,11 +5,19 @@ Task app inspired by Todoist. Local-first: data lives in the browser, the app in
 ## Stack
 
 - Bun (workspaces), TypeScript.
-- `packages/core`: domain types, quick-add parser, dates and due times, sorting, recurrence, reminder offsets, and the matrix, focus and place rules. No dependency.
+- `packages/core`: domain types, quick-add parser (French and English vocabularies), dates and due times, sorting, recurrence, reminder offsets, and the matrix, focus and place rules. No dependency.
 - `packages/db`: Drizzle SQLite schema, bundled migrations.
-- `apps/web`: React 19, Vite, TanStack Router and Query, Tailwind 4, shadcn/ui, sql.js, vite-plugin-pwa, Leaflet for the map, DM Sans bundled through Fontsource. Encryption lives in `src/lib/crypto`, synchronization in `src/lib/sync`.
+- `apps/web`: React 19, Vite, TanStack Router and Query, Tailwind 4, shadcn/ui, sql.js, vite-plugin-pwa, Leaflet for the map, DM Sans bundled through Fontsource. Encryption lives in `src/lib/crypto`, synchronization in `src/lib/sync`, the French and English interface strings in `src/lib/i18n` (`fr.ts`, `en.ts`).
 - `apps/desktop`: Tauri 2 shell for Windows, macOS, Linux and Android. It packages the `apps/web` build made with `--mode desktop`. The `src-tauri/plugins/geofence` plugin registers place zones with Android.
 - `apps/server`: Hono relay on `bun:sqlite`. It stores a log of encrypted blobs and serves the web build. No business logic.
+
+## Languages
+
+The interface exists in French and English. **Settings › Language** switches between **Français** and **English**, and the app reloads in the chosen language. The choice is stored per device. Without a choice, the app follows the system language: French when it starts with `fr`, English otherwise.
+
+Quick add reads the active language: `demain à 14h` in French, `tomorrow at 2pm` in English. The CSV export uses the column names of the active language.
+
+The public site under `site/` comes in both languages too: English at the root, French under `site/fr/`, with a language switch in the header.
 
 ## Commands
 
@@ -134,12 +142,12 @@ Synchronization runs at startup, every 5 minutes, 5 seconds after each change, a
 
 ## Connecting a device
 
-1. On first launch the app asks for a key: **create a key** (write down the displayed recovery key) or **enter an existing key** to join your data.
-   The Android app can also **scan a QR code**: on a device already set up, **Settings** shows a QR code holding the recovery key and the relay address.
+1. On first launch the app asks for a key: **Create a key** (write down the displayed recovery key) or **Enter an existing key** to join your data.
+   The Android app can also **Scan a QR code**: on a device already set up, **Settings** shows a QR code holding the recovery key and the relay address.
 2. In the browser, the server is the one that served the page: synchronization starts on its own. The static build (GitHub Pages) and the desktop and Android apps ask for the relay address. For the static build, the relay must list its origin in `ALLOWED_ORIGINS`. Without an address, the app stays local.
 3. The **Settings** page (`/settings`) shows the synchronization status, reveals the recovery key behind a warning, exports the tasks and checks for updates.
 
-A device that already had data before this version goes through "Create a key" and keeps its data; it is then sent to the relay.
+A device that already had data before this version goes through **Create a key** and keeps its data; it is then sent to the relay.
 
 ## Accounts
 
@@ -148,27 +156,27 @@ A device can hold several accounts. Each account has its own key, its own encryp
 - **Settings › Accounts** lists the accounts, renames them, opens another one (the app reloads) and adds one with the same create, restore or scan steps as the first launch.
 - With two accounts or more, the account menu at the bottom of the sidebar lists them and switches between them.
 - **Settings › This account** offers **Remove from this device**: it erases the key and the local database of the open account, then opens the next account or the welcome screen. Server data stays available to other devices.
-- With a relay, **Delete on the server** also calls `DELETE /api/account`: every device loses the data of this account.
+- With a relay, **Delete from the server** also calls `DELETE /api/account`: every device loses the data of this account.
 
 Account names and relay addresses are stored in clear text in IndexedDB.
 
 ## Export
 
-**Settings › Export** downloads every task of the open account as CSV: `;` separator, UTF-8 with BOM, one row per task, subtasks included with the title of their parent task. Columns: Titre, Description, Projet, Tâche parente, Échéance, Heure (in the exporting device's time zone), Répétition, Lieu (name, or coordinates without one), Priorité, Focus (focus date), Statut, Terminée le, Créée le. The Android app saves the file in its Download folder and shows the path.
+**Settings › Export** downloads every task of the open account as CSV: `;` separator, UTF-8 with BOM, one row per task, subtasks included with the title of their parent task. Columns, named in the active language: Title, Description, Project, Parent task, Due date, Time (in the exporting device's time zone), Repeat, Place (name, or coordinates without one), Priority, Focus (focus date), Status, Completed on, Created on. The Android app saves the file in its Download folder and shows the path.
 
 ## Due time
 
-A task with a due date can carry an optional time, set in the task detail under the date or typed in quick add (`14h`, `14h30`, `14:30`, `à 14h`; a time without a date puts the task on today). Tasks of the same day are sorted by time, and a task turns overdue once its time has passed. The time is stored with the time zone of the device that set it and shown in the time zone of the device that reads it, with the original zone mentioned when they differ.
+A task with a due date can carry an optional time, set in the task detail under the date or typed in quick add (`at 2pm`, `2:30 pm`, `at 14:00` in English, `14h`, `14h30`, `à 14h` in French; a time without a date puts the task on today). Tasks of the same day are sorted by time, and a task turns overdue once its time has passed. The time is stored with the time zone of the device that set it and shown in the time zone of the device that reads it, with the original zone mentioned when they differ.
 
 ## Selecting tasks
 
-`Ctrl`/`⌘`+click, `Shift`+click or `s` on a focused row selects a task, and a checkbox appears on every row while a selection exists. On touch screens, **Sélectionner** in the long-press menu starts the selection. A toolbar at the bottom completes, reschedules, reprioritises, moves, puts in focus or deletes the selection, with undo. `Esc` or leaving the view clears it.
+`Ctrl`/`⌘`+click, `Shift`+click or `s` on a focused row selects a task, and a checkbox appears on every row while a selection exists. On touch screens, **Select** in the long-press menu starts the selection. A toolbar at the bottom completes, reschedules, reprioritises, moves, puts in focus or deletes the selection, with undo. `Esc` or leaving the view clears it.
 
 Right-clicking a task opens a menu to open, complete, focus, reschedule, reprioritise, move or delete it; it applies to the whole selection when the task belongs to it. Right-clicking a project in the sidebar renames it, adds a subproject, changes its color, moves or archives it. A new project gets a random color. The desktop and Android apps block the browser menu outside text fields.
 
 ## Focus
 
-Each task can be put in focus for the current day, from the star on its row, the right-click menu, the selection bar, the task detail or quick add with `@focus` or `!focus`. The **Focus** view lists the tasks in focus today in your own order and warns past five, the recommended limit. When nothing is in focus, it suggests the urgent and important tasks of the matrix. **Démarrer** opens a full-screen session that shows one task at a time with a 15, 25 or 45 minute timer: `Space` starts or pauses, `x` or `e` completes, `n` skips and `Esc` quits. A focus lasts one day, and the next occurrence of a repeating task starts out of focus. Press `g` then `f` to open the view.
+Each task can be put in focus for the current day, from the star on its row, the right-click menu, the selection bar, the task detail or quick add with `@focus` or `!focus`. The **Focus** view lists the tasks in focus today in your own order and warns past five, the recommended limit. When nothing is in focus, it suggests the urgent and important tasks of the matrix. **Start** opens a full-screen session that shows one task at a time with a 15, 25 or 45 minute timer: `Space` starts or pauses, `x` or `e` completes, `n` skips and `Esc` quits. A focus lasts one day, and the next occurrence of a repeating task starts out of focus. Press `g` then `f` to open the view.
 
 ## Reminders
 
@@ -176,18 +184,18 @@ The task detail sets a reminder at the due time or a delay before it, so it need
 
 ## Places
 
-The **Lieu** field in the task detail attaches a place to a task: latitude, longitude, a radius from 50 m to 1 km, and an optional name. **Utiliser ma position** fills in the current position. **Choisir sur la carte** opens an OpenStreetMap map (Leaflet): type an address and press Enter to search it through Nominatim, tap the map or drag the marker, and the circle shows the radius. The search runs only on demand, as the Nominatim usage policy forbids autocomplete.
+The **Place** field in the task detail attaches a place to a task: latitude, longitude, a radius from 50 m to 1 km, and an optional name. **Use my location** fills in the current position. **Choose on the map** opens an OpenStreetMap map (Leaflet): type an address and press Enter to search it through Nominatim, tap the map or drag the marker, and the circle shows the radius. The search runs only on demand, as the Nominatim usage policy forbids autocomplete.
 
-- A task with a due date arms its zone one hour before its due time, or from 23:00 the day before when it has no time. Before that, it neither notifies nor appears in **Près de moi**. A task without due date is always armed, and an overdue task stays armed. The due time is saved with the time zone of the device that sets it, so every synced device arms the zone at the same instant. On Android, the zone is armed at that time even when the app is closed, give or take a few minutes.
+- A task with a due date arms its zone one hour before its due time, or from 23:00 the day before when it has no time. Before that, it neither notifies nor appears in **Near me**. A task without due date is always armed, and an overdue task stays armed. The due time is saved with the time zone of the device that sets it, so every synced device arms the zone at the same instant. On Android, the zone is armed at that time even when the app is closed, give or take a few minutes.
 - The app reads the position only while a zone is armed, when it opens and each time it comes back to the foreground. The Android app skips this reading when Android already watches the zones. It asks for the location permission the first time a task has a place.
-- **Près de moi** at the top of **Aujourd’hui** lists open tasks with a place within 5 km. Tasks whose zone contains you come first, marked **Sur place**. The others are sorted by distance.
+- **Near me** at the top of **Today** lists open tasks with a place within 5 km. Tasks whose zone contains you come first, marked **On site**. The others are sorted by distance.
 - When you enter the zone of a task, the Android app shows a notification, even when it is closed. Android watches the zones itself (geofencing through Google Play services) and wakes Tickleaf on arrival. A task notifies on entry only, so it notifies again only after you leave its zone and come back.
-- Background alerts need the location permission set to **Toujours autoriser**. The app asks for it the first time a task has a place, after the regular location permission: Android requires that order, and from Android 11 it opens the system settings for this choice. Without it, the app notifies only while it is open, when it reads the position.
-- **Paramètres** › **Lieux favoris** keeps named places, on every platform. The star button in the **Lieu** field applies a favorite to a task, and the star next to the radius saves the task place as a favorite.
-- **Paramètres** › **Lieux**, on Android only, shows whether the alert works with the app closed, asks for the permission again, and counts the zones Android watches.
+- Background alerts need the location permission set to **Allow all the time**. The app asks for it the first time a task has a place, after the regular location permission: Android requires that order, and from Android 11 it opens the system settings for this choice. Without it, the app notifies only while it is open, when it reads the position.
+- **Settings › Favorite places** keeps named places, on every platform. The star button in the **Place** field applies a favorite to a task, and the star next to the radius saves the task place as a favorite.
+- **Settings › Places**, on Android only, shows whether the alert works with the app closed, asks for the permission again, and counts the zones Android watches.
 - Android watches at most 100 zones per app. Tickleaf registers the first 100 armed tasks with a place and ignores the rest. The zones are registered again after a restart of the phone.
 - With the app closed, the phone only knows the tasks of its last synchronization, as synchronization runs in the app. A place added or changed on another device is registered the next time the Android app opens.
-- The browser reads the position too, if it allows geolocation, and shows **Près de moi**. It never notifies.
+- The browser reads the position too, if it allows geolocation, and shows **Near me**. It never notifies.
 - The desktop app stores and shows places but does not read the position.
 - Publishing the APK on the Play Store requires a background location declaration in the Play Console, with a video of the feature. The APK from the GitHub releases needs nothing more.
 

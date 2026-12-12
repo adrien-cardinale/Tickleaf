@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lieux — Documentation Tickleaf</title>
+<meta name="description" content="Lieux">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/places.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/places.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/places.html">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
+<nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Télécharger</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../../app/">Ouvrir l’app</a>
+<a class="lang" href="../../docs/places.html" hreflang="en" lang="en" data-lang="en" title="Read in English">EN</a><button id="theme" type="button" aria-label="Changer de thème">◐</button></nav></div></header>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html" aria-current="page">Lieux</a></li><li><a href="reminders.html">Rappels</a></li><li><a href="accounts.html">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
+<main class="prose"><h1>Lieux</h1>
+<p>Un lieu relie une tâche à une zone sur la carte. Quand vous êtes à proximité, la tâche apparaît dans <strong>Près de moi</strong>. Sur Android, entrer dans la zone déclenche une notification.</p>
+<h2>Ajouter un lieu à une tâche</h2>
+<p>Le champ <strong>Lieu</strong> du détail de la tâche contient le lieu. Remplissez-le d’une de ces façons&nbsp;:</p>
+<ul><li>Tapez la latitude et la longitude.</li>
+<li><strong>Utiliser ma position</strong> remplit les champs avec votre position actuelle. Ce bouton apparaît sur Android et dans le navigateur.</li>
+<li><strong>Choisir sur la carte</strong> ouvre une carte. Voir <a href="#map">Choisir sur la carte</a>.</li>
+<li>Le bouton étoile applique un lieu favori en un clic. Il apparaît dès que vous avez des favoris.</li></ul>
+<p>Une fois que la tâche a un lieu, une seconde ligne apparaît&nbsp;:</p>
+<ul><li>Un nom optionnel, par exemple «&nbsp;Pharmacie&nbsp;». Les lignes de tâche l’affichent à côté de l’échéance.</li>
+<li><strong>Rayon</strong>&nbsp;: la taille de la zone, de 50 m à 1 km. La valeur par défaut est 100 m.</li>
+<li>L’étoile enregistre le lieu comme favori. Elle reste pleine quand le lieu est déjà un favori.</li>
+<li>La croix retire le lieu.</li></ul>
+<h2 id="map">Choisir sur la carte</h2>
+<p><strong>Choisir sur la carte</strong> ouvre une carte OpenStreetMap.</p>
+<ol><li>Tapez une adresse et appuyez sur <kbd>Entrée</kbd>, ou cliquez sur <strong>Rechercher</strong>. Choisissez un résultat dans la liste.</li>
+<li>Ou touchez la carte, ou faites glisser le marqueur. Le cercle montre le rayon.</li>
+<li>Cliquez sur <strong>Valider</strong>.</li></ol>
+<p>La recherche d’adresse ne se lance qu’à votre demande et demande une connexion réseau.</p>
+<h2 id="favorites">Lieux favoris</h2>
+<p><strong>Paramètres › Lieux favoris</strong> garde des lieux nommés, prêts pour vos tâches.</p>
+<ul><li><strong>Ajouter un lieu</strong> ouvre la carte pour placer un nouveau favori.</li>
+<li>Renommez un favori sur place, ou changez son rayon.</li>
+<li>La croix le supprime. Les tâches qui l’utilisent gardent leur lieu.</li>
+<li>Les favoris se synchronisent entre les appareils.</li></ul>
+<h2 id="arming">Quand une zone est active</h2>
+<p>Une zone est active quand elle peut déclencher une notification et apparaître dans <strong>Près de moi</strong>. Avant, Tickleaf l’ignore.</p>
+<table><thead><tr><th>Tâche</th><th>Zone active</th></tr></thead><tbody>
+<tr><td>Échéance avec une heure</td><td>Une heure avant l’heure d’échéance.</td></tr>
+<tr><td>Échéance sans heure</td><td>À partir de 23 h la veille.</td></tr>
+<tr><td>Sans échéance</td><td>Toujours.</td></tr>
+<tr><td>En retard</td><td>Jusqu’à ce que la tâche soit terminée.</td></tr>
+<tr><td>Terminée</td><td>Jamais.</td></tr>
+</tbody></table>
+<p>L’heure d’échéance porte le fuseau horaire de l’appareil qui l’a fixée. Chaque appareil synchronisé active donc la zone au même moment.</p>
+<h2 id="nearby">Près de moi</h2>
+<p><strong>Près de moi</strong> apparaît en haut d’<strong>Aujourd’hui</strong>. Cette section liste les tâches ouvertes dont la zone active est à moins de 5 km de vous.</p>
+<ul><li>Les tâches dont la zone vous contient viennent en premier, marquées <strong>Sur place</strong>.</li>
+<li>Les autres tâches suivent, triées par distance, avec la distance affichée.</li>
+<li>La section a besoin de votre position. Elle fonctionne sur Android et dans un navigateur qui autorise la géolocalisation.</li>
+<li>Tickleaf lit la position seulement quand une zone est active. Sans zone active, la section reste masquée et la localisation reste coupée.</li>
+<li>Si la position est refusée ou indisponible, la section explique comment l’activer.</li></ul>
+<h2 id="android">Alertes à l’arrivée sur Android</h2>
+<p>L’app Android vous prévient quand vous entrez dans la zone d’une tâche, même quand l’app est fermée. Android surveille lui-même les zones et réveille Tickleaf à l’arrivée.</p>
+<ul><li>Une tâche déclenche une notification seulement à l’entrée. Elle en déclenche une nouvelle si vous quittez sa zone puis y revenez.</li>
+<li>Sans l’autorisation de localisation en arrière-plan, l’app vérifie votre position quand elle s’ouvre ou revient au premier plan, tant qu’une zone est active.</li>
+<li>Les zones reviennent après un redémarrage du téléphone.</li>
+<li>Android surveille au plus 100 zones par app. Tickleaf enregistre les 100 premières zones actives et ignore les autres.</li>
+<li>L’heure d’activation est respectée même app fermée, à quelques minutes près.</li>
+<li>App fermée, le téléphone ne connaît que les tâches de sa dernière synchronisation. Après avoir ajouté ou modifié un lieu sur un autre appareil, ouvrez une fois l’app Android pour qu’elle enregistre la zone.</li></ul>
+<h3>Autorisation de localisation</h3>
+<p>La première fois qu’une tâche a un lieu, l’app demande la localisation, puis la localisation en arrière-plan. Android affiche la seconde comme <strong>Toujours autoriser</strong> dans les réglages de l’appareil.</p>
+<p>Sans <strong>Toujours autoriser</strong>, l’alerte à l’arrivée ne fonctionne que quand l’app est ouverte. L’app affiche alors <strong>Alerte à l’arrivée inactive app fermée</strong>.</p>
+<p><strong>Paramètres › Lieux</strong> existe sur Android seulement. Cette section indique si l’alerte fonctionne app fermée et compte les zones surveillées par Android. <strong>Autoriser l’alerte à l’arrivée</strong> redemande l’autorisation.</p>
+<h2>Selon la plateforme</h2>
+<table><thead><tr><th>Plateforme</th><th>Comportement</th></tr></thead><tbody>
+<tr><td>Android</td><td>Lit la position, affiche <strong>Près de moi</strong> et prévient à l’arrivée, même app fermée.</td></tr>
+<tr><td>Navigateur</td><td>Lit la position si le navigateur l’autorise et affiche <strong>Près de moi</strong>. N’envoie jamais de notification.</td></tr>
+<tr><td>Windows, macOS, Linux</td><td>Enregistre et affiche les lieux, et ouvre la carte. Ne lit pas la position.</td></tr>
+</tbody></table>
+<p>Les lieux se synchronisent entre les appareils. Mettez chaque appareil à jour vers la version 0.5.0 ou plus récente&nbsp;: une version plus ancienne ne lit pas les changements.</p>
+<nav class="pager"><a href="focus.html">← Focus</a><a href="reminders.html">Rappels →</a></nav></main></div>
+<footer class="foot"><div class="wrap">Tickleaf est un projet personnel. <a href="https://github.com/adrien-cardinale/Tickleaf">Code source sur GitHub</a>.</div></footer>
+<script src="../../site.js"></script>
+</body></html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apps ordinateur et Android — Documentation Tickleaf</title>
+<meta name="description" content="Apps ordinateur et Android">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/apps.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/apps.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/apps.html">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
+<nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Télécharger</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../../app/">Ouvrir l’app</a>
+<a class="lang" href="../../docs/apps.html" hreflang="en" lang="en" data-lang="en" title="Read in English">EN</a><button id="theme" type="button" aria-label="Changer de thème">◐</button></nav></div></header>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html">Rappels</a></li><li><a href="accounts.html">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html" aria-current="page">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
+<main class="prose"><h1>Apps ordinateur et Android</h1>
+<p>Les apps natives sont l’interface web empaquetée avec Tauri 2. Elles fonctionnent hors ligne, font sonner les <a href="reminders.html">rappels</a> et se synchronisent avec votre serveur. L’app Android vous prévient aussi quand vous arrivez au <a href="places.html">lieu</a> d’une tâche.</p>
+<p>Hors des champs de texte, un clic droit ouvre le menu de Tickleaf, jamais celui du navigateur.</p>
+<h2 id="install">Installer une version</h2>
+<p>Les installeurs sont joints à chaque version, et la <a href="../download.html">page de téléchargement</a> choisit celui de votre plateforme. Ils ne sont <strong>pas encore signés</strong>&nbsp;: votre système vous avertit donc au premier lancement.</p>
+<ul><li><strong>Windows</strong>&nbsp;: SmartScreen affiche «&nbsp;Windows a protégé votre ordinateur&nbsp;». Cliquez sur <strong>Informations complémentaires</strong>, puis sur <strong>Exécuter quand même</strong>.</li>
+<li><strong>macOS</strong>&nbsp;: Gatekeeper refuse d’ouvrir l’app. Faites un clic droit sur l’app, choisissez <strong>Ouvrir</strong>, puis confirmez. S’il indique que l’app est endommagée, lancez <code>xattr -dr com.apple.quarantine /Applications/Tickleaf.app</code>.</li>
+<li><strong>Linux</strong>&nbsp;: aucun avertissement. Rendez d’abord l’AppImage exécutable&nbsp;: <code>chmod +x Tickleaf_*.AppImage</code>.</li>
+<li><strong>Android</strong>&nbsp;: autorisez les installations depuis votre navigateur quand Android le demande.</li></ul>
+<h2>Mises à jour</h2>
+<p><strong>Paramètres › Mises à jour</strong> affiche la version installée et la compare à la dernière version publiée sur GitHub.</p>
+<ul><li><strong>Ordinateur</strong>&nbsp;: l’app télécharge le paquet signé, l’installe et redémarre.</li>
+<li><strong>Android</strong>&nbsp;: l’app télécharge le <code>.apk</code> de la version, qu’Android installe par-dessus l’actuelle.</li>
+<li><strong>Navigateur</strong>&nbsp;: la page se met à jour seule quand le serveur déploie une nouvelle version.</li></ul>
+<p>Une mise à jour ordinateur ne s’installe que si elle est signée avec la clé du projet.</p>
+<h2 id="android-permissions">Autorisations Android</h2>
+<p>L’app Android demande chaque autorisation la première fois qu’une fonction en a besoin.</p>
+<ul><li><strong>Notifications</strong>&nbsp;: pour les rappels et les alertes à l’arrivée.</li>
+<li><strong>Caméra</strong>&nbsp;: pour scanner le QR code au premier lancement.</li>
+<li><strong>Localisation</strong>&nbsp;: la première fois qu’une tâche a un lieu, ou quand vous touchez <strong>Utiliser ma position</strong>.</li>
+<li><strong>Localisation en arrière-plan</strong>, affichée comme <strong>Toujours autoriser</strong>&nbsp;: juste après la localisation, pour que l’alerte à l’arrivée fonctionne app fermée. Depuis Android 11, l’app ouvre les réglages de l’appareil pour ce choix.</li></ul>
+<p><strong>Paramètres › Lieux</strong> indique si l’alerte à l’arrivée fonctionne app fermée et redemande l’autorisation. Voir <a href="places.html#android">Alertes à l’arrivée sur Android</a>.</p>
+<h2>Fermer l’app</h2>
+<p>L’app ordinateur attend la sauvegarde locale avant de se fermer, jusqu’à 3 secondes. Les modifications en attente partent vers le serveur dès que l’app passe en arrière-plan.</p>
+<h2>Connecter la synchronisation</h2>
+<ol><li>Au premier lancement, créez une clé, entrez-en une, ou scannez un QR code sur Android.</li>
+<li>Entrez l’adresse du serveur sur cet écran, ou plus tard dans <strong>Paramètres › Synchronisation</strong>.</li>
+<li>L’app dérive ses identifiants de la clé et lance une première synchronisation.</li></ol>
+<h2>Les compiler</h2>
+<p>Il vous faut Rust stable et les <a href="https://v2.tauri.app/start/prerequisites/">prérequis de Tauri</a>, plus le SDK Android, le NDK et un JDK pour Android.</p>
+<pre class="code"><code>bun run desktop:dev     # fenêtre ordinateur
+bun run desktop:build   # installeurs ordinateur
+bun run android:dev     # appareil connecté ou émulateur
+bun run android:build   # APK et AAB</code></pre>
+<p>Les installeurs ordinateur sont générés dans <code>apps/desktop/src-tauri/target/release/bundle</code>.</p>
+<nav class="pager"><a href="self-hosting.html">← Auto-hébergement</a><a href="encryption.html">Chiffrement et synchronisation →</a></nav></main></div>
+<footer class="foot"><div class="wrap">Tickleaf est un projet personnel. <a href="https://github.com/adrien-cardinale/Tickleaf">Code source sur GitHub</a>.</div></footer>
+<script src="../../site.js"></script>
+</body></html>

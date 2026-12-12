@@ -11,3 +11,12 @@
     } catch {}
   })
 })()
+;(() => {
+  for (const link of document.querySelectorAll("a[data-lang]")) {
+    link.addEventListener("click", () => {
+      try {
+        localStorage.setItem("lang", link.dataset.lang)
+      } catch {}
+    })
+  }
+})()

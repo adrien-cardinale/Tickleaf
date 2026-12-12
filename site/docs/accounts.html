@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Accounts and devices — Tickleaf docs</title>
 <meta name="description" content="Accounts and devices">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/accounts.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/accounts.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/accounts.html">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
 <script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
@@ -13,7 +16,7 @@
 <header class="top"><div class="wrap bar">
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../app/">Open the app</a>
-<button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
+<a class="lang" href="../fr/docs/accounts.html" hreflang="fr" lang="fr" data-lang="fr" title="Lire en français">FR</a><button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
 <div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html">Tasks and projects</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="accounts.html" aria-current="page">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html">Desktop and Android apps</a></li><li><a href="encryption.html">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
 <main class="prose"><h1>Accounts and devices</h1>
 <p>An account is one recovery key, with its own tasks, its own encrypted database and its own server address. A device can hold several accounts, for example personal and work.</p>
@@ -22,26 +25,26 @@
 <img class="light" src="../screenshots/accounts-light.webp" alt="Settings: the list of accounts on this device" width="1512" height="920" loading="lazy">
 <img class="dark" src="../screenshots/accounts-dark.webp" alt="Settings: the list of accounts on this device (dark mode)" width="1512" height="920" loading="lazy">
 </figure>
-<ul><li><strong>Paramètres › Comptes</strong> lists the accounts, renames them and opens another one. The app reloads on the chosen account.</li>
+<ul><li><strong>Settings › Accounts</strong> lists the accounts, renames them and opens another one. The app reloads on the chosen account.</li>
 <li>Adding an account goes through the same steps as the first launch: create a key, enter one or scan a QR code.</li>
-<li>The account block at the bottom of the sidebar shows the open account. With two accounts or more, its menu lists them under <strong>Changer de compte</strong>. Choose one to open it.</li></ul>
+<li>The account block at the bottom of the sidebar shows the open account. With two accounts or more, its menu lists them under <strong>Switch account</strong>. Choose one to open it.</li></ul>
 <p>Account names and server addresses are stored in clear text on the device. Tasks are not.</p>
 <h2 id="pairing">Pair a phone</h2>
-<ol><li>On a device already set up and connected to a server, open <strong>Paramètres › Clé de récupération</strong>.</li>
-<li>Choose <strong>Afficher le QR code</strong>.</li>
-<li>On the phone, at first launch, choose <strong>Scanner un QR code</strong>.</li></ol>
+<ol><li>On a device already set up and connected to a server, open <strong>Settings › Recovery key</strong>.</li>
+<li>Choose <strong>Show QR code</strong>.</li>
+<li>On the phone, at first launch, choose <strong>Scan a QR code</strong>.</li></ol>
 <p>The QR code holds the recovery key and the server address. Anyone who photographs it can read your tasks: show it only to your own phone, then hide it.</p>
 <p>Without a QR code, enter the recovery key by hand on the new device, then the server address.</p>
 <h2>Export</h2>
-<p><strong>Paramètres › Export</strong> downloads every task of the open account as CSV: <code>;</code> separator, UTF-8 with BOM, one row per task. A spreadsheet opens it as is. The Android app saves the file in its Download folder and shows the path.</p>
-<p>The columns are <strong>Titre</strong>, <strong>Description</strong>, <strong>Projet</strong>, <strong>Tâche parente</strong>, <strong>Échéance</strong>, <strong>Heure</strong>, <strong>Répétition</strong>, <strong>Lieu</strong>, <strong>Priorité</strong>, <strong>Focus</strong>, <strong>Statut</strong>, <strong>Terminée le</strong> and <strong>Créée le</strong>.</p>
-<ul><li>Subtasks have their own row, with the title of their parent task in <strong>Tâche parente</strong>.</li>
-<li><strong>Heure</strong> is the due time in the time zone of the exporting device.</li>
-<li><strong>Lieu</strong> holds the place name, or its coordinates when it has no name.</li>
+<p><strong>Settings › Export</strong> downloads every task of the open account as CSV: <code>;</code> separator, UTF-8 with BOM, one row per task. A spreadsheet opens it as is. The Android app saves the file in its Download folder and shows the path.</p>
+<p>The columns are <strong>Title</strong>, <strong>Description</strong>, <strong>Project</strong>, <strong>Parent task</strong>, <strong>Due date</strong>, <strong>Time</strong>, <strong>Repeat</strong>, <strong>Place</strong>, <strong>Priority</strong>, <strong>Focus</strong>, <strong>Status</strong>, <strong>Completed on</strong> and <strong>Created on</strong>. Their names follow the language of the app.</p>
+<ul><li>Subtasks have their own row, with the title of their parent task in <strong>Parent task</strong>.</li>
+<li><strong>Time</strong> is the due time in the time zone of the exporting device.</li>
+<li><strong>Place</strong> holds the place name, or its coordinates when it has no name.</li>
 <li><strong>Focus</strong> holds the last date the task was in focus.</li></ul>
 <h2>Remove an account</h2>
-<ul><li><strong>Paramètres › Ce compte › Retirer de cet appareil</strong> erases the key and the local database of the open account. The tasks stay on the server for your other devices.</li>
-<li><strong>Supprimer sur le serveur</strong> also erases the account on the server. Every device loses its tasks. This cannot be undone.</li></ul>
+<ul><li><strong>Settings › This account › Remove from this device</strong> erases the key and the local database of the open account. The tasks stay on the server for your other devices.</li>
+<li><strong>Delete from the server</strong> also erases the account on the server. Every device loses its tasks. This cannot be undone.</li></ul>
 <nav class="pager"><a href="reminders.html">← Reminders</a><a href="self-hosting.html">Self-hosting →</a></nav></main></div>
 <footer class="foot"><div class="wrap">Tickleaf is a personal project. <a href="https://github.com/adrien-cardinale/Tickleaf">Source on GitHub</a>.</div></footer>
 <script src="../site.js"></script>

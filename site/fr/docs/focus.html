@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Focus — Documentation Tickleaf</title>
+<meta name="description" content="Focus">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/focus.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/focus.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/focus.html">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
+<nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Télécharger</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../../app/">Ouvrir l’app</a>
+<a class="lang" href="../../docs/focus.html" hreflang="en" lang="en" data-lang="en" title="Read in English">EN</a><button id="theme" type="button" aria-label="Changer de thème">◐</button></nav></div></header>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html">Tâches et projets</a></li><li><a href="focus.html" aria-current="page">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html">Rappels</a></li><li><a href="accounts.html">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
+<main class="prose"><h1>Focus</h1>
+<p>Le focus regroupe les quelques tâches que vous choisissez pour aujourd’hui. Choisissez-en trois à cinq, puis traitez-les une à une avec un minuteur.</p>
+<figure class="shot">
+<img class="light" src="../../screenshots/focus-light.webp" alt="La vue Focus&nbsp;: les tâches choisies pour aujourd’hui, dans votre ordre" width="1512" height="920" loading="lazy">
+<img class="dark" src="../../screenshots/focus-dark.webp" alt="La vue Focus&nbsp;: les tâches choisies pour aujourd’hui, dans votre ordre (mode sombre)" width="1512" height="920" loading="lazy">
+</figure>
+<h2>Mettre une tâche en focus</h2>
+<ul><li>Cliquez sur l’étoile à droite de la ligne de la tâche.</li>
+<li>Faites un clic droit sur la tâche et choisissez <strong>Mettre en focus</strong>.</li>
+<li>Sélectionnez plusieurs tâches et choisissez <strong>Mettre en focus</strong> dans la barre de sélection. Voir <a href="tasks.html#selection">Sélection multiple</a>.</li>
+<li>Cochez <strong>Focus aujourd’hui</strong> dans le détail de la tâche.</li>
+<li>Tapez <code>@focus</code> ou <code>!focus</code> dans la saisie rapide.</li></ul>
+<p>La même étoile, la même entrée de menu et la même case retirent la tâche du focus. Le menu et la barre de sélection affichent alors <strong>Retirer du focus</strong>. Chaque changement affiche <strong>Annuler</strong> dans sa notification.</p>
+<h2>Durée d’un focus</h2>
+<ul><li>Un focus dure un jour. Le lendemain, la tâche quitte la vue d’elle-même.</li>
+<li>Une tâche terminée quitte la vue.</li>
+<li>Terminer une tâche récurrente la passe à sa prochaine occurrence, hors du focus.</li>
+<li>Le focus se synchronise entre les appareils. Mettez chaque appareil à jour vers la version 0.6.0 ou plus récente&nbsp;: une version plus ancienne ne lit pas les changements.</li></ul>
+<h2>La vue Focus</h2>
+<p><strong>Focus</strong> se trouve dans la barre latérale, entre <strong>Aujourd’hui</strong> et <strong>À venir</strong>. Son compteur indique les tâches en focus aujourd’hui. Appuyez sur <kbd>g</kbd> puis <kbd>f</kbd> pour l’ouvrir.</p>
+<ul><li>La liste <strong>Ma journée</strong> garde votre ordre. Faites glisser la poignée à droite d’une tâche pour la déplacer.</li>
+<li>La description compte les tâches par rapport à la limite de cinq, par exemple <strong>3 sur 5</strong>.</li>
+<li>Au-delà de cinq, la description devient un avertissement. Tickleaf n’empêche pas d’en ajouter d’autres.</li></ul>
+<h2>Suggestions</h2>
+<p>Quand aucune tâche n’est en focus, la vue affiche <strong>Suggestions</strong>. Elle liste jusqu’à cinq tâches du quadrant <strong>Urgent et important</strong> de la <a href="tasks.html#views">Matrice</a>. <strong>Tout ajouter au focus</strong> les met toutes en focus.</p>
+<h2 id="session">Session de focus</h2>
+<p><strong>Démarrer</strong>, en haut de la vue, ouvre une session en plein écran. Le bouton est désactivé tant qu’aucune tâche n’est en focus.</p>
+<ul><li>La session affiche une tâche à la fois, avec sa description, son projet et son échéance. Le coin supérieur gauche indique sa position, par exemple <code>2 / 4</code>.</li>
+<li>Choisissez un minuteur de <strong>15 min</strong>, <strong>25 min</strong> ou <strong>45 min</strong>. La valeur par défaut est 25 minutes. Changer la durée remet le minuteur à zéro.</li>
+<li><strong>Démarrer</strong> lance le minuteur. <strong>Pause</strong> et <strong>Reprendre</strong> l’arrêtent et le relancent. Le bouton fléché le remet à zéro.</li>
+<li>Le minuteur reste exact quand l’onglet passe en arrière-plan. À zéro, la session affiche <strong>Temps écoulé</strong>.</li></ul>
+<p>Trois boutons passent à la tâche suivante et remettent le minuteur à zéro&nbsp;:</p>
+<ul><li><strong>Terminer</strong> termine la tâche.</li>
+<li><strong>Passer</strong> saute la tâche. Après la dernière tâche, la session reprend à la première.</li>
+<li><strong>Retirer du focus</strong> retire la tâche du focus.</li></ul>
+<p>Quand plus aucune tâche n’est en focus, la session affiche <strong>Tout est fait</strong>. <strong>Quitter</strong> ferme la session.</p>
+<table><thead><tr><th>Touches</th><th>Action</th></tr></thead><tbody>
+<tr><td><kbd>Espace</kbd></td><td>Démarrer, mettre en pause ou reprendre le minuteur.</td></tr>
+<tr><td><kbd>x</kbd> ou <kbd>e</kbd></td><td>Terminer la tâche.</td></tr>
+<tr><td><kbd>n</kbd></td><td>Passer à la tâche suivante.</td></tr>
+<tr><td><kbd>Échap</kbd></td><td>Quitter la session.</td></tr>
+</tbody></table>
+<p>Quand un bouton a le focus clavier, <kbd>Espace</kbd> active ce bouton à la place.</p>
+<nav class="pager"><a href="tasks.html">← Tâches et projets</a><a href="places.html">Lieux →</a></nav></main></div>
+<footer class="foot"><div class="wrap">Tickleaf est un projet personnel. <a href="https://github.com/adrien-cardinale/Tickleaf">Code source sur GitHub</a>.</div></footer>
+<script src="../../site.js"></script>
+</body></html>

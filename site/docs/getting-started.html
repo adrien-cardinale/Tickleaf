@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Getting started — Tickleaf docs</title>
 <meta name="description" content="Getting started">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/getting-started.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/getting-started.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/getting-started.html">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
 <script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
@@ -13,11 +16,11 @@
 <header class="top"><div class="wrap bar">
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../app/">Open the app</a>
-<button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
+<a class="lang" href="../fr/docs/getting-started.html" hreflang="fr" lang="fr" data-lang="fr" title="Lire en français">FR</a><button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
 <div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html" aria-current="page">Getting started</a></li><li><a href="tasks.html">Tasks and projects</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="accounts.html">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html">Desktop and Android apps</a></li><li><a href="encryption.html">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
 <main class="prose"><h1>Getting started</h1>
 <p>Tickleaf runs in the browser, as a desktop app or on Android. All of them use the same interface and the same encrypted format, so devices can share the same tasks.</p>
-<div class="note">The interface is in French. This documentation names the buttons and pages as the app shows them.</div>
+<div class="note">The interface is in English and French. It follows the language of the system. To change it, open <strong>Settings › Language</strong> and choose <strong>Français</strong> or <strong>English</strong>. The app restarts in the chosen language. The choice applies to this device only.</div>
 <h2>Choose how to run it</h2>
 <ul><li><strong>In the browser</strong>: <a href="../app/">open the app</a>. Nothing to install, and it installs as a PWA if you want.</li>
 <li><strong>Native apps</strong>: Windows, macOS, Linux and Android, from the <a href="../download.html">download page</a>. They ring reminders, and the Android app alerts you when you reach the place of a task. See <a href="apps.html">Desktop and Android apps</a>.</li>
@@ -27,11 +30,11 @@
 <img class="light" src="../screenshots/onboarding-light.webp" alt="First launch: Tickleaf creates a key and shows it as a recovery key to store safely" width="1512" height="920" loading="lazy">
 <img class="dark" src="../screenshots/onboarding-dark.webp" alt="First launch: Tickleaf creates a key and shows it as a recovery key to store safely (dark mode)" width="1512" height="920" loading="lazy">
 </figure>
-<ol><li>Choose <strong>Créer une clé</strong> and store the recovery key somewhere safe, or <strong>Entrer une clé existante</strong> to join your tasks from another device.</li>
+<ol><li>Choose <strong>Create a key</strong> and store the recovery key somewhere safe, or <strong>Enter an existing key</strong> to join your tasks from another device.</li>
 <li>Enter the address of your sync server, or skip it to stay local. The app hosted on this site and the native apps ask for it. On your own server, sync starts on its own.</li>
 <li>Add a first task in the field at the top, or with the <strong>+</strong> button on a phone: see <a href="tasks.html">Tasks and projects</a>.</li>
 <li>Star the tasks you want to do today, then open <strong>Focus</strong>: see <a href="focus.html">Focus</a>.</li></ol>
-<p>On Android, the first screen also offers <strong>Scanner un QR code</strong>: a device already set up hands over the key and the server address, so there is nothing to type. See <a href="accounts.html#pairing">Pair a phone</a>.</p>
+<p>On Android, the first screen also offers <strong>Scan a QR code</strong>: a device already set up hands over the key and the server address, so there is nothing to type. See <a href="accounts.html#pairing">Pair a phone</a>.</p>
 <div class="note"><strong>Keep your recovery key.</strong> Anyone holding it can read your tasks, and losing it makes them unrecoverable. The server cannot help you.</div>
 <h2>Run from source</h2>
 <p>You need <a href="https://bun.sh/docs/installation">Bun</a>.</p>

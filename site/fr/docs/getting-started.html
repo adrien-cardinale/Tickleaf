@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Premiers pas — Documentation Tickleaf</title>
+<meta name="description" content="Premiers pas">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/getting-started.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/getting-started.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/getting-started.html">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
+<nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Télécharger</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../../app/">Ouvrir l’app</a>
+<a class="lang" href="../../docs/getting-started.html" hreflang="en" lang="en" data-lang="en" title="Read in English">EN</a><button id="theme" type="button" aria-label="Changer de thème">◐</button></nav></div></header>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html" aria-current="page">Premiers pas</a></li><li><a href="tasks.html">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html">Rappels</a></li><li><a href="accounts.html">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
+<main class="prose"><h1>Premiers pas</h1>
+<p>Tickleaf tourne dans le navigateur, en app ordinateur ou sur Android. Toutes utilisent la même interface et le même format chiffré&nbsp;: vos appareils partagent donc les mêmes tâches.</p>
+<div class="note">L’interface existe en français et en anglais. Elle suit la langue du système. Pour la changer, ouvrez <strong>Paramètres › Langue</strong> et choisissez <strong>Français</strong> ou <strong>English</strong>. L’app redémarre dans la langue choisie. Le choix vaut pour cet appareil seulement.</div>
+<h2>Choisir comment l’utiliser</h2>
+<ul><li><strong>Dans le navigateur</strong>&nbsp;: <a href="../../app/">ouvrez l’app</a>. Rien à installer, et elle s’installe en PWA si vous le voulez.</li>
+<li><strong>Apps natives</strong>&nbsp;: Windows, macOS, Linux et Android, depuis la <a href="../download.html">page de téléchargement</a>. Elles font sonner les rappels, et l’app Android vous prévient quand vous arrivez au lieu d’une tâche. Voir <a href="apps.html">Apps ordinateur et Android</a>.</li>
+<li><strong>Votre propre serveur</strong>&nbsp;: un seul conteneur Docker sert l’app et relaie la synchronisation. Voir <a href="self-hosting.html">Auto-hébergement</a>.</li></ul>
+<h2>Premier lancement</h2>
+<figure class="shot">
+<img class="light" src="../../screenshots/onboarding-light.webp" alt="Premier lancement&nbsp;: Tickleaf crée une clé et l’affiche comme clé de récupération à garder en lieu sûr" width="1512" height="920" loading="lazy">
+<img class="dark" src="../../screenshots/onboarding-dark.webp" alt="Premier lancement&nbsp;: Tickleaf crée une clé et l’affiche comme clé de récupération à garder en lieu sûr (mode sombre)" width="1512" height="920" loading="lazy">
+</figure>
+<ol><li>Choisissez <strong>Créer une clé</strong> et gardez la clé de récupération en lieu sûr. Ou choisissez <strong>Entrer une clé existante</strong> pour retrouver vos tâches d’un autre appareil.</li>
+<li>Entrez l’adresse de votre serveur de synchronisation, ou passez cette étape pour rester en local. L’app hébergée sur ce site et les apps natives la demandent. Sur votre propre serveur, la synchronisation démarre seule.</li>
+<li>Ajoutez une première tâche dans le champ en haut, ou avec le bouton <strong>+</strong> sur un téléphone&nbsp;: voir <a href="tasks.html">Tâches et projets</a>.</li>
+<li>Mettez une étoile aux tâches à faire aujourd’hui, puis ouvrez <strong>Focus</strong>&nbsp;: voir <a href="focus.html">Focus</a>.</li></ol>
+<p>Sur Android, le premier écran propose aussi <strong>Scanner un QR code</strong>&nbsp;: un appareil déjà configuré transmet la clé et l’adresse du serveur, sans rien à taper. Voir <a href="accounts.html#pairing">Associer un téléphone</a>.</p>
+<div class="note"><strong>Gardez votre clé de récupération.</strong> Quiconque la détient peut lire vos tâches. Si vous la perdez, vos tâches sont perdues. Le serveur ne peut pas vous aider.</div>
+<h2>Lancer depuis les sources</h2>
+<p>Il vous faut <a href="https://bun.sh/docs/installation">Bun</a>.</p>
+<pre class="code"><code>git clone https://github.com/adrien-cardinale/Tickleaf.git
+cd Tickleaf
+bun install
+bun run dev</code></pre>
+<ul><li>Relais&nbsp;: <code>http://localhost:3000</code></li><li>Interface&nbsp;: <code>http://localhost:5173</code> (transmet <code>/api</code> au relais)</li></ul>
+<nav class="pager"><span></span><a href="tasks.html">Tâches et projets →</a></nav></main></div>
+<footer class="foot"><div class="wrap">Tickleaf est un projet personnel. <a href="https://github.com/adrien-cardinale/Tickleaf">Code source sur GitHub</a>.</div></footer>
+<script src="../../site.js"></script>
+</body></html>

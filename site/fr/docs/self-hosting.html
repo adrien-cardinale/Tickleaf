@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto-hébergement — Documentation Tickleaf</title>
+<meta name="description" content="Auto-hébergement">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/self-hosting.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/self-hosting.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/self-hosting.html">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
+<nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Télécharger</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../../app/">Ouvrir l’app</a>
+<a class="lang" href="../../docs/self-hosting.html" hreflang="en" lang="en" data-lang="en" title="Read in English">EN</a><button id="theme" type="button" aria-label="Changer de thème">◐</button></nav></div></header>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html">Rappels</a></li><li><a href="accounts.html">Comptes et appareils</a></li><li><a href="self-hosting.html" aria-current="page">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
+<main class="prose"><h1>Auto-hébergement</h1>
+<p>Le relais est un petit serveur qui stocke des blocs chiffrés et sert l’app web. Il ne contient aucune logique métier et ne voit jamais vos tâches en clair.</p>
+<h2>Docker</h2>
+<pre class="code"><code>git clone https://github.com/adrien-cardinale/Tickleaf.git
+cd Tickleaf
+docker compose up -d --build</code></pre>
+<p>Ouvrez <code>http://localhost:3000</code>. La base du relais se trouve dans le volume <code>tickleaf-data</code>, monté sur <code>/app/data</code>.</p>
+<p>Sans Compose&nbsp;:</p>
+<pre class="code"><code>docker build -t tickleaf .
+docker run -d -p 3000:3000 -v tickleaf-data:/app/data tickleaf</code></pre>
+<h2>HTTPS</h2>
+<p>Le chiffrement fonctionne aussi en HTTP simple. Seul le service worker (installation en PWA, mode hors ligne) exige HTTPS ou <code>localhost</code>. Pour un accès à distance, placez un proxy inverse TLS devant le port 3000.</p>
+<h2>Configuration</h2>
+<p>Chaque variable a une valeur par défaut.</p>
+<table><thead><tr><th>Variable</th><th>Par défaut</th><th>Rôle</th></tr></thead><tbody>
+<tr><td><code>PORT</code></td><td><code>3000</code></td><td>Port d’écoute.</td></tr>
+<tr><td><code>DATABASE_PATH</code></td><td><code>./data/relay.db</code></td><td>Base SQLite du relais (<code>/app/data/relay.db</code> dans l’image).</td></tr>
+<tr><td><code>ALLOW_SIGNUP</code></td><td><code>true</code></td><td><code>false</code> refuse toute nouvelle clé. Passez-la à <code>false</code> une fois vos appareils connectés.</td></tr>
+<tr><td><code>STATIC_DIR</code></td><td><code>apps/web/dist</code></td><td>Dossier du build web à servir.</td></tr>
+<tr><td><code>MAX_USER_BYTES</code></td><td>512 Mio</td><td>Quota du journal par clé. <code>0</code> le désactive.</td></tr>
+<tr><td><code>RATE_LIMIT_PER_MINUTE</code></td><td><code>300</code></td><td>Requêtes par minute et par client. <code>0</code> désactive la limite.</td></tr>
+<tr><td><code>ALLOWED_ORIGINS</code></td><td>vide</td><td>Origines CORS autorisées, séparées par des virgules.</td></tr>
+</tbody></table>
+<h2>L’utiliser depuis ce site</h2>
+<p>L’app hébergée sur ce site peut se synchroniser avec votre relais. Ajoutez l’origine de ce site à <code>ALLOWED_ORIGINS</code>, puis entrez l’adresse de votre relais dans l’app. Les apps ordinateur et Android n’ont besoin d’aucun réglage CORS.</p>
+<nav class="pager"><a href="accounts.html">← Comptes et appareils</a><a href="apps.html">Apps ordinateur et Android →</a></nav></main></div>
+<footer class="foot"><div class="wrap">Tickleaf est un projet personnel. <a href="https://github.com/adrien-cardinale/Tickleaf">Code source sur GitHub</a>.</div></footer>
+<script src="../../site.js"></script>
+</body></html>
