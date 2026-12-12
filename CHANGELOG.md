@@ -4,6 +4,24 @@ All notable changes to Tickleaf are documented here. The format follows [Keep a 
 
 The section matching the released version is attached automatically as the GitHub release notes.
 
+## [0.8.0] - 2026-12-12
+
+### Added
+
+- English. The app now exists in French and in English. **Settings › Language** switches between **Français** and **English**; the app restarts in the chosen language and keeps the choice on this device. By default it follows the language of the system.
+- Quick add understands English when the app is in English: `tomorrow`, `at 2pm`, `in 3 days`, `next saturday`, `december 24`, `every monday`, `every weekday`. The chips under the field show the syntax of the active language.
+- Dates, distances, the address search of the map and the column names of the CSV export follow the language of the app.
+- The website and its documentation exist in English and in French, with a language switch at the top of each page.
+
+### Changed
+
+- The app reads the position only while a task zone is armed. **Near me** stays hidden until then, and the Android app no longer reads the position when Android already watches the zones. This saves battery.
+- Every app icon uses the green brand mark.
+
+### Fixed
+
+- On mobile, the quick add sheet stays above the keyboard.
+
 ## [0.7.0] - 2026-12-04
 
 ### Added

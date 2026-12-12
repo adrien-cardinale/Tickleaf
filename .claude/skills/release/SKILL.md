@@ -97,7 +97,7 @@ git diff <lastTag>..HEAD -- apps/server/src .env.example packages/db/drizzle   #
 grep -o 'bun run [a-z:-]*' README.md | sort -u                                 # commands documented
 ```
 
-UI text lives in `apps/web/src/lib/labels.ts` (French only): no translation parity to check.
+UI text lives in `apps/web/src/lib/i18n/fr.ts` and `en.ts`. The typecheck fails when a key is missing in `en.ts`, so key parity needs no manual check. The site exists in English (`site/`) and French (`site/fr/`): apply every documentation fix to both.
 
 Fix what is wrong, and report what you deliberately left alone. Do not rewrite documentation beyond what this release changed: a release commit that also restructures the README is impossible to review.
 
