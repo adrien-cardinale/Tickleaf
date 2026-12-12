@@ -17,6 +17,7 @@ import {
 } from "@tickleaf/core"
 import { type Db, tasks } from "@tickleaf/db"
 import { and, desc, eq, inArray, isNotNull, isNull, lte, max, or, type SQL } from "@tickleaf/db/orm"
+import { labels } from "@/lib/labels"
 import { deviceTimeZone, newId, nowIso, touched } from "./clock"
 
 export type NewTask = {
@@ -92,8 +93,8 @@ async function nextPosition(db: Db): Promise<number> {
 
 function checkedDueTime(due: IsoDate | null, dueTime: DueTime | null): DueTime | null {
   if (dueTime === null) return null
-  if (!isDueTime(dueTime)) throw new Error(`Heure d’échéance ${dueTime} invalide`)
-  if (due === null) throw new Error("Une heure d’échéance demande une date d’échéance")
+  if (!isDueTime(dueTime)) throw new Error(labels.errors.invalidDueTime(dueTime))
+  if (due === null) throw new Error(labels.errors.dueTimeWithoutDate)
   return dueTime
 }
 
@@ -139,7 +140,7 @@ export async function createSubtask(db: Db, parentId: string, title: string): Pr
 
 async function requireTask(db: Db, id: string): Promise<Task> {
   const task = await getTask(db, id)
-  if (!task) throw new Error(`Tâche ${id} introuvable`)
+  if (!task) throw new Error(labels.errors.taskNotFound(id))
   return task
 }
 

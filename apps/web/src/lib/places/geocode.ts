@@ -1,4 +1,6 @@
+import type { Language } from "@tickleaf/core"
 import { z } from "zod"
+import { activeLanguage } from "@/lib/i18n/locale"
 import { isTauri, runtimeFetch } from "@/lib/runtime"
 import { stripVersionPrefix } from "@/lib/updates/version"
 
@@ -16,11 +18,11 @@ const nominatimEntry = z.object({
   lon: coordinate.pipe(z.number().min(-180).max(180)),
 })
 
-export function geocodeUrl(query: string): string {
+export function geocodeUrl(query: string, language: Language = activeLanguage): string {
   const params = new URLSearchParams({
     format: "jsonv2",
     limit: String(RESULT_LIMIT),
-    "accept-language": "fr",
+    "accept-language": language,
     q: query.trim(),
   })
   return `${SEARCH_ENDPOINT}?${params.toString()}`

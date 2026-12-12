@@ -2,9 +2,7 @@ import type { IsoDate } from "./types"
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 
-export const WEEKDAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"] as const
-
-export type Weekday = (typeof WEEKDAYS)[number]
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
 function pad(value: number): string {
   return String(value).padStart(2, "0")
@@ -43,9 +41,8 @@ export function addDays(value: IsoDate, days: number): IsoDate {
 }
 
 export function nextWeekday(weekday: Weekday, today: IsoDate): IsoDate {
-  const target = WEEKDAYS.indexOf(weekday)
   const current = fromIsoDate(today).getDay()
-  const delta = (target - current + 7) % 7
+  const delta = (weekday - current + 7) % 7
   return addDays(today, delta === 0 ? 7 : delta)
 }
 
@@ -57,9 +54,8 @@ export function nextDayMonth(day: number, month: number, today: IsoDate): IsoDat
 }
 
 export function upcomingWeekday(weekday: Weekday, today: IsoDate): IsoDate {
-  const target = WEEKDAYS.indexOf(weekday)
   const current = fromIsoDate(today).getDay()
-  return addDays(today, (target - current + 7) % 7)
+  return addDays(today, (weekday - current + 7) % 7)
 }
 
 export function addMonths(value: IsoDate, months: number): IsoDate {

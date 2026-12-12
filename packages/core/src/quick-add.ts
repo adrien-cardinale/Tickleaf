@@ -1,6 +1,9 @@
-import { addDays, isIsoDate, nextDayMonth, nextWeekday, upcomingWeekday, type Weekday } from "./dates"
-import type { Recurrence, RecurrenceUnit } from "./recurrence"
-import type { DueTime, IsoDate, Priority } from "./types"
+import { upcomingWeekday } from "./dates"
+import { englishVocabulary } from "./quick-add-en"
+import { frenchVocabulary } from "./quick-add-fr"
+import type { QuickAddVocabulary } from "./quick-add-vocabulary"
+import type { Recurrence } from "./recurrence"
+import type { DueTime, IsoDate, Language, Priority } from "./types"
 import { DEFAULT_PRIORITY } from "./types"
 
 export type QuickAddResult = {
@@ -13,81 +16,36 @@ export type QuickAddResult = {
   focusDate: IsoDate | null
 }
 
-type DateRule = {
-  pattern: RegExp
-  resolve: (match: RegExpMatchArray, today: IsoDate) => IsoDate | null
-}
-
-const DATE_RULES: readonly DateRule[] = [
-  { pattern: /(?<![\p{L}\d])aujourd['’]hui(?![\p{L}\d])/iu, resolve: (_, today) => today },
-  { pattern: /(?<![\p{L}\d])après-demain(?![\p{L}\d])/iu, resolve: (_, today) => addDays(today, 2) },
-  { pattern: /(?<![\p{L}\d-])demain(?![\p{L}\d])/iu, resolve: (_, today) => addDays(today, 1) },
-  {
-    pattern: /(?<![\p{L}\d])dans (\d{1,4}) jours?(?![\p{L}\d])/iu,
-    resolve: (match, today) => addDays(today, Number(match[1])),
-  },
-  {
-    pattern: /(?<![\p{L}\d])(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?![\p{L}\d])/iu,
-    resolve: (match, today) => nextWeekday(String(match[1]).toLowerCase() as Weekday, today),
-  },
-  {
-    pattern: /(?<![\p{L}\d-])(\d{4}-\d{2}-\d{2})(?![\p{L}\d-])/u,
-    resolve: (match) => (isIsoDate(match[1]) ? match[1] : null),
-  },
-  {
-    pattern: /(?<![\p{L}\d./])(\d{1,2})[./](\d{1,2})(?![\p{L}\d./])/u,
-    resolve: (match, today) => nextDayMonth(Number(match[1]), Number(match[2]), today),
-  },
-]
-
-const WEEKLY_PATTERN =
-  /(?<![\p{L}\d])(?:tous\s+les|chaque)\s+(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s?(?![\p{L}\d])/iu
-const INTERVAL_PATTERN =
-  /(?<![\p{L}\d])(?:tous\s+les|toutes\s+les|chaque)\s+(?:(\d{1,3})\s+)?(jours?\s+ouvr(?:é|able)s?|jours?|semaines?|mois|ans?|années?)(?![\p{L}\d])/iu
-
-function unitOf(word: string): RecurrenceUnit {
-  const normalized = word.toLowerCase()
-  if (normalized.includes("ouvr")) return "weekday"
-  if (normalized.startsWith("jour")) return "day"
-  if (normalized.startsWith("semaine")) return "week"
-  if (normalized === "mois") return "month"
-  return "year"
+const VOCABULARIES: Record<Language, QuickAddVocabulary> = {
+  fr: frenchVocabulary,
+  en: englishVocabulary,
 }
 
 type ExtractedRecurrence = { text: string; recurrence: Recurrence | null; start: IsoDate | null }
 
-function extractRecurrence(text: string, today: IsoDate): ExtractedRecurrence {
-  const weekly = text.match(WEEKLY_PATTERN)
+function extractRecurrence(text: string, today: IsoDate, vocabulary: QuickAddVocabulary): ExtractedRecurrence {
+  const weekly = text.match(vocabulary.weeklyPattern)
   if (weekly) {
     return {
-      text: text.replace(WEEKLY_PATTERN, " "),
+      text: text.replace(vocabulary.weeklyPattern, " "),
       recurrence: { unit: "week", interval: 1 },
-      start: upcomingWeekday(String(weekly[1]).toLowerCase() as Weekday, today),
+      start: upcomingWeekday(vocabulary.weekdayOf(String(weekly[1])), today),
     }
   }
-  const periodic = text.match(INTERVAL_PATTERN)
+  const periodic = text.match(vocabulary.intervalPattern)
   if (!periodic) return { text, recurrence: null, start: null }
   const interval = Number(periodic[1] ?? 1)
   if (interval < 1) return { text, recurrence: null, start: null }
   return {
-    text: text.replace(INTERVAL_PATTERN, " "),
-    recurrence: { unit: unitOf(String(periodic[2])), interval },
+    text: text.replace(vocabulary.intervalPattern, " "),
+    recurrence: { unit: vocabulary.unitOf(String(periodic[2])), interval },
     start: today,
   }
 }
 
-const TIME_PATTERN = /(?<![\p{L}\d:])(?:(?:à|a)\s+)?(\d{1,2})(?:h(\d{2})?|:(\d{2}))(?![\p{L}\d:])/giu
-
-function toDueTime(hours: string, minutes: string): DueTime | null {
-  const hour = Number(hours)
-  const minute = Number(minutes)
-  if (hour > 23 || minute > 59) return null
-  return `${hours.padStart(2, "0")}:${minutes}`
-}
-
-function extractTime(text: string): { text: string; dueTime: DueTime | null } {
-  for (const match of text.matchAll(TIME_PATTERN)) {
-    const dueTime = toDueTime(String(match[1]), match[2] ?? match[3] ?? "00")
+function extractTime(text: string, vocabulary: QuickAddVocabulary): { text: string; dueTime: DueTime | null } {
+  for (const match of text.matchAll(vocabulary.timePattern)) {
+    const dueTime = vocabulary.timeOf(match)
     if (dueTime === null) continue
     const start = match.index ?? 0
     return { text: `${text.slice(0, start)} ${text.slice(start + match[0].length)}`, dueTime }
@@ -99,8 +57,12 @@ const PRIORITY_PATTERN = /(?:^|\s)[p!]([1-4])(?=\s|$)/i
 const PROJECT_PATTERN = /#([\p{L}\d_-]+)/u
 const FOCUS_PATTERN = /(?:^|\s)[@!]focus(?=\s|$)/i
 
-function extractDate(text: string, today: IsoDate): { text: string; due: IsoDate | null } {
-  for (const rule of DATE_RULES) {
+function extractDate(
+  text: string,
+  today: IsoDate,
+  vocabulary: QuickAddVocabulary,
+): { text: string; due: IsoDate | null } {
+  for (const rule of vocabulary.dateRules) {
     const match = text.match(rule.pattern)
     if (!match) continue
     const due = rule.resolve(match, today)
@@ -128,11 +90,12 @@ function extractProject(text: string): { text: string; projectName: string | nul
   return { text: text.replace(match[0], " "), projectName: match[1] ?? null }
 }
 
-export function parseQuickAdd(input: string, today: IsoDate): QuickAddResult {
+export function parseQuickAdd(input: string, today: IsoDate, language: Language): QuickAddResult {
+  const vocabulary = VOCABULARIES[language]
   const focused = extractFocus(input.trim(), today)
-  const repeated = extractRecurrence(focused.text, today)
-  const timed = extractTime(repeated.text)
-  const dated = extractDate(timed.text, today)
+  const repeated = extractRecurrence(focused.text, today, vocabulary)
+  const timed = extractTime(repeated.text, vocabulary)
+  const dated = extractDate(timed.text, today, vocabulary)
   const prioritized = extractPriority(dated.text)
   const assigned = extractProject(prioritized.text)
   return {

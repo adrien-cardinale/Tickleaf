@@ -3,12 +3,17 @@ import { geocodeUrl, parseGeocodeResponse } from "./geocode"
 
 describe("geocodeUrl", () => {
   test("asks Nominatim for five French results", () => {
-    const url = new URL(geocodeUrl("Place de la Gare"))
+    const url = new URL(geocodeUrl("Place de la Gare", "fr"))
     expect(url.origin + url.pathname).toBe("https://nominatim.openstreetmap.org/search")
     expect(url.searchParams.get("format")).toBe("jsonv2")
     expect(url.searchParams.get("limit")).toBe("5")
     expect(url.searchParams.get("accept-language")).toBe("fr")
     expect(url.searchParams.get("q")).toBe("Place de la Gare")
+  })
+
+  test("asks Nominatim for English results in English", () => {
+    const url = new URL(geocodeUrl("Station Square", "en"))
+    expect(url.searchParams.get("accept-language")).toBe("en")
   })
 
   test("encodes and trims the query", () => {

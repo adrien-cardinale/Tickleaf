@@ -1,9 +1,9 @@
 import { isSealed, type Vault } from "@/lib/crypto/envelope"
+import { labels } from "@/lib/labels"
 import { idbDelete, idbGet, idbSet } from "./idb"
 
 export const LEGACY_DATABASE_ENTRY = "database"
 const SQLITE_HEADER = "SQLite format 3\0"
-const UNKNOWN_FORMAT = "Base locale illisible : format inconnu"
 
 export type Persistence = {
   load(): Promise<Uint8Array | null>
@@ -34,7 +34,7 @@ export function withEncryption(inner: Persistence, vault: Vault): Persistence {
       if (bytes === null) return null
       if (isSealed(bytes)) return vault.decrypt(bytes)
       if (isPlainSqlite(bytes)) return bytes
-      throw new Error(UNKNOWN_FORMAT)
+      throw new Error(labels.errors.unknownDatabaseFormat)
     },
     save: async (bytes) => inner.save(await vault.encrypt(bytes)),
     remove: () => inner.remove(),

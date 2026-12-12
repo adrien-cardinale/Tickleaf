@@ -1,3 +1,4 @@
+import { labels } from "@/lib/labels"
 import { defaultPrimitives } from "./primitives"
 
 const encoder = new TextEncoder()
@@ -10,7 +11,6 @@ const AUTH_SECRET_BYTES = 32
 const USER_ID_BYTES = 16
 const AES_KEY_BYTES = 32
 const HKDF_SALT = encoder.encode("tickleaf/v1")
-const UNREADABLE = "Données illisibles : la clé ne correspond pas ou les données sont corrompues"
 
 export type Credentials = {
   userId: string
@@ -68,12 +68,12 @@ export async function deriveVault(masterKey: Uint8Array, primitives = defaultPri
   }
 
   const decrypt = async (sealed: Uint8Array): Promise<Uint8Array> => {
-    if (sealed.length <= HEADER_BYTES || sealed[0] !== FORMAT_VERSION) throw new Error(UNREADABLE)
+    if (sealed.length <= HEADER_BYTES || sealed[0] !== FORMAT_VERSION) throw new Error(labels.errors.unreadableData)
     const iv = sealed.slice(1, HEADER_BYTES)
     try {
       return await primitives.aesGcmDecrypt(aesKey, iv, additionalData, sealed.slice(HEADER_BYTES))
     } catch {
-      throw new Error(UNREADABLE)
+      throw new Error(labels.errors.unreadableData)
     }
   }
 

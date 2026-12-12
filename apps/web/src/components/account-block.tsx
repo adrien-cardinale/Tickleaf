@@ -8,6 +8,7 @@ import { useSidebar } from "@/components/ui/sidebar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { activeAccount } from "@/lib/account/account-index"
 import { useDeviceAccounts } from "@/lib/account/accounts-query"
+import { activeLanguage } from "@/lib/i18n/locale"
 import { labels } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
@@ -15,7 +16,7 @@ const ROUND_CONTROL =
   "rounded-full ring-ring ring-offset-background outline-hidden focus-visible:ring-2 focus-visible:ring-offset-1"
 
 function initialOf(label: string): string {
-  return Array.from(label.trim())[0]?.toLocaleUpperCase("fr") ?? ""
+  return Array.from(label.trim())[0]?.toLocaleUpperCase(activeLanguage) ?? ""
 }
 
 function useActiveAccountLabel(): string {

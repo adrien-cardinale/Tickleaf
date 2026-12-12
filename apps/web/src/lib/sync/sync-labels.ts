@@ -1,11 +1,14 @@
 import { formatDistanceToNowStrict } from "date-fns"
-import { fr } from "date-fns/locale"
+import { DATE_LOCALES } from "@/lib/format"
+import { activeLanguage } from "@/lib/i18n/locale"
 import { labels } from "@/lib/labels"
 import type { SyncState } from "./sync-store"
 
 export function formatLastSync(lastAt: string | null): string {
   if (lastAt === null) return labels.sync.state.never
-  return labels.sync.state.syncedAgo(formatDistanceToNowStrict(new Date(lastAt), { locale: fr, addSuffix: true }))
+  return labels.sync.state.syncedAgo(
+    formatDistanceToNowStrict(new Date(lastAt), { locale: DATE_LOCALES[activeLanguage], addSuffix: true }),
+  )
 }
 
 export function describeSyncStatus(state: SyncState): string {

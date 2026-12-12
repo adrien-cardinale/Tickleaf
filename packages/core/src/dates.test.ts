@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { addDays, isIsoDate, nextDayMonth, nextWeekday } from "./dates"
+import { addDays, isIsoDate, nextDayMonth, nextWeekday, upcomingWeekday } from "./dates"
 
 describe("dates", () => {
   test("adds days across months and years", () => {
@@ -15,8 +15,13 @@ describe("dates", () => {
   })
 
   test("finds the next weekday", () => {
-    expect(nextWeekday("dimanche", "2026-10-16")).toBe("2026-10-18")
-    expect(nextWeekday("vendredi", "2026-10-16")).toBe("2026-10-23")
+    expect(nextWeekday(0, "2026-10-16")).toBe("2026-10-18")
+    expect(nextWeekday(5, "2026-10-16")).toBe("2026-10-23")
+  })
+
+  test("finds the upcoming weekday, today included", () => {
+    expect(upcomingWeekday(5, "2026-10-16")).toBe("2026-10-16")
+    expect(upcomingWeekday(1, "2026-10-16")).toBe("2026-10-19")
   })
 
   test("rejects impossible day and month", () => {

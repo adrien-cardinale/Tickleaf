@@ -11,6 +11,7 @@ import type { Db } from "@tickleaf/db"
 import { toast } from "sonner"
 import { useWorkspace } from "@/components/workspace-context"
 import { dueLabel } from "@/lib/format"
+import { activeLanguage } from "@/lib/i18n/locale"
 import { labels } from "@/lib/labels"
 import { useDbAction } from "@/lib/queries"
 import { removeProject } from "@/lib/services/projects"
@@ -89,7 +90,7 @@ export function useTaskActions() {
     },
 
     add: async (input: string, context: QuickAddContext, today: IsoDate): Promise<boolean> => {
-      const parsed = parseQuickAdd(input, today)
+      const parsed = parseQuickAdd(input, today, activeLanguage)
       if (parsed.title === "") return false
       const defaults = {
         due: context.due,

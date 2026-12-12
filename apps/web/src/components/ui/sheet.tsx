@@ -1,4 +1,5 @@
 import * as React from "react"
+import { labels } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
@@ -89,7 +90,7 @@ function SheetContent({
             )}
           >
             <XIcon className="size-4" />
-            <span className="sr-only">Fermer</span>
+            <span className="sr-only">{labels.common.close}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Content>

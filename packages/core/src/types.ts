@@ -2,6 +2,10 @@ import type { Place } from "./places"
 import type { ProjectColor } from "./projects"
 import type { Recurrence } from "./recurrence"
 
+export const LANGUAGES = ["fr", "en"] as const
+
+export type Language = (typeof LANGUAGES)[number]
+
 export const PRIORITIES = [1, 2, 3, 4] as const
 
 export type Priority = (typeof PRIORITIES)[number]
@@ -55,4 +59,8 @@ export type Task = {
 
 export function isPriority(value: unknown): value is Priority {
   return typeof value === "number" && (PRIORITIES as readonly number[]).includes(value)
+}
+
+export function isLanguage(value: unknown): value is Language {
+  return typeof value === "string" && (LANGUAGES as readonly string[]).includes(value)
 }

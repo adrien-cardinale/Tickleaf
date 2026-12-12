@@ -3,6 +3,7 @@ import { AccountsCard } from "@/components/settings/accounts-card"
 import { DeviceCard } from "@/components/settings/device-card"
 import { ExportCard } from "@/components/settings/export-card"
 import { FavoritePlacesCard } from "@/components/settings/favorite-places-card"
+import { LanguageCard } from "@/components/settings/language-card"
 import { PlacesCard } from "@/components/settings/places-card"
 import { RecoveryKeyCard } from "@/components/settings/recovery-key-card"
 import { ShortcutsCard } from "@/components/settings/shortcuts-card"
@@ -29,6 +30,7 @@ function SettingsPage() {
         <ExportCard />
         {isAndroid() && <PlacesCard />}
         <FavoritePlacesCard />
+        <LanguageCard />
         <ShortcutsCard />
         <UpdateCard />
         <DeviceCard pendingCount={state.pendingCount} syncConfigured={isSyncConfigured(state)} />

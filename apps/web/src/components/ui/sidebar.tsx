@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
+import { labels } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 import { PanelLeftIcon } from "lucide-react"
 import { Slot } from "radix-ui"
@@ -189,8 +190,8 @@ function Sidebar({
           side={side}
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>Navigation</SheetTitle>
-            <SheetDescription>Vues et projets.</SheetDescription>
+            <SheetTitle>{labels.nav.drawerTitle}</SheetTitle>
+            <SheetDescription>{labels.nav.drawerDescription}</SheetDescription>
           </SheetHeader>
           <div className="flex h-full w-full flex-col gap-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]">{children}</div>
         </SheetContent>
@@ -265,7 +266,7 @@ function SidebarTrigger({
       {...props}
     >
       <PanelLeftIcon />
-      <span className="sr-only">Afficher ou masquer la barre latérale</span>
+      <span className="sr-only">{labels.shortcuts.toggleSidebar}</span>
     </Button>
   )
 }
@@ -277,10 +278,10 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
     <button
       data-sidebar="rail"
       data-slot="sidebar-rail"
-      aria-label="Afficher ou masquer la barre latérale"
+      aria-label={labels.shortcuts.toggleSidebar}
       tabIndex={-1}
       onClick={toggleSidebar}
-      title="Afficher ou masquer la barre latérale"
+      title={labels.shortcuts.toggleSidebar}
       className={cn(
         "absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-border sm:flex",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",

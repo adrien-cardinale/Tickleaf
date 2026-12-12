@@ -8,6 +8,7 @@ import { AppBoot } from "@/components/startup/app-boot"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { bootApp } from "@/lib/boot"
+import { activeLanguage } from "@/lib/i18n/locale"
 import { blockNativeContextMenu } from "@/lib/native-context-menu"
 import { isDesktopBuild, isTauri } from "@/lib/runtime"
 import { APP_SCROLL_SELECTOR } from "@/lib/scroll"
@@ -23,6 +24,8 @@ const queryClient = new QueryClient({
 })
 
 const boot = () => bootApp(queryClient)
+
+document.documentElement.lang = activeLanguage
 
 if (isTauri()) blockNativeContextMenu()
 

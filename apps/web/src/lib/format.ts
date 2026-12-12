@@ -3,33 +3,46 @@ import {
   type DatedTask,
   fromIsoDate,
   type IsoDate,
+  type Language,
   localDueTime,
   type Place,
   type Recurrence,
   type Task,
 } from "@tickleaf/core"
-import { format } from "date-fns"
-import { fr } from "date-fns/locale"
+import { format, type Locale } from "date-fns"
+import { enUS, fr } from "date-fns/locale"
+import { activeLanguage } from "@/lib/i18n/locale"
 import { labels } from "@/lib/labels"
+
+export const DATE_LOCALES: Record<Language, Locale> = { fr, en: enUS }
+
+const DATE_PATTERNS: Record<Language, { long: string; short: string; dateTime: string }> = {
+  fr: { long: "EEEE d MMMM", short: "EEE d MMM", dateTime: "EEE d MMM HH:mm" },
+  en: { long: "EEEE, MMMM d", short: "EEE, MMM d", dateTime: "EEE, MMM d, HH:mm" },
+}
+
+function formatIn(date: Date, pattern: "long" | "short" | "dateTime", language: Language): string {
+  return format(date, DATE_PATTERNS[language][pattern], { locale: DATE_LOCALES[language] })
+}
 
 export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-export function formatLongDate(value: IsoDate): string {
-  return format(fromIsoDate(value), "EEEE d MMMM", { locale: fr })
+export function formatLongDate(value: IsoDate, language: Language = activeLanguage): string {
+  return formatIn(fromIsoDate(value), "long", language)
 }
 
-export function formatShortDate(value: IsoDate): string {
-  return format(fromIsoDate(value), "EEE d MMM", { locale: fr })
+export function formatShortDate(value: IsoDate, language: Language = activeLanguage): string {
+  return formatIn(fromIsoDate(value), "short", language)
 }
 
-export function formatTimestamp(timestamp: string): string {
-  return format(new Date(timestamp), "EEE d MMM", { locale: fr })
+export function formatTimestamp(timestamp: string, language: Language = activeLanguage): string {
+  return formatIn(new Date(timestamp), "short", language)
 }
 
-export function formatDateTime(timestamp: string): string {
-  return format(new Date(timestamp), "EEE d MMM HH:mm", { locale: fr })
+export function formatDateTime(timestamp: string, language: Language = activeLanguage): string {
+  return formatIn(new Date(timestamp), "dateTime", language)
 }
 
 export function recurrenceLabel(recurrence: Recurrence): string {

@@ -1,4 +1,5 @@
 import { PLACE_RADII, type Place } from "@tickleaf/core"
+import { labels } from "@/lib/labels"
 import { MAX_LATITUDE, MAX_LONGITUDE } from "./place-draft"
 
 function isWithin(value: number, limit: number): boolean {
@@ -11,12 +12,12 @@ function isAllowedRadius(radius: number): boolean {
 
 export function assertValidPlace(place: Partial<Place>): void {
   if (place.latitude !== undefined && !isWithin(place.latitude, MAX_LATITUDE)) {
-    throw new Error(`Latitude invalide : ${place.latitude}`)
+    throw new Error(labels.errors.invalidLatitude(place.latitude))
   }
   if (place.longitude !== undefined && !isWithin(place.longitude, MAX_LONGITUDE)) {
-    throw new Error(`Longitude invalide : ${place.longitude}`)
+    throw new Error(labels.errors.invalidLongitude(place.longitude))
   }
   if (place.radius !== undefined && !isAllowedRadius(place.radius)) {
-    throw new Error(`Rayon invalide : ${place.radius}`)
+    throw new Error(labels.errors.invalidRadius(place.radius))
   }
 }

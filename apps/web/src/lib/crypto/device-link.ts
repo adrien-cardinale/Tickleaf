@@ -1,10 +1,10 @@
+import { labels } from "@/lib/labels"
 import { parseServerUrl } from "@/lib/sync/server-url"
 import { formatMasterKey, parseMasterKey } from "./master-key"
 
 const SCHEME = "tickleaf:"
 const HOST = "link"
 const VERSION = "1"
-const INVALID_LINK = "QR code invalide : il ne vient pas de Tickleaf"
 
 export type DeviceLink = { key: Uint8Array; serverUrl: string | null }
 
@@ -20,13 +20,13 @@ export async function parseDeviceLink(text: string): Promise<DeviceLink> {
   try {
     url = new URL(text.trim())
   } catch {
-    throw new Error(INVALID_LINK)
+    throw new Error(labels.errors.invalidDeviceLink)
   }
   if (url.protocol !== SCHEME || url.host !== HOST || url.searchParams.get("v") !== VERSION) {
-    throw new Error(INVALID_LINK)
+    throw new Error(labels.errors.invalidDeviceLink)
   }
   const phrase = url.searchParams.get("k")
-  if (phrase === null) throw new Error(INVALID_LINK)
+  if (phrase === null) throw new Error(labels.errors.invalidDeviceLink)
   const server = url.searchParams.get("s")
   return { key: await parseMasterKey(phrase), serverUrl: server === null ? null : parseServerUrl(server) }
 }

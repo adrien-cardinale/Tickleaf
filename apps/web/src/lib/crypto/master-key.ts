@@ -1,3 +1,4 @@
+import { labels } from "@/lib/labels"
 import { defaultPrimitives, type Primitives } from "./primitives"
 
 export const MASTER_KEY_BYTES = 32
@@ -5,7 +6,6 @@ export const MASTER_KEY_BYTES = 32
 const BASE32_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 const CHECKSUM_BYTES = 2
 const GROUP_SIZE = 4
-const INVALID_PHRASE = "Clé invalide : vérifie qu'elle est complète et sans faute de frappe"
 
 export function generateMasterKey(): Uint8Array {
   return crypto.getRandomValues(new Uint8Array(MASTER_KEY_BYTES))
@@ -66,10 +66,10 @@ export async function formatMasterKey(key: Uint8Array, primitives = defaultPrimi
 
 export async function parseMasterKey(phrase: string, primitives = defaultPrimitives): Promise<Uint8Array> {
   const bytes = decodeBase32(normalizePhrase(phrase))
-  if (!bytes || bytes.length < MASTER_KEY_BYTES + CHECKSUM_BYTES) throw new Error(INVALID_PHRASE)
+  if (!bytes || bytes.length < MASTER_KEY_BYTES + CHECKSUM_BYTES) throw new Error(labels.errors.invalidKey)
   const key = bytes.slice(0, MASTER_KEY_BYTES)
   const checksum = bytes.slice(MASTER_KEY_BYTES, MASTER_KEY_BYTES + CHECKSUM_BYTES)
   const expected = await checksumOf(key, primitives)
-  if (checksum.some((byte, index) => byte !== expected[index])) throw new Error(INVALID_PHRASE)
+  if (checksum.some((byte, index) => byte !== expected[index])) throw new Error(labels.errors.invalidKey)
   return key
 }

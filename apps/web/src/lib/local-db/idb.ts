@@ -22,8 +22,8 @@ async function run<Result>(
       const transaction = database.transaction(STORE_NAME, mode)
       const request = task(transaction.objectStore(STORE_NAME))
       transaction.oncomplete = () => resolve(request.result)
-      transaction.onerror = () => reject(transaction.error ?? new Error("Écriture IndexedDB impossible"))
-      transaction.onabort = () => reject(transaction.error ?? new Error("Transaction IndexedDB annulée"))
+      transaction.onerror = () => reject(transaction.error ?? new Error(labels.errors.storageWriteFailed))
+      transaction.onabort = () => reject(transaction.error ?? new Error(labels.errors.storageAborted))
     })
   } finally {
     database.close()
