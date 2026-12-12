@@ -199,6 +199,35 @@ The **Place** field in the task detail attaches a place to a task: latitude, lon
 - The desktop app stores and shows places but does not read the position.
 - Publishing the APK on the Play Store requires a background location declaration in the Play Console, with a video of the feature. The APK from the GitHub releases needs nothing more.
 
+## MCP server
+
+The desktop app can expose your tasks to an AI assistant through the [Model Context Protocol](https://modelcontextprotocol.io). The server is off by default.
+
+1. Open **Settings › MCP server** in the desktop app and turn it on.
+2. Copy the command shown under the switch and run it:
+
+   ```sh
+   claude mcp add --transport http tickleaf http://127.0.0.1:47821/mcp --header "Authorization: Bearer <token>"
+   ```
+
+The server speaks Streamable HTTP, protocol versions `2026-07-28` (stateless) and `2025-11-25`, `2025-06-18`, `2025-03-26` (with `initialize`). It works on the account open in the app.
+
+| Tool | Role |
+|---|---|
+| `list_projects` | Active projects with their sections. |
+| `list_tasks` | Top-level tasks of a view (`all`, `inbox`, `today`, `upcoming`), filtered by project or text. |
+| `get_task` | One task with its subtasks. |
+| `create_task` | New task: title, description, due date and time, priority, project, section, parent, repeat, reminder, focus. |
+| `update_task` | Changes fields of a task; `null` clears a field. |
+| `complete_task`, `reopen_task` | Completes or reopens a task. A repeating task moves to its next occurrence. |
+| `delete_task` | Deletes a task and its subtasks (soft delete, synced). |
+
+Changes go through the same code as the interface, so they show up at once and sync to the other devices.
+
+- Desktop only: the Android app and the web build have no MCP server.
+- The app must stay open; the server stops with it.
+- The server listens on `127.0.0.1` only and requires the token. Any app that holds the token reads and changes your tasks. **Regenerate the token** revokes the old one. The port (default `47821`) and the token are stored on this device only, in `localStorage` (`tickleaf.mcp`), and never synced.
+
 ## Where the data lives
 
 The SQLite database runs in memory with sql.js. It is saved encrypted in IndexedDB (database `tickleaf`, entry `database:<id>`, key in the entry `master-key:<id>`) 500 ms after the last write. `<id>` is the public user id derived from the key. The entry `accounts` lists the accounts and the open one. The `database` and `master-key` entries of an earlier version move under the new names on the next launch.

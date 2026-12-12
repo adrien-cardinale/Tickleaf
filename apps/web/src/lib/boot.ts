@@ -5,6 +5,7 @@ import { openActiveAccount } from "@/lib/crypto/onboarding"
 import { guardWindowClose } from "@/lib/local-db/close-guard"
 import { setLocalDatabase } from "@/lib/local-db/current-database"
 import { openLocalDb } from "@/lib/local-db/open-local-db"
+import { restoreMcpServer } from "@/lib/mcp/mcp-server"
 import { seedStarterData } from "@/lib/services/seed"
 import { startSyncScheduler } from "@/lib/sync/sync-store"
 
@@ -23,7 +24,10 @@ async function openDatabase(): Promise<void> {
 
 export function bootApp(queryClient: QueryClient): Promise<void> {
   booted ??= openDatabase()
-    .then(() => startSyncScheduler(queryClient))
+    .then(() => {
+      startSyncScheduler(queryClient)
+      restoreMcpServer(queryClient)
+    })
     .catch((error: unknown) => {
       booted = null
       throw error

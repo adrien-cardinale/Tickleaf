@@ -41,6 +41,22 @@ export function runDb<Result>(task: (db: Db) => Promise<Result>): Promise<Result
   return getLocalDatabase().run(task)
 }
 
+async function settleLocalWrite(queryClient: QueryClient): Promise<void> {
+  notifyLocalWrite()
+  await invalidateData(queryClient)
+}
+
+export async function runLocalWrite<Result>(
+  queryClient: QueryClient,
+  task: (db: Db) => Promise<Result>,
+): Promise<Result> {
+  try {
+    return await runDb(task)
+  } finally {
+    await settleLocalWrite(queryClient)
+  }
+}
+
 export const tasksQuery = queryOptions({
   queryKey: queryKeys.tasks,
   queryFn: () => runDb(listAllTasks),
@@ -94,14 +110,11 @@ function errorMessage(error: unknown): string {
 }
 
 export function useDbAction() {
-  const invalidate = useInvalidateData()
+  const queryClient = useQueryClient()
   const mutation = useMutation({
     mutationFn: (task: DbTask) => runDb(task),
     onError: (error) => toast.error(labels.toast.failed, { description: errorMessage(error) }),
-    onSettled: async () => {
-      notifyLocalWrite()
-      await invalidate()
-    },
+    onSettled: () => settleLocalWrite(queryClient),
   })
   const { mutateAsync } = mutation
   return async <Result>(task: (db: Db) => Promise<Result>): Promise<Result | null> => {

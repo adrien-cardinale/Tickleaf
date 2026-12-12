@@ -31,9 +31,15 @@ tauri-plugin-geolocation = "2"
 tauri-plugin-geofence = { path = "plugins/geofence" }
 
 # Mise à jour automatique : le plugin updater ne gère pas mobile, un APK se remplace par réinstallation.
+# Serveur MCP local : hyper nu, déjà présent via tauri-plugin-http, plutôt qu'axum.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-process = "2"
 tauri-plugin-updater = "2"
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio", "server", "server-graceful", "http1"] }
+http-body-util = "0.1"
+tokio = { version = "1", features = ["net", "sync", "time", "macros"] }
+subtle = "2"
 
 [profile.release]
 codegen-units = 1

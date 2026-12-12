@@ -1,5 +1,7 @@
 #[cfg(desktop)]
 mod close_guard;
+#[cfg(desktop)]
+mod mcp_bridge;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -21,8 +23,14 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(close_guard::CloseGuard::default())
+        .manage(mcp_bridge::McpBridge::default())
         .on_window_event(close_guard::on_window_event)
-        .invoke_handler(tauri::generate_handler![close_guard::confirm_close]);
+        .invoke_handler(tauri::generate_handler![
+            close_guard::confirm_close,
+            mcp_bridge::mcp_start,
+            mcp_bridge::mcp_stop,
+            mcp_bridge::mcp_respond
+        ]);
 
     builder
         .run(tauri::generate_context!())
