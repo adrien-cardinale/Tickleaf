@@ -55,14 +55,16 @@
 <ul><li>Tasks whose zone contains you come first, marked <strong>Sur place</strong>.</li>
 <li>The other tasks follow, sorted by distance, with the distance shown.</li>
 <li>The section needs your position. It works on Android and in a browser that allows geolocation.</li>
+<li>Tickleaf reads the position only while a zone is armed. With no armed zone, the section stays hidden and the location stays off.</li>
 <li>If the position is refused or unavailable, the section explains how to turn it on.</li></ul>
 <h2 id="android">Arrival alerts on Android</h2>
 <p>The Android app notifies you when you enter the zone of a task, even when the app is closed. Android watches the zones itself and wakes Tickleaf on arrival.</p>
 <ul><li>A task notifies on entry only. It notifies again after you leave its zone and come back.</li>
-<li>The app also checks your position when it opens or comes back to the foreground.</li>
+<li>Without the background permission, the app checks your position when it opens or comes back to the foreground, as long as a zone is armed.</li>
 <li>The zones come back after a restart of the phone.</li>
 <li>Android watches at most 100 zones per app. Tickleaf registers the first 100 armed zones and ignores the rest.</li>
-<li>An armed time is honored even with the app closed, give or take a few minutes.</li></ul>
+<li>An armed time is honored even with the app closed, give or take a few minutes.</li>
+<li>With the app closed, the phone only knows the tasks of its last sync. After you add or change a place on another device, open the Android app once so it registers the zone.</li></ul>
 <h3>Location permission</h3>
 <p>The first time a task has a place, the app asks for the location, then for the background location. Android shows the second one as <strong>Toujours autoriser</strong> in the system settings.</p>
 <p>Without <strong>Toujours autoriser</strong>, arrivals only notify while the app is open. The app then shows <strong>Alerte à l’arrivée inactive app fermée</strong>.</p>

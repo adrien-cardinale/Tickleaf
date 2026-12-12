@@ -1,4 +1,4 @@
-import type { Position, Task } from "@tickleaf/core"
+import { isPlaceArmed, type Position, type Task } from "@tickleaf/core"
 import { useMemo } from "react"
 import { TaskSection } from "@/components/tasks/task-section"
 import { useArmingClock } from "@/hooks/use-arming-clock"
@@ -46,8 +46,10 @@ function LocatedNearby({ position, tasks, ...rest }: NearbySectionProps & { posi
 
 export function NearbySection({ tasks, now, projectNameOf }: NearbySectionProps) {
   const placed = useMemo(() => tasks.filter((task) => task.place !== null), [tasks])
-  const reading = useCurrentPosition(placed.length > 0)
-  if (placed.length === 0) return null
+  const armingTime = useArmingClock(placed)
+  const hasArmedPlace = useMemo(() => placed.some((task) => isPlaceArmed(task, armingTime)), [placed, armingTime])
+  const reading = useCurrentPosition(hasArmedPlace)
+  if (!hasArmedPlace) return null
   switch (reading.status) {
     case "pending":
       return null

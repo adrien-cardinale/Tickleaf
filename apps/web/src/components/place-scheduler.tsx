@@ -35,16 +35,17 @@ export function PlaceScheduler() {
   const { data: tasks } = useTasks()
   const now = useArmingClock(tasks ?? NO_TASKS)
   const targets = useMemo(() => armedTargets(geofenceTargets(tasks ?? NO_TASKS), now), [tasks, now])
-  const reading = useCurrentPosition(targets.length > 0)
   const { status } = useGeofenceSync()
+  const watchedNatively = status === "synced" || status === "pending"
+  const reading = useCurrentPosition(targets.length > 0 && !watchedNatively)
   useBackgroundGeofences(tasks)
 
   useEffect(() => {
-    if (reading.status !== "located" || status === "synced" || status === "pending") return
+    if (reading.status !== "located" || watchedNatively) return
     notifyArrivals(targets, reading.position).catch((error) =>
       console.error("Notification d’arrivée impossible", error),
     )
-  }, [targets, reading, status])
+  }, [targets, reading, watchedNatively])
 
   return null
 }
