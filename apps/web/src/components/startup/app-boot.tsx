@@ -1,8 +1,9 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react"
 import { KeyRequiredError } from "@/lib/crypto/onboarding"
 import { labels } from "@/lib/labels"
+import { useDatabaseBlocked } from "@/lib/local-db/database-lock"
 import { Onboarding } from "./onboarding"
-import { StartupFailure, StartupLoading } from "./startup-screen"
+import { StartupBlocked, StartupFailure, StartupLoading } from "./startup-screen"
 
 type BootState = { kind: "loading" } | { kind: "onboarding" } | { kind: "ready" } | { kind: "failed"; message: string }
 
@@ -21,6 +22,7 @@ function failureMessage(error: unknown): string {
 
 export function AppBoot({ boot, children }: AppBootProps) {
   const [state, setState] = useState<BootState>({ kind: "loading" })
+  const blocked = useDatabaseBlocked()
 
   const start = useCallback(() => {
     setState({ kind: "loading" })
@@ -40,5 +42,5 @@ export function AppBoot({ boot, children }: AppBootProps) {
   if (state.kind === "ready") return children
   if (state.kind === "onboarding") return <Onboarding onDone={start} />
   if (state.kind === "failed") return <StartupFailure message={state.message} onRetry={start} />
-  return <StartupLoading />
+  return blocked ? <StartupBlocked /> : <StartupLoading />
 }

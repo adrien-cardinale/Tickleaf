@@ -26,6 +26,8 @@ export const en: Dictionary = {
     retry: "Try again",
     unexpected: "Unexpected error",
     saveFailed: "Local save failed, retrying. Keep the app open.",
+    blockedTitle: "Tickleaf is already open in another tab",
+    blockedDescription: "Continue in that tab, or close it: Tickleaf will then open here automatically.",
   },
   nav: {
     views: "Views",

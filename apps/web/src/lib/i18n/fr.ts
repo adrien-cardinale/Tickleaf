@@ -19,6 +19,8 @@ export const fr = {
     retry: "Réessayer",
     unexpected: "Erreur inattendue",
     saveFailed: "Sauvegarde locale impossible, nouvelle tentative en cours. Gardez l’app ouverte.",
+    blockedTitle: "Tickleaf est déjà ouvert dans un autre onglet",
+    blockedDescription: "Continuez dans cet onglet, ou fermez-le : Tickleaf s’ouvrira ici automatiquement.",
   },
   nav: {
     views: "Vues",

@@ -41,6 +41,15 @@ export function withEncryption(inner: Persistence, vault: Vault): Persistence {
   }
 }
 
+export function withWriteGuard(inner: Persistence, canWrite: () => boolean): Persistence {
+  return {
+    ...inner,
+    save: async (bytes) => {
+      if (canWrite()) await inner.save(bytes)
+    },
+  }
+}
+
 export const RETRY_DELAY_MS = 2000
 
 export type AutoSaverOptions = {

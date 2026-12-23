@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { createAutoSaver, type Persistence } from "./persistence"
+import { createAutoSaver, type Persistence, withWriteGuard } from "./persistence"
 
 const DELAY_MS = 5
 const RETRY_DELAY_MS = 10
@@ -77,5 +77,17 @@ describe("createAutoSaver", () => {
     await Bun.sleep(SETTLE_MS)
     expect(errors).toHaveLength(1)
     expect(persistence.saved).toHaveLength(0)
+  })
+})
+
+describe("withWriteGuard", () => {
+  test("drops saves once the page no longer owns the database", async () => {
+    const persistence = fakePersistence()
+    let owner = true
+    const guarded = withWriteGuard(persistence, () => owner)
+    await guarded.save(new Uint8Array([1]))
+    owner = false
+    await guarded.save(new Uint8Array([2]))
+    expect(persistence.saved).toEqual([new Uint8Array([1])])
   })
 })

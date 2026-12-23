@@ -1,4 +1,4 @@
-import { RotateCw, TriangleAlert } from "lucide-react"
+import { AppWindow, RotateCw, TriangleAlert } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -29,6 +29,18 @@ export function StartupLoading() {
           <Skeleton className="h-10 w-2/3" />
         </div>
       </div>
+    </main>
+  )
+}
+
+export function StartupBlocked() {
+  return (
+    <main className={`flex min-h-svh items-start justify-center bg-app sm:items-center ${SCREEN_PADDING}`}>
+      <Alert className="max-w-md">
+        <AppWindow />
+        <AlertTitle>{labels.boot.blockedTitle}</AlertTitle>
+        <AlertDescription>{labels.boot.blockedDescription}</AlertDescription>
+      </Alert>
     </main>
   )
 }
