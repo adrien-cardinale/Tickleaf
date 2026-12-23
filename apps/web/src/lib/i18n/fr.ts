@@ -362,6 +362,15 @@ export const fr = {
     body: "Rappel Tickleaf",
     permissionDenied: "Notifications désactivées",
     permissionHint: "Autorisez les notifications de Tickleaf dans les réglages de l’appareil.",
+    exact: {
+      title: "Rappels à l’heure exacte",
+      needed:
+        "Pour sonner à l’heure exacte, Tickleaf a besoin d’une autorisation d’Android. Sans elle, un rappel peut arriver jusqu’à une heure plus tard. Activez-la dans « Alarmes et rappels ».",
+      open: "Ouvrir les réglages d’Android",
+      openFailed: "Impossible d’ouvrir les réglages d’Android",
+      later: "Plus tard",
+      on: "Vos rappels sonnent à l’heure exacte.",
+    },
   },
   places: {
     nearby: "Près de moi",

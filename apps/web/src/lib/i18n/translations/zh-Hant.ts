@@ -377,6 +377,15 @@ export const translation: Translation = {
     body: "Tickleaf 提醒",
     permissionDenied: "通知已關閉",
     permissionHint: "請在裝置的設定中允許 Tickleaf 傳送通知。",
+    exact: {
+      title: "準時提醒",
+      needed:
+        "若要準時提醒你，Tickleaf 需要 Android 的一項權限。少了它，提醒最多可能晚一小時。請在「鬧鐘和提醒」中開啟。",
+      open: "打開 Android 設定",
+      openFailed: "無法打開 Android 設定",
+      later: "稍後",
+      on: "你的提醒會準時響起。",
+    },
   },
   places: {
     nearby: "在我附近",

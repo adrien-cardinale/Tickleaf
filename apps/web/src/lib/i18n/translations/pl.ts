@@ -426,6 +426,15 @@ export const translation: Translation = {
     body: "Przypomnienie z Tickleafa",
     permissionDenied: "Powiadomienia są wyłączone",
     permissionHint: "Zezwól aplikacji Tickleaf na powiadomienia w ustawieniach urządzenia.",
+    exact: {
+      title: "Przypomnienia o dokładnej porze",
+      needed:
+        "Aby przypominać o dokładnej porze, Tickleaf potrzebuje uprawnienia od Androida. Bez niego przypomnienie może przyjść nawet godzinę później. Włącz je na stronie „Alarmy i przypomnienia”.",
+      open: "Otwórz ustawienia Androida",
+      openFailed: "Nie można otworzyć ustawień Androida",
+      later: "Później",
+      on: "Przypomnienia przychodzą o dokładnej porze.",
+    },
   },
   places: {
     nearby: "W pobliżu",

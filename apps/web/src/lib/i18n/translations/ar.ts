@@ -499,6 +499,15 @@ export const translation: Translation = {
     body: "تذكير من Tickleaf",
     permissionDenied: "الإشعارات متوقفة",
     permissionHint: "اسمح لتطبيق Tickleaf بإرسال الإشعارات من إعدادات الجهاز.",
+    exact: {
+      title: "التذكيرات في وقتها المحدد",
+      needed:
+        "ليرن التذكير في وقته المحدد، يحتاج Tickleaf إلى إذن من Android. من دونه، قد يتأخر التذكير حتى ساعة كاملة. فعّل الإذن في «المنبّهات والتذكيرات».",
+      open: "فتح إعدادات Android",
+      openFailed: "تعذّر فتح إعدادات Android",
+      later: "لاحقًا",
+      on: "تصلك التذكيرات في وقتها المحدد.",
+    },
   },
   places: {
     nearby: "بالقرب مني",

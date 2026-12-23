@@ -30,6 +30,7 @@ import { useToday } from "@/hooks/use-today"
 import { foreignDueTimeZone, formatDateTime, formatNumber, formatTime, formatTimestamp } from "@/lib/format"
 import { labels } from "@/lib/labels"
 import { useMembers, useProjects, useSections, useSubtasks, useTasks } from "@/lib/queries"
+import { offerExactAlarms } from "@/lib/reminders/exact-alarms"
 import { ensureNotificationPermission } from "@/lib/reminders/reminder-notifications"
 import { isTauri } from "@/lib/runtime"
 import { deviceTimeZone } from "@/lib/services/clock"
@@ -162,8 +163,8 @@ function SubtasksField({ task }: { task: Task }) {
   )
 }
 
-async function warnIfNotificationsBlocked(): Promise<void> {
-  if (await ensureNotificationPermission()) return
+async function askForWhatReminderNeeds(): Promise<void> {
+  if (await ensureNotificationPermission()) return offerExactAlarms()
   toast.error(labels.reminders.permissionDenied, { description: labels.reminders.permissionHint })
 }
 
@@ -192,7 +193,7 @@ function ReminderField({ task }: { task: Task }) {
     if (selected === CUSTOM_REMINDER_VALUE) return
     const reminderAt = selected === NO_REMINDER_VALUE ? null : reminderAtFor(task, Number(selected))
     void update(task.id, { reminderAt })
-    if (reminderAt !== null && isTauri()) void warnIfNotificationsBlocked()
+    if (reminderAt !== null && isTauri()) void askForWhatReminderNeeds()
   }
 
   return (

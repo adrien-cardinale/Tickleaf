@@ -428,6 +428,15 @@ export const translation: Translation = {
     body: "Memento de la Tickleaf",
     permissionDenied: "Notificări dezactivate",
     permissionHint: "Permite notificările pentru Tickleaf în setările dispozitivului.",
+    exact: {
+      title: "Mementouri la ora exactă",
+      needed:
+        "Ca să te anunțe la ora exactă, Tickleaf are nevoie de o permisiune de la Android. Fără ea, un memento poate întârzia până la o oră. Activeaz-o în „Alarme și mementouri”.",
+      open: "Deschide setările Android",
+      openFailed: "Setările Android nu pot fi deschise",
+      later: "Mai târziu",
+      on: "Mementourile vin la ora exactă.",
+    },
   },
   places: {
     nearby: "În apropiere",

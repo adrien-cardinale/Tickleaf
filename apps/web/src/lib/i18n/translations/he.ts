@@ -405,6 +405,15 @@ export const translation: Translation = {
     body: "תזכורת מ-Tickleaf",
     permissionDenied: "ההתראות כבויות",
     permissionHint: "יש לאשר ל-Tickleaf לשלוח התראות בהגדרות המכשיר.",
+    exact: {
+      title: "תזכורות בשעה המדויקת",
+      needed:
+        "כדי להתריע בשעה המדויקת, ל-Tickleaf נדרשת הרשאה מ-Android. בלעדיה, תזכורת עלולה להגיע באיחור של עד שעה. אפשר להפעיל אותה תחת ״שעונים מעוררים ותזכורות״.",
+      open: "פתיחת ההגדרות של Android",
+      openFailed: "לא ניתן לפתוח את ההגדרות של Android",
+      later: "מאוחר יותר",
+      on: "התזכורות מגיעות בשעה המדויקת.",
+    },
   },
   places: {
     nearby: "לידי",

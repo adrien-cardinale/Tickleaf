@@ -352,6 +352,15 @@ export const en: Dictionary = {
     body: "Tickleaf reminder",
     permissionDenied: "Notifications turned off",
     permissionHint: "Allow notifications for Tickleaf in the device settings.",
+    exact: {
+      title: "Reminders at the exact time",
+      needed:
+        "To ring at the exact time, Tickleaf needs a permission from Android. Without it, a reminder can come up to an hour late. Turn it on in “Alarms & reminders”.",
+      open: "Open Android settings",
+      openFailed: "Can’t open the Android settings",
+      later: "Later",
+      on: "Your reminders ring at the exact time.",
+    },
   },
   places: {
     nearby: "Near me",

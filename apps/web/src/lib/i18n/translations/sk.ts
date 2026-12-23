@@ -424,6 +424,15 @@ export const translation: Translation = {
     body: "Pripomenutie z Tickleafu",
     permissionDenied: "Upozornenia sú vypnuté",
     permissionHint: "Povoľte upozornenia pre Tickleaf v nastaveniach zariadenia.",
+    exact: {
+      title: "Pripomenutia v presnom čase",
+      needed:
+        "Aby pripomenutie prišlo v presnom čase, potrebuje Tickleaf povolenie od Androidu. Bez neho môže prísť až o hodinu neskôr. Zapnite ho v časti „Budíky a pripomenutia“.",
+      open: "Otvoriť nastavenia Androidu",
+      openFailed: "Nastavenia Androidu sa nedajú otvoriť",
+      later: "Neskôr",
+      on: "Pripomenutia prichádzajú v presnom čase.",
+    },
   },
   places: {
     nearby: "V mojom okolí",

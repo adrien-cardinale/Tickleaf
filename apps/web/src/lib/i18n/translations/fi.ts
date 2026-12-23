@@ -393,6 +393,15 @@ export const translation: Translation = {
     body: "Muistutus Tickleafista",
     permissionDenied: "Ilmoitukset on poistettu käytöstä",
     permissionHint: "Salli Tickleafin ilmoitukset laitteen asetuksissa.",
+    exact: {
+      title: "Muistutukset täsmälleen ajallaan",
+      needed:
+        "Jotta muistutukset tulevat täsmälleen ajallaan, Tickleaf tarvitsee Androidin luvan. Ilman sitä muistutus voi tulla jopa tunnin myöhässä. Ota lupa käyttöön kohdassa ”Herätykset ja muistutukset”.",
+      open: "Avaa Androidin asetukset",
+      openFailed: "Androidin asetuksia ei voi avata",
+      later: "Myöhemmin",
+      on: "Muistutukset tulevat täsmälleen ajallaan.",
+    },
   },
   places: {
     nearby: "Lähelläni",

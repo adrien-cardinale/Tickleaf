@@ -377,6 +377,15 @@ export const translation: Translation = {
     body: "Tickleaf 미리 알림",
     permissionDenied: "알림이 꺼져 있습니다",
     permissionHint: "기기 설정에서 Tickleaf 알림을 허용하세요.",
+    exact: {
+      title: "정확한 시간에 미리 알림",
+      needed:
+        "정확한 시간에 알리려면 Tickleaf에 Android의 권한이 필요합니다. 권한이 없으면 미리 알림이 최대 한 시간 늦을 수 있습니다. ‘알람 및 리마인더’에서 권한을 켜세요.",
+      open: "Android 설정 열기",
+      openFailed: "Android 설정을 열 수 없습니다",
+      later: "나중에",
+      on: "미리 알림이 정확한 시간에 울립니다.",
+    },
   },
   places: {
     nearby: "내 주변",

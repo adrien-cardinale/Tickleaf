@@ -433,6 +433,15 @@ export const translation: Translation = {
     body: "Podsjetnik iz Tickleafa",
     permissionDenied: "Obavijesti su isključene",
     permissionHint: "U postavkama uređaja dopustite obavijesti za Tickleaf.",
+    exact: {
+      title: "Podsjetnici u točno vrijeme",
+      needed:
+        "Da bi podsjetnik stigao u točno vrijeme, Tickleaf treba dopuštenje Androida. Bez njega podsjetnik može kasniti i do sat vremena. Uključite ga u odjeljku „Alarmi i podsjetnici”.",
+      open: "Otvori postavke Androida",
+      openFailed: "Postavke Androida ne mogu se otvoriti",
+      later: "Kasnije",
+      on: "Podsjetnici stižu u točno vrijeme.",
+    },
   },
   places: {
     nearby: "U mojoj blizini",

@@ -395,6 +395,15 @@ export const translation: Translation = {
     body: "Tickleafのリマインダー",
     permissionDenied: "通知がオフになっています",
     permissionHint: "デバイスの設定で、Tickleafの通知を許可してください。",
+    exact: {
+      title: "時間どおりのリマインダー",
+      needed:
+        "時間どおりにお知らせするには、Androidの許可が必要です。許可がないと、リマインダーが最大1時間遅れることがあります。「アラームとリマインダー」でTickleafをオンにしてください。",
+      open: "Androidの設定を開く",
+      openFailed: "Androidの設定を開けません",
+      later: "後で",
+      on: "リマインダーは時間どおりに届きます。",
+    },
   },
   places: {
     nearby: "現在地の近く",

@@ -389,6 +389,15 @@ export const translation: Translation = {
     body: "یادآور Tickleaf",
     permissionDenied: "اعلان‌ها خاموش است",
     permissionHint: "در تنظیمات دستگاه، به Tickleaf اجازهٔ ارسال اعلان بدهید.",
+    exact: {
+      title: "یادآورها در زمان دقیق",
+      needed:
+        "برای یادآوری در زمان دقیق، Tickleaf به مجوزی از Android نیاز دارد. بدون آن، ممکن است یادآور تا یک ساعت دیرتر برسد. آن را در «زنگ‌های ساعت و یادآوری‌ها» روشن کنید.",
+      open: "باز کردن تنظیمات Android",
+      openFailed: "باز کردن تنظیمات Android ممکن نیست",
+      later: "بعداً",
+      on: "یادآورها در زمان دقیق می‌رسند.",
+    },
   },
   places: {
     nearby: "نزدیک من",

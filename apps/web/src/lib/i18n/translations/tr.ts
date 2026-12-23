@@ -400,6 +400,15 @@ export const translation: Translation = {
     body: "Tickleaf hatırlatıcısı",
     permissionDenied: "Bildirimler kapalı",
     permissionHint: "Cihaz ayarlarından Tickleaf bildirimlerine izin verin.",
+    exact: {
+      title: "Tam saatinde hatırlatıcılar",
+      needed:
+        "Tickleaf’in tam saatinde hatırlatması için Android’in bir izni gerekir. Bu izin olmadan bir hatırlatıcı bir saate kadar gecikebilir. İzni “Alarmlar ve hatırlatıcılar” sayfasından açın.",
+      open: "Android ayarlarını aç",
+      openFailed: "Android ayarları açılamıyor",
+      later: "Daha sonra",
+      on: "Hatırlatıcılarınız tam saatinde gelir.",
+    },
   },
   places: {
     nearby: "Yakınımda",

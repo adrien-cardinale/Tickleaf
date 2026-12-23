@@ -393,6 +393,15 @@ export const translation: Translation = {
     body: "Peringatan Tickleaf",
     permissionDenied: "Pemberitahuan dimatikan",
     permissionHint: "Benarkan pemberitahuan untuk Tickleaf dalam tetapan peranti.",
+    exact: {
+      title: "Peringatan tepat pada masanya",
+      needed:
+        "Untuk memberi peringatan tepat pada masanya, Tickleaf memerlukan kebenaran daripada Android. Tanpanya, peringatan boleh lewat sehingga satu jam. Hidupkannya dalam “Penggera & peringatan”.",
+      open: "Buka tetapan Android",
+      openFailed: "Tidak dapat membuka tetapan Android",
+      later: "Nanti",
+      on: "Peringatan anda tiba tepat pada masanya.",
+    },
   },
   places: {
     nearby: "Berhampiran saya",

@@ -378,6 +378,15 @@ export const translation: Translation = {
     body: "Herinnering van Tickleaf",
     permissionDenied: "Meldingen staan uit",
     permissionHint: "Sta meldingen van Tickleaf toe in de instellingen van je apparaat.",
+    exact: {
+      title: "Herinneringen precies op tijd",
+      needed:
+        "Om je precies op tijd te herinneren, heeft Tickleaf toestemming van Android nodig. Zonder die toestemming kan een herinnering tot een uur later komen. Zet deze aan bij “Wekkers en herinneringen”.",
+      open: "Android-instellingen openen",
+      openFailed: "De Android-instellingen kunnen niet worden geopend",
+      later: "Later",
+      on: "Je herinneringen komen precies op tijd.",
+    },
   },
   places: {
     nearby: "Bij mij in de buurt",

@@ -455,6 +455,15 @@ export const translation: Translation = {
     body: "Tickleaf priminimas",
     permissionDenied: "Pranešimai išjungti",
     permissionHint: "Įrenginio nustatymuose leiskite Tickleaf siųsti pranešimus.",
+    exact: {
+      title: "Priminimai tiksliu laiku",
+      needed:
+        "Kad primintų tiksliu laiku, Tickleaf reikia Android leidimo. Be jo priminimas gali vėluoti iki valandos. Įjunkite jį puslapyje „Signalai ir priminimai“.",
+      open: "Atidaryti Android nustatymus",
+      openFailed: "Nepavyksta atidaryti Android nustatymų",
+      later: "Vėliau",
+      on: "Priminimai ateina tiksliu laiku.",
+    },
   },
   places: {
     nearby: "Netoli manęs",

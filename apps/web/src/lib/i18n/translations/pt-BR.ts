@@ -389,6 +389,15 @@ export const translation: Translation = {
     body: "Lembrete do Tickleaf",
     permissionDenied: "Notificações desativadas",
     permissionHint: "Permita as notificações do Tickleaf nas configurações do aparelho.",
+    exact: {
+      title: "Lembretes na hora exata",
+      needed:
+        "Para avisar você na hora exata, o Tickleaf precisa de uma permissão do Android. Sem ela, um lembrete pode chegar com até uma hora de atraso. Ative-a em “Alarmes e lembretes”.",
+      open: "Abrir as configurações do Android",
+      openFailed: "Não foi possível abrir as configurações do Android",
+      later: "Mais tarde",
+      on: "Seus lembretes chegam na hora exata.",
+    },
   },
   places: {
     nearby: "Perto de mim",

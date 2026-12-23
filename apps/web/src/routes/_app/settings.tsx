@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { AccountsCard } from "@/components/settings/accounts-card"
 import { DeviceCard } from "@/components/settings/device-card"
+import { ExactAlarmsCard } from "@/components/settings/exact-alarms-card"
 import { ExportCard } from "@/components/settings/export-card"
 import { FavoritePlacesCard } from "@/components/settings/favorite-places-card"
 import { GroupsCard } from "@/components/settings/groups-card"
@@ -35,6 +36,7 @@ function SettingsPage() {
         <RecoveryKeyCard serverUrl={state.serverUrl} />
         <AccountsCard />
         <ExportCard />
+        {isAndroid() && <ExactAlarmsCard />}
         {isAndroid() && <PlacesCard />}
         <FavoritePlacesCard />
         <LanguageCard />

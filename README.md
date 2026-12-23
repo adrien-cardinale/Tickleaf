@@ -8,7 +8,7 @@ Task app inspired by Todoist. Local-first: data lives in the browser, the app in
 - `packages/core`: domain types, quick-add parser (French and English vocabularies), dates and due times, sorting, recurrence, reminder offsets, and the matrix, focus and place rules. No dependency.
 - `packages/db`: Drizzle SQLite schema, bundled migrations.
 - `apps/web`: React 19, Vite, TanStack Router and Query, Tailwind 4, shadcn/ui, sql.js, vite-plugin-pwa, Leaflet for the map, DM Sans bundled through Fontsource. Encryption lives in `src/lib/crypto`, synchronization in `src/lib/sync`, the interface strings in `src/lib/i18n` (`fr.ts`, `en.ts`, the other languages in `translations/`; rules in [`TRANSLATING.md`](apps/web/src/lib/i18n/TRANSLATING.md)).
-- `apps/desktop`: Tauri 2 shell for Windows, macOS, Linux, Android and iOS. It packages the `apps/web` build made with `--mode desktop`. The `src-tauri/plugins/geofence` plugin registers place zones with Android, and `src-tauri/plugins/ios-native` holds what iOS needs in Swift (reminders, share sheet, keyboard).
+- `apps/desktop`: Tauri 2 shell for Windows, macOS, Linux, Android and iOS. It packages the `apps/web` build made with `--mode desktop`. The `src-tauri/plugins/geofence` plugin registers place zones with Android and opens its “Alarms & reminders” page, and `src-tauri/plugins/ios-native` holds what iOS needs in Swift (reminders, share sheet, keyboard).
 - `apps/server`: Hono relay on `bun:sqlite`. It stores a log of encrypted blobs and serves the web build. No business logic.
 
 ## Languages
@@ -313,7 +313,7 @@ Each task can be put in focus for the current day, from the star on its row, the
 
 ## Reminders
 
-The task detail sets a reminder at the due time or a delay before it, so it needs a due time. The reminder is still stored as an instant (`reminderAt`); `packages/core/src/reminders.ts` derives the delay from it and moves it when the due date or time moves. Clearing the due date or time keeps the reminder where it is. The desktop and mobile apps show a notification at that time; the web build stores the reminder but never rings. On the desktop, the reminder only rings while the app is open. On Android and iOS, the system schedules it, so it rings with the app closed. iOS keeps 64 scheduled notifications per app: Tickleaf gives it the next 64 reminders and refreshes them each time it opens.
+The task detail sets a reminder at the due time or a delay before it, so it needs a due time. The reminder is still stored as an instant (`reminderAt`); `packages/core/src/reminders.ts` derives the delay from it and moves it when the due date or time moves. Clearing the due date or time keeps the reminder where it is. The desktop and mobile apps show a notification at that time; the web build stores the reminder but never rings. On the desktop, the reminder only rings while the app is open. On Android and iOS, the system schedules it, so it rings with the app closed. Since Android 12, ringing at the exact time needs the “Alarms & reminders” permission, off by default on recent versions: without it, Android can ring up to an hour late. The app explains it once, with the first reminder, and keeps the switch in its settings. iOS keeps 64 scheduled notifications per app: Tickleaf gives it the next 64 reminders and refreshes them each time it opens.
 
 ## Places
 

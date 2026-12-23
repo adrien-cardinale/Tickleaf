@@ -1,7 +1,7 @@
 [package]
 name = "tauri-plugin-geofence"
 version = "0.1.0"
-description = "Android geofencing for Tickleaf tasks"
+description = "Android geofencing and exact alarms for Tickleaf tasks"
 edition = "2021"
 publish = false
 links = "tauri-plugin-geofence"

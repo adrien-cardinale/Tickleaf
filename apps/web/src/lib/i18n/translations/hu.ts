@@ -379,6 +379,15 @@ export const translation: Translation = {
     body: "Tickleaf-emlékeztető",
     permissionDenied: "Az értesítések ki vannak kapcsolva",
     permissionHint: "Engedélyezd a Tickleaf értesítéseit az eszköz beállításaiban.",
+    exact: {
+      title: "Emlékeztetők pontos időben",
+      needed:
+        "Ahhoz, hogy pontos időben szóljon, a Tickleafnek szüksége van az Android engedélyére. Enélkül egy emlékeztető akár egy órát is késhet. Kapcsold be az „Ébresztések és emlékeztetők” oldalon.",
+      open: "Android-beállítások megnyitása",
+      openFailed: "Az Android beállításai nem nyithatók meg",
+      later: "Később",
+      on: "Az emlékeztetőid pontos időben érkeznek.",
+    },
   },
   places: {
     nearby: "A közelemben",

@@ -405,6 +405,15 @@ export const translation: Translation = {
     body: "Recordatori de Tickleaf",
     permissionDenied: "Notificacions desactivades",
     permissionHint: "Permet les notificacions de Tickleaf a la configuració del dispositiu.",
+    exact: {
+      title: "Recordatoris a l’hora exacta",
+      needed:
+        "Per avisar-te a l’hora exacta, Tickleaf necessita un permís d’Android. Sense aquest permís, un recordatori pot arribar fins a una hora tard. Activa’l a «Alarmes i recordatoris».",
+      open: "Obre la configuració d’Android",
+      openFailed: "No s’ha pogut obrir la configuració d’Android",
+      later: "Més tard",
+      on: "Els recordatoris arriben a l’hora exacta.",
+    },
   },
   places: {
     nearby: "A prop meu",

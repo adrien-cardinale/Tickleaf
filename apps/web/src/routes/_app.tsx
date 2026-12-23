@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { toast } from "sonner"
 import { AppBreadcrumb } from "@/components/app-breadcrumb"
 import { AppSidebar } from "@/components/app-sidebar"
+import { ExactAlarmOffer } from "@/components/exact-alarm-offer"
 import { MobileTabBar } from "@/components/mobile-tab-bar"
 import { PlaceScheduler } from "@/components/place-scheduler"
 import { ReminderScheduler } from "@/components/reminder-scheduler"
@@ -26,7 +27,7 @@ import { usePageTitle } from "@/hooks/use-page-title"
 import { reloadOnActiveAccount } from "@/lib/account/account-actions"
 import { labels } from "@/lib/labels"
 import { projectsQuery, spacesQuery, tasksQuery } from "@/lib/queries"
-import { isMobileApp, isTauri } from "@/lib/runtime"
+import { isAndroid, isMobileApp, isTauri } from "@/lib/runtime"
 import { APP_SCROLL_ID } from "@/lib/scroll"
 
 export const Route = createFileRoute("/_app")({
@@ -97,6 +98,7 @@ function AppShell({ children }: { children: ReactNode }) {
         <KeyboardShortcuts />
         <OpenedLinkPrompt onDone={openAddedAccount} />
         {isTauri() && <ReminderScheduler />}
+        {isAndroid() && <ExactAlarmOffer />}
         {isMobileApp() && <PlaceScheduler />}
       </SidebarProvider>
     </WorkspaceProvider>

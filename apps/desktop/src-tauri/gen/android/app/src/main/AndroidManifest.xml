@@ -43,6 +43,16 @@
             <!-- DEEP LINK PLUGIN. AUTO-GENERATED. DO NOT REMOVE. -->
         </activity>
 
+        <!-- The notification plugin sets its alarms again after a restart. It must also do so when the person allows
+             exact alarms while the app is closed. This filter is added to the ones of the plugin. -->
+        <receiver
+            android:name="app.tauri.notification.LocalNotificationRestoreReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <provider
           android:name="androidx.core.content.FileProvider"
           android:authorities="${applicationId}.fileprovider"

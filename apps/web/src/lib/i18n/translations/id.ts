@@ -399,6 +399,15 @@ export const translation: Translation = {
     body: "Pengingat Tickleaf",
     permissionDenied: "Notifikasi dimatikan",
     permissionHint: "Izinkan notifikasi untuk Tickleaf di pengaturan perangkat.",
+    exact: {
+      title: "Pengingat tepat waktu",
+      needed:
+        "Agar pengingat muncul tepat waktu, Tickleaf memerlukan izin dari Android. Tanpa izin ini, pengingat bisa terlambat hingga satu jam. Aktifkan di “Alarm & pengingat”.",
+      open: "Buka setelan Android",
+      openFailed: "Tidak dapat membuka setelan Android",
+      later: "Nanti",
+      on: "Pengingat Anda muncul tepat waktu.",
+    },
   },
   places: {
     nearby: "Di dekat saya",

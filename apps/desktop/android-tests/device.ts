@@ -198,7 +198,7 @@ async function clearRecents(): Promise<void> {
 
 /** Closes the app as people do: a swipe in the list of recent apps. A slow emulator does not follow every gesture. */
 export async function swipeAway(): Promise<void> {
-  for (const durationMs of [300, 800, 300, 800, 150, 500]) {
+  for (const durationMs of [300, 800, 150]) {
     if (!(await isInRecents())) break
     const card = await recentCard()
     if (card === null) continue

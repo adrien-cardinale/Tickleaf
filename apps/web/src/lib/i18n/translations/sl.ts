@@ -470,6 +470,15 @@ export const translation: Translation = {
     body: "Opomnik iz Tickleafa",
     permissionDenied: "Obvestila so izklopljena",
     permissionHint: "V nastavitvah naprave dovolite obvestila za Tickleaf.",
+    exact: {
+      title: "Opomniki ob točnem času",
+      needed:
+        "Da vas opomni ob točnem času, Tickleaf potrebuje dovoljenje Androida. Brez njega lahko opomnik zamuja do eno uro. Vklopite ga na strani »Alarmi in opomniki«.",
+      open: "Odpri nastavitve Androida",
+      openFailed: "Nastavitev Androida ni mogoče odpreti",
+      later: "Pozneje",
+      on: "Opomniki pridejo ob točnem času.",
+    },
   },
   places: {
     nearby: "V moji bližini",

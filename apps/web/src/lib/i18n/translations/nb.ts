@@ -397,6 +397,15 @@ export const translation: Translation = {
     body: "Påminnelse fra Tickleaf",
     permissionDenied: "Varsler er slått av",
     permissionHint: "Tillat varsler fra Tickleaf i innstillingene på enheten.",
+    exact: {
+      title: "Påminnelser på nøyaktig tidspunkt",
+      needed:
+        "For å minne deg på en oppgave på nøyaktig tidspunkt trenger Tickleaf en tillatelse fra Android. Uten den kan en påminnelse komme opptil en time for sent. Slå den på under «Alarmer og påminnelser».",
+      open: "Åpne Android-innstillingene",
+      openFailed: "Kan ikke åpne Android-innstillingene",
+      later: "Senere",
+      on: "Påminnelsene dine kommer på nøyaktig tidspunkt.",
+    },
   },
   places: {
     nearby: "I nærheten av meg",

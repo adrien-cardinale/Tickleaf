@@ -378,6 +378,15 @@ export const translation: Translation = {
     body: "Tickleaf-Erinnerung",
     permissionDenied: "Mitteilungen sind ausgeschaltet",
     permissionHint: "Erlaube Mitteilungen für Tickleaf in den Geräteeinstellungen.",
+    exact: {
+      title: "Erinnerungen zur genauen Zeit",
+      needed:
+        "Damit Erinnerungen zur genauen Zeit kommen, braucht Tickleaf eine Berechtigung von Android. Ohne sie kann eine Erinnerung bis zu einer Stunde später kommen. Schalte sie unter „Wecker und Erinnerungen“ ein.",
+      open: "Android-Einstellungen öffnen",
+      openFailed: "Die Android-Einstellungen lassen sich nicht öffnen",
+      later: "Später",
+      on: "Deine Erinnerungen kommen zur genauen Zeit.",
+    },
   },
   places: {
     nearby: "In meiner Nähe",

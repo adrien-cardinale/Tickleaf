@@ -24,7 +24,9 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             commands::check_permissions,
             commands::request_permissions,
             commands::sync_geofences,
-            commands::clear_geofences
+            commands::clear_geofences,
+            commands::check_exact_alarms,
+            commands::open_exact_alarm_settings
         ])
         .setup(|app, api| platform::register(app, api))
         .build()

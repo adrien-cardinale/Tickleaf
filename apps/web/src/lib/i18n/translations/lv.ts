@@ -444,6 +444,15 @@ export const translation: Translation = {
     body: "Tickleaf atgādinājums",
     permissionDenied: "Paziņojumi ir izslēgti",
     permissionHint: "Ierīces iestatījumos atļaujiet Tickleaf sūtīt paziņojumus.",
+    exact: {
+      title: "Atgādinājumi precīzā laikā",
+      needed:
+        "Lai atgādinātu precīzā laikā, Tickleaf ir vajadzīga Android atļauja. Bez tās atgādinājums var kavēties līdz pat stundai. Ieslēdziet to sadaļā „Signāli un atgādinājumi”.",
+      open: "Atvērt Android iestatījumus",
+      openFailed: "Nevar atvērt Android iestatījumus",
+      later: "Vēlāk",
+      on: "Atgādinājumi pienāk precīzā laikā.",
+    },
   },
   places: {
     nearby: "Netālu no manis",

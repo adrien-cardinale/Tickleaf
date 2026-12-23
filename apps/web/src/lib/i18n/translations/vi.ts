@@ -383,6 +383,15 @@ export const translation: Translation = {
     body: "Lời nhắc từ Tickleaf",
     permissionDenied: "Thông báo đang tắt",
     permissionHint: "Hãy cho phép Tickleaf gửi thông báo trong phần cài đặt của thiết bị.",
+    exact: {
+      title: "Lời nhắc đúng giờ",
+      needed:
+        "Để nhắc bạn đúng giờ, Tickleaf cần một quyền của Android. Nếu không có quyền này, lời nhắc có thể đến trễ tới một giờ. Hãy bật quyền trong “Chuông báo và lời nhắc”.",
+      open: "Mở cài đặt Android",
+      openFailed: "Không thể mở cài đặt Android",
+      later: "Để sau",
+      on: "Lời nhắc của bạn đến đúng giờ.",
+    },
   },
   places: {
     nearby: "Gần tôi",

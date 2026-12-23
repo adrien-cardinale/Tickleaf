@@ -391,6 +391,15 @@ export const translation: Translation = {
     body: "Tickleaf کی یاد دہانی",
     permissionDenied: "اطلاعات بند ہیں",
     permissionHint: "ڈیوائس کی ترتیبات میں Tickleaf کو اطلاعات کی اجازت دیں۔",
+    exact: {
+      title: "ٹھیک وقت پر یاد دہانیاں",
+      needed:
+        "ٹھیک وقت پر یاد دلانے کے لیے Tickleaf کو Android کی ایک اجازت چاہیے۔ اس کے بغیر یاد دہانی ایک گھنٹے تک دیر سے آ سکتی ہے۔ اسے ”الارمز اور یاد دہانیاں“ میں آن کریں۔",
+      open: "Android کی ترتیبات کھولیں",
+      openFailed: "Android کی ترتیبات نہیں کھل سکیں",
+      later: "بعد میں",
+      on: "آپ کی یاد دہانیاں ٹھیک وقت پر آتی ہیں۔",
+    },
   },
   places: {
     nearby: "میرے قریب",

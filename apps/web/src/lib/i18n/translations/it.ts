@@ -408,6 +408,15 @@ export const translation: Translation = {
     body: "Promemoria di Tickleaf",
     permissionDenied: "Notifiche disattivate",
     permissionHint: "Consenti le notifiche di Tickleaf nelle impostazioni del dispositivo.",
+    exact: {
+      title: "Promemoria all’ora esatta",
+      needed:
+        "Per avvisarti all’ora esatta, Tickleaf ha bisogno di un’autorizzazione di Android. Senza, un promemoria può arrivare fino a un’ora dopo. Attivala in “Sveglie e promemoria”.",
+      open: "Apri le impostazioni di Android",
+      openFailed: "Impossibile aprire le impostazioni di Android",
+      later: "Più tardi",
+      on: "I tuoi promemoria arrivano all’ora esatta.",
+    },
   },
   places: {
     nearby: "Vicino a me",

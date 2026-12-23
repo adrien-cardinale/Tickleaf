@@ -387,6 +387,15 @@ export const translation: Translation = {
     body: "Tickleaf का रिमाइंडर",
     permissionDenied: "सूचनाएं बंद हैं",
     permissionHint: "डिवाइस की सेटिंग में Tickleaf को सूचनाएं भेजने की अनुमति दें।",
+    exact: {
+      title: "ठीक समय पर रिमाइंडर",
+      needed:
+        "ठीक समय पर याद दिलाने के लिए, Tickleaf को Android की एक अनुमति चाहिए। इसके बिना रिमाइंडर एक घंटे तक देर से आ सकता है। इसे “अलार्म और रिमाइंडर” में चालू करें।",
+      open: "Android की सेटिंग खोलें",
+      openFailed: "Android की सेटिंग नहीं खुल सकी",
+      later: "बाद में",
+      on: "आपके रिमाइंडर ठीक समय पर आते हैं।",
+    },
   },
   places: {
     nearby: "मेरे आस-पास",

@@ -395,6 +395,15 @@ export const translation: Translation = {
     body: "Påminnelse från Tickleaf",
     permissionDenied: "Notiser är avstängda",
     permissionHint: "Tillåt notiser från Tickleaf i enhetens inställningar.",
+    exact: {
+      title: "Påminnelser på exakt tid",
+      needed:
+        "För att påminna dig på exakt tid behöver Tickleaf en behörighet från Android. Utan den kan en påminnelse komma upp till en timme för sent. Slå på den under ”Alarm och påminnelser”.",
+      open: "Öppna Android-inställningarna",
+      openFailed: "Det går inte att öppna Android-inställningarna",
+      later: "Senare",
+      on: "Dina påminnelser kommer på exakt tid.",
+    },
   },
   places: {
     nearby: "Nära mig",

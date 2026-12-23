@@ -37,6 +37,11 @@ const REMINDER_DELAY_MINUTES = 5
 // Without the "Alarms & reminders" permission, Android may hold an alarm for 75% of the wait, and at most one hour.
 const LONGEST_DELAY_SECONDS = REMINDER_DELAY_MINUTES * 60
 const LONGEST_EXACT_DELAY_SECONDS = 15
+// The words of Android, on its page "Alarms & reminders".
+const EXACT_ALARM_SWITCH = "Allow setting alarms and reminders"
+const EXACT_ALARM_OFFER = "Reminders at the exact time"
+
+type DueTime = Awaited<ReturnType<typeof minutesFromNow>>
 
 const startsWith = (title: string) => new RegExp(`^${title}`)
 
@@ -100,6 +105,23 @@ async function alarmsOfTheApp(): Promise<string[]> {
     .filter((alarm) => alarm.split("\n")[0]?.includes(APP))
 }
 
+/** How late Android may ring, `0` for an exact alarm. */
+function windowOf(alarm: string): string | undefined {
+  return alarm.match(/\bwindow=\+?(\w+)/)?.[1]
+}
+
+async function hasExactAlarm(): Promise<boolean> {
+  return (await alarmsOfTheApp()).some((alarm) => /^0(ms)?$/.test(windowOf(alarm) ?? ""))
+}
+
+async function hasInexactAlarm(): Promise<boolean> {
+  return (await alarmsOfTheApp()).some((alarm) => /[1-9]/.test(windowOf(alarm) ?? ""))
+}
+
+async function areExactAlarmsAllowed(): Promise<boolean> {
+  return (await shell(`appops get ${APP} SCHEDULE_EXACT_ALARM`)).includes("SCHEDULE_EXACT_ALARM: allow")
+}
+
 export function scenariosFor(setup: Setup): Scenario[] {
   const capture = (name: string) => saveScreenshot(`${setup.screenshots}/${name}.png`)
 
@@ -157,10 +179,10 @@ export function scenariosFor(setup: Setup): Scenario[] {
     return undefined
   }
 
-  async function reminderWithTheAppClosed({ exact }: { exact: boolean }) {
-    const title = exact ? "Feed the dog" : "Feed the cat"
+  /** A new account whose first reminder is set, up to the explanation of the exact alarms. */
+  async function setFirstReminder(title: string): Promise<DueTime> {
     await shell(`pm clear ${APP}`)
-    await shell(`appops set ${APP} SCHEDULE_EXACT_ALARM ${exact ? "allow" : "default"}`)
+    await shell(`appops set ${APP} SCHEDULE_EXACT_ALARM default`)
     await launchOnToday()
     const due = await minutesFromNow(REMINDER_DELAY_MINUTES)
     await addTask(title, ` ${due.clock}`)
@@ -168,19 +190,31 @@ export function scenariosFor(setup: Setup): Scenario[] {
     await see("Allow")
     await capture("4-permission")
     await tap("Allow")
-    await see(/^Reminder At the due time$/)
-    await capture("4-reminder-set")
-    await waitUntil(async () => (await alarmsOfTheApp()).length > 0, "No alarm is set after the permission")
-    console.log((await alarmsOfTheApp()).join("\n"))
+    await see(EXACT_ALARM_OFFER)
+    await capture("4-exact-alarms")
+    return due
+  }
 
+  async function ringWithTheAppClosed(title: string, due: DueTime, longestDelay: number): Promise<string> {
+    console.log((await alarmsOfTheApp()).join("\n"))
     await swipeAway()
     check((await alarmsOfTheApp()).length > 0, "Closing the app removed its alarm")
     check((await deviceSeconds()) < due.epochSeconds, "The test took too long: the app closed after the due time")
-    const longestDelay = exact ? LONGEST_EXACT_DELAY_SECONDS : LONGEST_DELAY_SECONDS
     const seconds = due.epochSeconds - (await deviceSeconds()) + longestDelay
     await waitUntil(() => isNotified(title), "The reminder did not ring", { seconds, every: 1 })
     const late = (await deviceSeconds()) - due.epochSeconds
     check(late >= 0, `The reminder rang ${-late} s too early`)
+    return `rang ${late} s after the due time`
+  }
+
+  async function firstReminder() {
+    const title = "Feed the cat"
+    const due = await setFirstReminder(title)
+    await tap("Later")
+    await see(/^Reminder At the due time$/)
+    await capture("4-reminder-set")
+    await waitUntil(async () => (await alarmsOfTheApp()).length > 0, "No alarm is set after the permission")
+    const result = await ringWithTheAppClosed(title, due, LONGEST_DELAY_SECONDS)
 
     await shell("cmd statusbar expand-notifications")
     const notification = await see(startsWith(title))
@@ -188,35 +222,71 @@ export function scenariosFor(setup: Setup): Scenario[] {
     await touch(notification)
     await waitUntil(isAppInFront, "The notification does not open the app", { seconds: 60 })
     await see(startsWith(title), 60)
-    return `rang ${late} s after the due time`
+    return result
   }
 
-  /** How late Android may ring a reminder of tomorrow, by its own account. */
-  async function delayAllowedByAndroid() {
+  async function reminderAtTheExactTime() {
+    const title = "Feed the dog"
+    const due = await setFirstReminder(title)
+    await tap("Open Android settings")
+    await see(EXACT_ALARM_SWITCH)
+    await capture("5-android-page")
+    await tap(EXACT_ALARM_SWITCH)
+    await waitUntil(areExactAlarmsAllowed, "The switch of Android stays off")
+    await press("BACK")
+    await waitUntil(isAppInFront, "Back does not return to the app")
+    await see(/^Reminder At the due time$/)
+    await waitUntil(hasExactAlarm, "The alarm is not set again as an exact one")
+    return ringWithTheAppClosed(title, due, LONGEST_EXACT_DELAY_SECONDS)
+  }
+
+  async function openTaskOfTomorrow(title: string): Promise<void> {
+    await tap("More")
+    await tap(/^Upcoming/)
+    await see(startsWith(title))
+  }
+
+  /** How late Android may ring a reminder of tomorrow, by its own account, and what each change does to its alarm. */
+  async function alarmFollowsItsPermission() {
     const title = "Call the bank"
     await shell(`pm clear ${APP}`)
+    await shell(`appops set ${APP} SCHEDULE_EXACT_ALARM default`)
     await shell(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`)
     await launchOnToday()
     await openQuickAdd()
     await type(`${title} tomorrow 18:00`)
     await press("ENTER")
     await goBack()
-    await tap("More")
-    await tap(/^Upcoming/)
+    await openTaskOfTomorrow(title)
     await remindAtTheDueTime(title)
-    await waitUntil(async () => (await alarmsOfTheApp()).length > 0, "No alarm is set")
+    await tap("Later")
+    await waitUntil(hasInexactAlarm, "No inexact alarm is set")
     const alarm = (await alarmsOfTheApp()).join("\n")
     console.log(alarm)
-    const window = alarm.match(/\bwindow=(\S+)/)?.[1]
-    check(window !== undefined, "Android does not say how late it may ring")
-    return `Android may ring up to ${window} late`
+
+    await swipeAway()
+    await shell(`appops set ${APP} SCHEDULE_EXACT_ALARM allow`)
+    await waitUntil(hasExactAlarm, "Allowed with the app closed: the alarm is not set again", { seconds: 60 })
+    await shell(`appops set ${APP} SCHEDULE_EXACT_ALARM deny`)
+    await waitUntil(async () => (await alarmsOfTheApp()).length === 0, "Android keeps an exact alarm it refuses")
+    await launch()
+    await see(ADD_TASK, 60)
+    await waitUntil(hasInexactAlarm, "Taken back: opening the app does not set the alarm again")
+
+    await openTaskOfTomorrow(title)
+    await tap(startsWith(title))
+    await see(ANY_FIELD_OF_THE_TASK)
+    await tap(/^Reminder/)
+    await tap("No reminder")
+    await waitUntil(async () => (await alarmsOfTheApp()).length === 0, "The removed reminder keeps its alarm")
+    return `Android may ring up to ${windowOf(alarm)} late`
   }
 
   async function pairingLinkAsksFirst() {
     await launchOnToday()
     await openLink(setup.deviceLink)
     await see(PAIRING_QUESTION)
-    await capture("5-pairing-question")
+    await capture("6-pairing-question")
     await tap("Cancel")
     await seeNoMore(PAIRING_QUESTION)
     check(await isAppInFront(), "Refusing the link left the app")
@@ -231,14 +301,14 @@ export function scenariosFor(setup: Setup): Scenario[] {
       // The first try of this scenario joined before it failed.
       await tap("Open the lists")
     } else {
-      await capture("6-invitation")
+      await capture("7-invitation")
       await tap("Your first name")
       await waitUntil(async () => (await focusedField()) !== null, "The name has no focused field")
       await type("Ben")
       await tap("Join")
     }
     await see(startsWith("Bread"), 60)
-    await capture("6-joined-list")
+    await capture("7-joined-list")
     return undefined
   }
 
@@ -249,7 +319,7 @@ export function scenariosFor(setup: Setup): Scenario[] {
     await see(PAIRING_QUESTION, 90)
     await tap("Open this account")
     await see(startsWith("Call the school"), 60)
-    await capture("7-paired")
+    await capture("8-paired")
     return undefined
   }
 
@@ -261,14 +331,14 @@ export function scenariosFor(setup: Setup): Scenario[] {
     await see("Create a key", 120)
     await createAccount("Create a key")
     await addTask(title)
-    await capture("8-previous-version")
+    await capture("9-previous-version")
     await forceStop()
     await adb("install", "-r", setup.apk)
     await launch()
     await see(startsWith(title), 120)
     await tap(startsWith(title))
     await see(ANY_FIELD_OF_THE_TASK)
-    await capture("8-after-upgrade")
+    await capture("9-after-upgrade")
     return "both packages signed again with a throwaway key"
   }
 
@@ -276,9 +346,9 @@ export function scenariosFor(setup: Setup): Scenario[] {
     { name: "First start", run: firstStart },
     { name: "Quick add above the keyboard", run: quickAddAboveTheKeyboard },
     { name: "Back button", run: backButton },
-    { name: "First reminder, with the app swiped away", run: () => reminderWithTheAppClosed({ exact: false }) },
-    { name: "Same reminder, with exact alarms allowed", run: () => reminderWithTheAppClosed({ exact: true }) },
-    { name: "Reminder of tomorrow, without exact alarms", run: delayAllowedByAndroid },
+    { name: "First reminder, with the app swiped away", run: firstReminder },
+    { name: "Same reminder, once allowed on the page of Android", run: reminderAtTheExactTime },
+    { name: "Reminder of tomorrow: allowed, taken back, removed", run: alarmFollowsItsPermission },
     { name: "Pairing link, refused", run: pairingLinkAsksFirst },
     { name: "Join link, with the app closed", run: joinLinkOpensTheClosedApp },
     { name: "Pairing link, accepted with the app closed", run: pairingLinkOpensTheAccount },
