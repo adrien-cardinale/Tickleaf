@@ -39,3 +39,9 @@ export function newId(): string {
 export function deviceTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone
 }
+
+/** A timestamp later than every version already seen, and equal to the given one whenever that is enough. */
+export function nextStamp(timestamp: string): string {
+  latestUpdateMs = Math.max(latestUpdateMs + 1, Date.parse(timestamp))
+  return new Date(latestUpdateMs).toISOString()
+}
