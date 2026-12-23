@@ -14,7 +14,7 @@
 </head>
 <body>
 <header class="top"><div class="wrap bar">
-<a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
+<a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Télécharger</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../../app/">Ouvrir l’app</a>
 <a class="lang" href="../../docs/self-hosting.html" hreflang="en" lang="en" data-lang="en" title="Read in English">EN</a><button id="theme" type="button" aria-label="Changer de thème">◐</button></nav></div></header>
 <div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html">Rappels</a></li><li><a href="accounts.html">Comptes et appareils</a></li><li><a href="self-hosting.html" aria-current="page">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
@@ -24,7 +24,7 @@
 <pre class="code"><code>git clone https://github.com/adrien-cardinale/Tickleaf.git
 cd Tickleaf
 docker compose up -d --build</code></pre>
-<p>Ouvrez <code>http://localhost:3000</code>. La base du relais se trouve dans le volume <code>tickleaf-data</code>, monté sur <code>/app/data</code>.</p>
+<p>Ouvrez <code>http://localhost:3002</code>. La base du relais se trouve dans le volume <code>tickleaf-data</code>, monté sur <code>/app/data</code>.</p>
 <p>Sans Compose&nbsp;:</p>
 <pre class="code"><code>docker build -t tickleaf .
 docker run -d -p 3000:3000 -v tickleaf-data:/app/data tickleaf</code></pre>
@@ -38,9 +38,12 @@ docker run -d -p 3000:3000 -v tickleaf-data:/app/data tickleaf</code></pre>
 <tr><td><code>ALLOW_SIGNUP</code></td><td><code>true</code></td><td><code>false</code> refuse toute nouvelle clé. Passez-la à <code>false</code> une fois vos appareils connectés.</td></tr>
 <tr><td><code>STATIC_DIR</code></td><td><code>apps/web/dist</code></td><td>Dossier du build web à servir.</td></tr>
 <tr><td><code>MAX_USER_BYTES</code></td><td>512 Mio</td><td>Quota du journal par clé. <code>0</code> le désactive.</td></tr>
-<tr><td><code>RATE_LIMIT_PER_MINUTE</code></td><td><code>300</code></td><td>Requêtes par minute et par client. <code>0</code> désactive la limite.</td></tr>
+<tr><td><code>MAX_TOTAL_BYTES</code></td><td>10 Gio</td><td>Taille maximale de la base pour toutes les clés réunies. <code>0</code> désactive la limite.</td></tr>
+<tr><td><code>RATE_LIMIT_PER_MINUTE</code></td><td><code>300</code></td><td>Requêtes par minute et par adresse IP. <code>0</code> désactive la limite.</td></tr>
+<tr><td><code>TRUST_PROXY</code></td><td><code>false</code></td><td><code>true</code> lit l’adresse du client dans la dernière entrée de <code>X-Forwarded-For</code>. À activer seulement derrière un proxy inverse.</td></tr>
 <tr><td><code>ALLOWED_ORIGINS</code></td><td>vide</td><td>Origines CORS autorisées, séparées par des virgules.</td></tr>
 </tbody></table>
+<p>Avec Compose, placez ces variables dans un fichier <code>.env</code> à côté de <code>docker-compose.yml</code>. Fermez les inscriptions une fois vos appareils connectés&nbsp;: tant qu’elles sont ouvertes, toute personne qui atteint le relais peut occuper son disque.</p>
 <h2>L’utiliser depuis ce site</h2>
 <p>L’app hébergée sur ce site peut se synchroniser avec votre relais. Ajoutez l’origine de ce site à <code>ALLOWED_ORIGINS</code>, puis entrez l’adresse de votre relais dans l’app. Les apps ordinateur et Android n’ont besoin d’aucun réglage CORS.</p>
 <nav class="pager"><a href="accounts.html">← Comptes et appareils</a><a href="apps.html">Apps ordinateur et Android →</a></nav></main></div>
