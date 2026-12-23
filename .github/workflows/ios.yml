@@ -11,6 +11,7 @@ on:
     branches: ['claude/big-bets-349wsn']
     paths:
       - 'apps/desktop/**'
+      - '!apps/desktop/android-tests/**'
       - 'apps/web/**'
       - '.github/workflows/ios.yml'
 

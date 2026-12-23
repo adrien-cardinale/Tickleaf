@@ -1,0 +1,193 @@
+name: Test Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/big-bets-349wsn']
+    paths:
+      - 'apps/desktop/**'
+      - '!apps/desktop/ios-tests/**'
+      - 'apps/web/**'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build for the emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NDK_VERSION: 27.2.12479018
+      # Identifiant public de l'inscription Microsoft ; vide, l'import depuis Microsoft To Do reste masqué.
+      VITE_MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install NDK
+        run: sdkmanager --install "ndk;$NDK_VERSION"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-linux-android
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          cache-on-failure: true
+
+      - run: bun install --frozen-lockfile
+
+      # La même construction que la version publiée (code Java réduit compris), sans sa signature.
+      - name: Build the unsigned APK
+        run: |
+          export NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          bunx tauri android build --apk --target x86_64
+        working-directory: apps/desktop
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tickleaf-android-emulator
+          path: apps/desktop/src-tauri/gen/android/app/build/outputs/apk/universal/release/*-unsigned.apk
+          if-no-files-found: error
+
+  screens:
+    name: Test on the emulator
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      # Android 16 : le retour prédictif y est imposé aux apps qui visent cette version ou une suivante.
+      SYSTEM_IMAGE: system-images;android-36;google_apis;x86_64
+      SCREENSHOTS: ${{ github.workspace }}/screenshots
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tickleaf-android-emulator
+          path: ${{ runner.temp }}/new
+
+      # Une app ne se met à jour que par la même signature, et celle des versions publiées reste secrète :
+      # les deux APK sont donc signés de nouveau, par une clé jetable créée ici.
+      - name: Sign the new build and the last release with a throwaway key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release download --pattern 'tickleaf_*.apk' --dir "$RUNNER_TEMP/previous"
+          ls -l "$RUNNER_TEMP/new" "$RUNNER_TEMP/previous"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -storepass throwaway -alias test \
+            -keyalg RSA -keysize 2048 -validity 2 -dname CN=test
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$apksigner" sign --ks "$RUNNER_TEMP/throwaway.jks" --ks-pass pass:throwaway \
+            --out "$RUNNER_TEMP/tickleaf.apk" "$RUNNER_TEMP"/new/*.apk
+          "$apksigner" sign --ks "$RUNNER_TEMP/throwaway.jks" --ks-pass pass:throwaway \
+            --out "$RUNNER_TEMP/previous.apk" "$RUNNER_TEMP"/previous/*.apk
+          echo "APK=$RUNNER_TEMP/tickleaf.apk" >> "$GITHUB_ENV"
+          echo "PREVIOUS_APK=$RUNNER_TEMP/previous.apk" >> "$GITHUB_ENV"
+
+      - name: Create the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sdkmanager --install emulator "$SYSTEM_IMAGE" > /dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --name tickleaf --package "$SYSTEM_IMAGE" --device pixel_6
+          # Le clavier logiciel ne s'affiche que sans clavier physique.
+          printf 'hw.keyboard=no\nhw.ramSize=4096\n' >> "$ANDROID_AVD_HOME/tickleaf.avd/config.ini"
+
+      - name: Boot the emulator
+        run: |
+          # À UTC, un rappel lu comme une heure locale sonnerait par hasard à la bonne heure.
+          nohup "$ANDROID_HOME/emulator/emulator" -avd tickleaf -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -camera-back none -timezone Europe/Zurich > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          # shellcheck disable=SC2016
+          if ! timeout 600 adb wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done'; then
+            tail -50 "$RUNNER_TEMP/emulator.log"
+            exit 1
+          fi
+          adb logcat -G 16M
+          adb shell svc power stayon true
+          adb shell wm dismiss-keyguard
+          adb shell settings put global hide_error_dialogs 1
+          adb shell settings put secure show_ime_with_hard_keyboard 1
+          # `uiautomator` se reconnecte à chaque lecture : la page doit garder sa description prête.
+          adb shell "echo '_ --force-renderer-accessibility' > /data/local/tmp/webview-command-line"
+          for property in ro.build.version.release ro.product.cpu.abilist ro.build.type persist.sys.timezone; do
+            echo "$property: $(adb shell getprop $property)"
+          done
+          adb shell dumpsys webviewupdate | grep -i current || true
+
+      - run: bun install --frozen-lockfile
+
+      # `adb reverse` donne à l'app le serveur de cette machine : elle rejoint une vraie liste, sur un vrai serveur.
+      - name: Prepare the links on a local server
+        run: |
+          DATABASE_PATH="$RUNNER_TEMP/relay.db" nohup bun apps/server/src/index.ts > "$RUNNER_TEMP/server.log" 2>&1 &
+          curl --retry 20 --retry-delay 1 --retry-connrefused -fsS -o /dev/null http://localhost:3000/api/health
+          adb reverse tcp:3000 tcp:3000
+          invitation=$(bun apps/web/scripts/make-invitation.ts http://localhost:3000)
+          device_link=$(TZ=Europe/Zurich bun apps/web/scripts/make-device-link.ts http://localhost:3000)
+          echo "INVITATION=$invitation" >> "$GITHUB_ENV"
+          echo "DEVICE_LINK=$device_link" >> "$GITHUB_ENV"
+
+      - name: Run the UI tests
+        run: |
+          adb install "$APK"
+          bun apps/desktop/android-tests/run.ts
+
+      - name: Collect the logs
+        if: always()
+        run: |
+          mkdir -p diagnostics
+          adb logcat -d > diagnostics/logcat.txt || true
+          cp "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/emulator.log" diagnostics/ || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tickleaf-android-screenshots
+          path: screenshots
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tickleaf-android-diagnostics
+          path: diagnostics
+          if-no-files-found: ignore

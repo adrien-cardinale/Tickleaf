@@ -68,6 +68,10 @@ Building needs Rust, plus the Android SDK, NDK and a JDK for Android. The apps a
 
 `tickleaf://link` (device pairing, always confirmed by the user) and `tickleaf://join` open the installed app on every system.
 
+### Android
+
+The `android.yml` workflow builds the app unsigned, signs it with a throwaway key and drives it on an Android 16 emulator with `apps/desktop/android-tests`. It also installs it over the last release, signed again with the same key, to check that an upgrade keeps the tasks.
+
 ### iOS
 
 The app needs iOS or iPadOS 16.4. It is not published yet: the `ios.yml` workflow builds it unsigned for the simulator, drives it with the tests of `apps/desktop/ios-tests` on an iPhone and an iPad, and uploads the app and the screenshots.
