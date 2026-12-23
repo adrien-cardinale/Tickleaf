@@ -198,9 +198,12 @@ jobs:
           xcrun simctl spawn "$UDID" log show --last 30m --info --style compact \
             --predicate 'eventMessage CONTAINS "ch.tickleaf.app" AND eventMessage CONTAINS[c] "notification"' \
             > diagnostics/notifications.log || true
-          grep -E '^ *t = |Test Case|error:' diagnostics/tests.log | tail -250 || true
+          grep -E '^ *t = |Test Case|error:' diagnostics/tests.log \
+            | grep -vE 'Checking|Capturing|Find the|Check for|Wait for|Requesting snapshot' \
+            | cut -c1-300 | tail -400 || true
           echo "::group::Notifications"
-          cut -c1-400 diagnostics/notifications.log | tail -120
+          grep -E 'Add|Sav|Load last|Update timers|Deliver|Trigger|authorization' diagnostics/notifications.log \
+            | cut -c1-400 | tail -150 || true
           echo "::endgroup::"
           echo "::group::App"
           grep -vE 'CFNetwork|RunningBoard|BackBoard' diagnostics/app.log | cut -c1-300 | tail -150
