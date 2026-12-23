@@ -928,6 +928,8 @@ export const translation: Translation = {
       newerInvite: "Táto pozvánka vyžaduje novšiu verziu Tickleafu. Aktualizujte aplikáciu.",
       expiredInvite: "Platnosť tejto pozvánky vypršala. Požiadajte o nový odkaz.",
       revokedInvite: "Táto pozvánka už neplatí. Požiadajte o nový odkaz.",
+      oldServer:
+        "Tento server Tickleaf je na vytváranie pozvánok príliš starý. Požiadajte toho, kto sa oň stará, o aktualizáciu.",
       busy: "Skupina sa práve mení v inom zariadení. Skúste to o chvíľu znova.",
     },
   },
@@ -1041,7 +1043,8 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# deň", few: "# dni", other: "# dní" }),
     revoke: "Vypnúť",
     revokeTitle: "Vypnúť tento odkaz?",
-    revokeDescription: "Cez tento odkaz sa už nikto nepripojí. Ľudia, ktorí už v skupine sú, v nej zostanú.",
+    revokeEffect:
+      "Cez tento odkaz sa už nikto nepripojí. Ľudia, ktorí už v skupine sú, v nej zostanú. Ak ho niekto použil, a pritom ho v skupine nevidno, prestanú fungovať aj ostatné odkazy.",
     revoked: "Odkaz vypnutý",
     linkFailed: "Odkaz sa nepodarilo pripraviť",
     retry: "Skúsiť znova",
@@ -1066,6 +1069,8 @@ export const translation: Translation = {
     leaveDescription: "Všetky zoznamy tejto skupiny zmiznú z vašich zariadení. Ostatným zostanú.",
     leaveAlone:
       "V tejto skupine ste iba vy: o jej zoznamy prídete. Ak si ich chcete nechať, najprv ich prestaňte zdieľať.",
+    leaveUnsent: "Vaše posledné zmeny sa nepodarilo odoslať. Ak teraz skupinu opustíte, prídete o ne.",
+    leaveAnyway: "Aj tak opustiť",
     left: "Už nie ste v skupine",
     cancel: "Zrušiť",
     failed: "Nepodarilo sa to",
@@ -1090,6 +1095,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `Dokončené: ${name}, ${when}`,
     joined: (name, group) => `${name} je teraz v skupine „${group}“`,
     taskGone: "Túto úlohu odobral niekto iný",
+  },
+  leftGroup: {
+    title: (group) => `Už nie ste v skupine „${group}“`,
+    description: "Jej zoznamy sú ešte v tomto zariadení. Nechajte si ich kópiu alebo ich vymažte.",
+    keep: "Nechať si kópiu",
+    kept: "Tieto zoznamy sú teraz iba vaše",
+    erase: "Vymazať",
+    eraseTitle: "Vymazať tieto zoznamy?",
+    eraseDescription: "Nebude sa dať získať ich späť. Ostatným v skupine ich zoznamy zostanú.",
   },
   join: {
     title: "Pozvánka",
@@ -1119,6 +1133,11 @@ export const translation: Translation = {
     pasteSubmit: "Otvoriť pozvánku",
     otherServer: "Táto pozvánka je z iného servera Tickleaf: otvára sa na jeho adrese.",
     openThere: "Otvoriť odkaz",
+    localTitle: "Kontaktovať toto zariadenie?",
+    localQuestion: (address) =>
+      `Táto pozvánka vedie k zariadeniu vo vašej sieti: ${address}. Pokračujte, iba ak viete, že je to server Tickleaf.`,
+    localRefused: (address) =>
+      `Vedie k zariadeniu vo vašej sieti: ${address}. Táto stránka sa k nemu nepripája. Opýtajte sa, na akej adrese otvoriť Tickleaf.`,
   },
   merge: {
     title: (list) => `Zoznam „${list}“ máte dvakrát`,

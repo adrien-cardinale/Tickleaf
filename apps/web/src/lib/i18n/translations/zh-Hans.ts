@@ -850,6 +850,7 @@ export const translation: Translation = {
       newerInvite: "此邀请需要更新版本的 Tickleaf。请更新应用。",
       expiredInvite: "此邀请已过期，请对方再发一个新链接。",
       revokedInvite: "此邀请已失效，请对方再发一个新链接。",
+      oldServer: "此 Tickleaf 服务器版本太旧，无法创建邀请。请让负责服务器的人进行更新。",
       busy: "另一台设备正在更改此群组，请稍后重试。",
     },
   },
@@ -952,7 +953,8 @@ export const translation: Translation = {
     days: (count) => `${number(count)} 天`,
     revoke: "停用",
     revokeTitle: "要停用此链接吗？",
-    revokeDescription: "以后谁都无法再用此链接加入。已经加入的人不受影响。",
+    revokeEffect:
+      "以后谁都无法再用此链接加入。已经加入的人不受影响。如果有人用过此链接却没有出现在群组中，其他链接也会失效。",
     revoked: "链接已停用",
     linkFailed: "无法准备链接",
     retry: "重试",
@@ -976,6 +978,8 @@ export const translation: Translation = {
     leaveTitle: (group) => `要退出“${group}”吗？`,
     leaveDescription: "此群组的所有清单都会从你的各个设备上消失，其他人仍会保留这些清单。",
     leaveAlone: "群组中只有你一个人，退出后其中的清单将会丢失。想保留这些清单，请先停止共享。",
+    leaveUnsent: "你最近的更改未能发送。如果现在退出群组，这些更改将会丢失。",
+    leaveAnyway: "仍然退出",
     left: "你已退出群组",
     cancel: "取消",
     failed: "操作失败",
@@ -999,6 +1003,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `由 ${name} 完成，${when}`,
     joined: (name, group) => `${name} 加入了“${group}”`,
     taskGone: "其他人已删除此任务",
+  },
+  leftGroup: {
+    title: (group) => `你已不在“${group}”中`,
+    description: "该群组的清单仍在此设备上。你可以为自己保留一份副本，或将其清除。",
+    keep: "保留副本",
+    kept: "这些清单现在只属于你自己",
+    erase: "清除",
+    eraseTitle: "要清除这些清单吗？",
+    eraseDescription: "清除后无法找回。群组中的其他人仍会保留他们的清单。",
   },
   join: {
     title: "邀请",
@@ -1028,6 +1041,10 @@ export const translation: Translation = {
     pasteSubmit: "打开邀请",
     otherServer: "此邀请来自另一个 Tickleaf 服务器，需要在那个服务器的地址打开。",
     openThere: "打开链接",
+    localTitle: "要连接此设备吗？",
+    localQuestion: (address) => `此邀请指向你网络中的一台设备：${address}。请仅在你知道它是 Tickleaf 服务器时继续。`,
+    localRefused: (address) =>
+      `此邀请指向你网络中的一台设备：${address}。本网站不会连接它。请询问应在哪个地址打开 Tickleaf。`,
   },
   merge: {
     title: (list) => `你有两个“${list}”清单`,

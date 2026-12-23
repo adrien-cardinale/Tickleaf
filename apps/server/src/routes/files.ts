@@ -3,11 +3,18 @@ import { z } from "zod"
 import { parseCredentials } from "../auth"
 import { MAX_CHUNK_BYTES, MAX_FILE_CHUNKS, type PutChunkResult } from "../file-store"
 import type { Store } from "../store"
-import { ACCOUNT_DELETED, INVALID_BODY, QUOTA_EXCEEDED, SERVER_FULL, UNAUTHORIZED } from "./log"
+import {
+  ACCOUNT_DELETED,
+  INVALID_BODY,
+  INVALID_QUERY,
+  REFUSALS as LOG_REFUSALS,
+  QUOTA_EXCEEDED,
+  SERVER_FULL,
+  UNAUTHORIZED,
+} from "./refusals"
 
 const DEFAULT_LIMIT = 500
 const MAX_LIMIT = 1000
-const INVALID_QUERY = "Paramètres de requête invalides"
 const CHUNK_NOT_FOUND = "Morceau de fichier introuvable"
 const UNKNOWN_ACCOUNT = "Aucun journal ne correspond à ces identifiants"
 const WRONG_TOTAL = "Ce fichier a déjà un autre nombre de morceaux"
@@ -43,7 +50,11 @@ function requireAccount(store: Store): MiddlewareHandler<FilesEnv> {
     if (!credentials) return c.json({ error: UNAUTHORIZED }, 401)
     const access = store.check(credentials.userId, credentials.secretHash)
     if (access === "unauthorized") return c.json({ error: UNAUTHORIZED }, 401)
-    if (access === "deleted") return c.json({ error: ACCOUNT_DELETED }, 410)
+    if (access === "deleted" || access === "expired") return c.json({ error: ACCOUNT_DELETED }, 410)
+    if (store.isInvitation(credentials.userId)) {
+      const { status, error } = LOG_REFUSALS["written-once"]
+      return c.json({ error }, status)
+    }
     c.set("userId", credentials.userId)
     return next()
   }

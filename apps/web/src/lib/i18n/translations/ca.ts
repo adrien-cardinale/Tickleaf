@@ -903,6 +903,8 @@ export const translation: Translation = {
       newerInvite: "Aquesta invitació necessita una versió més recent de Tickleaf. Actualitza l’app.",
       expiredInvite: "Aquesta invitació ha caducat. Demana un enllaç nou.",
       revokedInvite: "Aquesta invitació ja no és vàlida. Demana un enllaç nou.",
+      oldServer:
+        "Aquest servidor de Tickleaf és massa antic per crear invitacions. Demana a qui se n’ocupa que l’actualitzi.",
       busy: "El grup està canviant en un altre dispositiu. Torna-ho a provar d’aquí a un moment.",
     },
   },
@@ -1015,7 +1017,8 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# dia", other: "# dies" }),
     revoke: "Desactiva",
     revokeTitle: "Vols desactivar aquest enllaç?",
-    revokeDescription: "Ningú més no podrà entrar amb aquest enllaç. Les persones que ja són al grup s’hi queden.",
+    revokeEffect:
+      "Ningú més no podrà entrar amb aquest enllaç. Les persones que ja són al grup s’hi queden. Si algú l’ha fet servir i no surt al grup, els altres enllaços també deixen de funcionar.",
     revoked: "Enllaç desactivat",
     linkFailed: "No s’ha pogut preparar l’enllaç",
     retry: "Torna-ho a provar",
@@ -1041,6 +1044,8 @@ export const translation: Translation = {
       "Totes les llistes d’aquest grup desapareixen dels teus dispositius. Les altres persones les conserven.",
     leaveAlone:
       "Ets l’única persona d’aquest grup: les seves llistes es perdran. Per conservar-les, primer deixa de compartir-les.",
+    leaveUnsent: "Els teus últims canvis no s’han pogut enviar. Si surts del grup ara, es perdran.",
+    leaveAnyway: "Surt igualment",
     left: "Has sortit del grup",
     cancel: "Cancel·la",
     failed: "No ha funcionat",
@@ -1066,6 +1071,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `Completada per ${name}, ${when}`,
     joined: (name, group) => `${name} ha entrat a «${group}»`,
     taskGone: "Una altra persona ha tret aquesta tasca",
+  },
+  leftGroup: {
+    title: (group) => `Ja no formes part de «${group}»`,
+    description: "Les seves llistes encara són en aquest dispositiu. Desa’n una còpia per a tu o esborra-les.",
+    keep: "Desa’n una còpia",
+    kept: "Ara aquestes llistes són només teves",
+    erase: "Esborra",
+    eraseTitle: "Vols esborrar aquestes llistes?",
+    eraseDescription: "No les podràs recuperar. Les altres persones del grup conserven les seves.",
   },
   join: {
     title: "Invitació",
@@ -1095,6 +1109,11 @@ export const translation: Translation = {
     pasteSubmit: "Obre la invitació",
     otherServer: "Aquesta invitació ve d’un altre servidor de Tickleaf: s’obre a la seva pròpia adreça.",
     openThere: "Obre l’enllaç",
+    localTitle: "Vols contactar amb aquest dispositiu?",
+    localQuestion: (address) =>
+      `Aquesta invitació porta a un dispositiu de la teva xarxa: ${address}. Continua només si saps que és un servidor de Tickleaf.`,
+    localRefused: (address) =>
+      `Porta a un dispositiu de la teva xarxa: ${address}. Aquest lloc web no hi accedeix. Pregunta en quina adreça has d’obrir Tickleaf.`,
   },
   merge: {
     title: (list) => `Tens «${list}» dues vegades`,

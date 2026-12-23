@@ -896,6 +896,8 @@ export const translation: Translation = {
       newerInvite: "Bu davet için Tickleaf uygulamasının daha yeni bir sürümü gerekir. Uygulamayı güncelleyin.",
       expiredInvite: "Bu davetin süresi doldu. Yeni bir bağlantı isteyin.",
       revokedInvite: "Bu davet artık geçerli değil. Yeni bir bağlantı isteyin.",
+      oldServer:
+        "Bu Tickleaf sunucusu davet oluşturmak için çok eski. Sunucuyla ilgilenen kişiden onu güncellemesini isteyin.",
       busy: "Grup şu anda başka bir cihazda değişiyor. Birazdan tekrar deneyin.",
     },
   },
@@ -1006,7 +1008,8 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# gün", other: "# gün" }),
     revoke: "Devre dışı bırak",
     revokeTitle: "Bu bağlantı devre dışı bırakılsın mı?",
-    revokeDescription: "Artık kimse bu bağlantıyla katılamaz. Grupta olan kişiler kalır.",
+    revokeEffect:
+      "Artık kimse bu bağlantıyla katılamaz. Grupta olan kişiler kalır. Biri bağlantıyı kullandıysa ama grupta görünmüyorsa diğer bağlantılar da çalışmaz olur.",
     revoked: "Bağlantı devre dışı bırakıldı",
     linkFailed: "Bağlantı hazırlanamadı",
     retry: "Tekrar dene",
@@ -1031,6 +1034,8 @@ export const translation: Translation = {
     leaveDescription: "Bu grubun tüm listeleri cihazlarınızdan kaybolur. Diğer kişilerde kalır.",
     leaveAlone:
       "Bu gruptaki tek kişi sizsiniz: listeleri kaybolacak. Listeleri korumak için önce paylaşımlarını durdurun.",
+    leaveUnsent: "Son değişiklikleriniz gönderilemedi. Gruptan şimdi ayrılırsanız kaybolacaklar.",
+    leaveAnyway: "Yine de ayrıl",
     left: "Gruptan ayrıldınız",
     cancel: "İptal",
     failed: "İşlem başarısız oldu",
@@ -1055,6 +1060,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `${name} tamamladı, ${when}`,
     joined: (name, group) => `${name} “${group}” grubuna katıldı`,
     taskGone: "Bu görevi başka biri kaldırdı",
+  },
+  leftGroup: {
+    title: (group) => `Artık “${group}” grubunda değilsiniz`,
+    description: "Grubun listeleri hâlâ bu cihazda. Kendiniz için bir kopya saklayın veya listeleri silin.",
+    keep: "Kopyasını sakla",
+    kept: "Bu listeler artık yalnızca size ait",
+    erase: "Sil",
+    eraseTitle: "Bu listeler silinsin mi?",
+    eraseDescription: "Onları geri getiremezsiniz. Gruptaki diğer kişilerin listeleri kalır.",
   },
   join: {
     title: "Davet",
@@ -1084,6 +1098,11 @@ export const translation: Translation = {
     pasteSubmit: "Daveti aç",
     otherServer: "Bu davet başka bir Tickleaf sunucusundan geliyor: kendi adresinde açılır.",
     openThere: "Bağlantıyı aç",
+    localTitle: "Bu cihazla bağlantı kurulsun mu?",
+    localQuestion: (address) =>
+      `Bu davet ağınızdaki bir cihaza götürüyor: ${address}. Yalnızca bunun bir Tickleaf sunucusu olduğunu biliyorsanız devam edin.`,
+    localRefused: (address) =>
+      `Ağınızdaki bir cihaza götürüyor: ${address}. Bu site ona bağlanmaz. Tickleaf’in hangi adreste açılacağını sorun.`,
   },
   merge: {
     title: (list) => `“${list}” listesi sizde iki kez var`,

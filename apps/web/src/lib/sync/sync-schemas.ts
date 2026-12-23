@@ -130,6 +130,7 @@ export const attachmentRowSchema = z.object({
   size: z.number().int().min(0),
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   position: z.number().int(),
+  movedTo: z.string().nullable().default(null),
 })
 
 export const spaceRowSchema = z.object({
@@ -139,6 +140,7 @@ export const spaceRowSchema = z.object({
   key: z.string().min(1),
   serverUrl: z.string().min(1),
   memberId: z.string().min(1),
+  leftOut: z.enum(["unanswered", "answered"]).nullable().default(null),
 })
 
 export const memberRowSchema = z.object({
@@ -146,6 +148,8 @@ export const memberRowSchema = z.object({
   name: z.string(),
   color: z.enum(PROJECT_COLORS).catch(DEFAULT_PROJECT_COLOR),
   publicKey: z.string().min(1),
+  leftFrom: z.string().nullable().default(null),
+  joinedWith: z.string().nullable().default(null),
 })
 
 export const taskOverlayRowSchema = z.object({

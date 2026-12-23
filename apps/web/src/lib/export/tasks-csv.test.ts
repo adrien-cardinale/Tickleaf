@@ -103,6 +103,34 @@ describe("export CSV des tâches", () => {
     expect(csv).toContain('"Dire ""oui""; vite";"a\nb";')
   })
 
+  test("ne laisse aucune cellule devenir une formule", () => {
+    const member: Member = {
+      id: "m1",
+      spaceId: "s1",
+      name: "@Léa",
+      color: "teal",
+      publicKey: "k",
+      createdAt: "2026-10-01T08:00:00.000Z",
+      updatedAt: "2026-10-01T08:00:00.000Z",
+    }
+    const hostile = task({
+      title: '=HYPERLINK("https://pirate.example";"Facture")',
+      description: "\t=1+1",
+      projectId: "p1",
+      labels: ["+cmd|' /C calc'!A0"],
+      assigneeId: "m1",
+    })
+    const csv = tasksToCsv([hostile], [{ ...project, name: "-2+3" }], [member])
+    expect(csv).toContain(`"'=HYPERLINK(""https://pirate.example"";""Facture"")";'\t=1+1;'-2+3;`)
+    expect(csv).toContain(`;'+cmd|' /C calc'!A0;;'@Léa`)
+  })
+
+  test("laisse tels quels un nombre et des coordonnées négatives", () => {
+    const placed = task({ title: "-12.5", place: { latitude: -33.8688, longitude: -70.6693, radius: 100, label: "" } })
+    const cells = tasksToCsv([placed], []).split("\r\n")[1]?.split(";")
+    expect([cells?.[0], cells?.[7]]).toEqual(["-12.5", "-33.8688,-70.6693"])
+  })
+
   test("écrit les étiquettes, les liens et la personne assignée", () => {
     const member: Member = {
       id: "m1",

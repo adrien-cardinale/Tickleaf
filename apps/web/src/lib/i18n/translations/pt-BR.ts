@@ -890,6 +890,8 @@ export const translation: Translation = {
       newerInvite: "Este convite precisa de uma versão mais recente do Tickleaf. Atualize o app.",
       expiredInvite: "Este convite venceu. Peça um novo link.",
       revokedInvite: "Este convite não vale mais. Peça um novo link.",
+      oldServer:
+        "Este servidor do Tickleaf é antigo demais para criar convites. Peça a quem cuida dele que o atualize.",
       busy: "O grupo está sendo alterado em outro aparelho. Tente de novo daqui a pouco.",
     },
   },
@@ -1000,7 +1002,8 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# dia", other: "# dias" }),
     revoke: "Desativar",
     revokeTitle: "Desativar este link?",
-    revokeDescription: "Ninguém mais vai poder entrar com este link. Quem já está no grupo continua.",
+    revokeEffect:
+      "Ninguém mais vai poder entrar com este link. Quem já está no grupo continua. Se alguém usou o link e não aparece no grupo, os outros links também param de funcionar.",
     revoked: "Link desativado",
     linkFailed: "Não foi possível preparar o link",
     retry: "Tentar de novo",
@@ -1025,6 +1028,8 @@ export const translation: Translation = {
     leaveDescription: "Todas as listas deste grupo somem dos seus aparelhos. As outras pessoas continuam com elas.",
     leaveAlone:
       "Só você está neste grupo: as listas dele serão perdidas. Para ficar com elas, primeiro pare de compartilhar.",
+    leaveUnsent: "Não foi possível enviar suas últimas alterações. Se você sair do grupo agora, elas serão perdidas.",
+    leaveAnyway: "Sair mesmo assim",
     left: "Você saiu do grupo",
     cancel: "Cancelar",
     failed: "Não deu certo",
@@ -1052,6 +1057,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `Concluída por ${name}, ${when}`,
     joined: (name, group) => `${name} entrou em “${group}”`,
     taskGone: "Outra pessoa removeu esta tarefa",
+  },
+  leftGroup: {
+    title: (group) => `Você não faz mais parte de “${group}”`,
+    description: "As listas do grupo ainda estão neste aparelho. Guarde uma cópia para você ou apague-as.",
+    keep: "Guardar uma cópia",
+    kept: "Agora estas listas são só suas",
+    erase: "Apagar",
+    eraseTitle: "Apagar estas listas?",
+    eraseDescription: "Não vai ser possível recuperá-las. As outras pessoas do grupo continuam com as delas.",
   },
   join: {
     title: "Convite",
@@ -1081,6 +1095,11 @@ export const translation: Translation = {
     pasteSubmit: "Abrir o convite",
     otherServer: "Este convite vem de outro servidor Tickleaf: ele abre no endereço desse servidor.",
     openThere: "Abrir o link",
+    localTitle: "Entrar em contato com este aparelho?",
+    localQuestion: (address) =>
+      `Este convite leva a um aparelho da sua rede: ${address}. Só continue se souber que é um servidor do Tickleaf.`,
+    localRefused: (address) =>
+      `Ele leva a um aparelho da sua rede: ${address}. Este site não acessa esse endereço. Pergunte em que endereço abrir o Tickleaf.`,
   },
   merge: {
     title: (list) => `Você tem “${list}” duas vezes`,

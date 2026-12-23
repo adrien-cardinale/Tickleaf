@@ -975,6 +975,8 @@ export const translation: Translation = {
       newerInvite: "Šiam kvietimui reikia naujesnės Tickleaf versijos. Atnaujinkite programą.",
       expiredInvite: "Šio kvietimo galiojimas baigėsi. Paprašykite naujos nuorodos.",
       revokedInvite: "Šis kvietimas nebegalioja. Paprašykite naujos nuorodos.",
+      oldServer:
+        "Šis „Tickleaf“ serveris per senas kvietimams kurti. Paprašykite juo besirūpinančio žmogaus jį atnaujinti.",
       busy: "Grupė dabar keičiama kitame įrenginyje. Netrukus bandykite dar kartą.",
     },
   },
@@ -1091,7 +1093,8 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# diena", few: "# dienos", other: "# dienų" }),
     revoke: "Išjungti",
     revokeTitle: "Išjungti šią nuorodą?",
-    revokeDescription: "Su šia nuoroda niekas nebegalės prisijungti. Žmonės, kurie jau yra grupėje, liks.",
+    revokeEffect:
+      "Su šia nuoroda niekas nebegalės prisijungti. Žmonės, kurie jau yra grupėje, liks. Jei kas nors ja pasinaudojo, bet grupėje jo nematyti, kitos nuorodos taip pat nustos veikti.",
     revoked: "Nuoroda išjungta",
     linkFailed: "Nepavyko paruošti nuorodos",
     retry: "Bandyti dar kartą",
@@ -1116,6 +1119,8 @@ export const translation: Translation = {
     leaveDescription: "Visi šios grupės sąrašai dings iš jūsų įrenginių. Kitiems jie liks.",
     leaveAlone:
       "Šioje grupėje esate tik jūs: jos sąrašai bus prarasti. Kad juos išsaugotumėte, pirmiausia nustokite juos bendrinti.",
+    leaveUnsent: "Paskutinių jūsų pakeitimų nepavyko išsiųsti. Jei dabar išeisite iš grupės, jie bus prarasti.",
+    leaveAnyway: "Vis tiek išeiti",
     left: "Išėjote iš grupės",
     cancel: "Atšaukti",
     failed: "Nepavyko",
@@ -1140,6 +1145,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `Užbaigė ${name}, ${when}`,
     joined: (name, group) => `${name} prisijungė prie grupės „${group}“`,
     taskGone: "Šią užduotį pašalino kažkas kitas",
+  },
+  leftGroup: {
+    title: (group) => `Jūs nebesate grupėje „${group}“`,
+    description: "Jos sąrašai dar yra šiame įrenginyje. Pasilikite kopiją sau arba juos ištrinkite.",
+    keep: "Pasilikti kopiją",
+    kept: "Dabar šie sąrašai yra tik jūsų",
+    erase: "Ištrinti",
+    eraseTitle: "Ištrinti šiuos sąrašus?",
+    eraseDescription: "Jų susigrąžinti nebegalėsite. Kitiems grupės žmonėms jų sąrašai liks.",
   },
   join: {
     title: "Kvietimas",
@@ -1169,6 +1183,11 @@ export const translation: Translation = {
     pasteSubmit: "Atidaryti kvietimą",
     otherServer: "Šis kvietimas gautas iš kito Tickleaf serverio: jis atidaromas to serverio adresu.",
     openThere: "Atidaryti nuorodą",
+    localTitle: "Susisiekti su šiuo įrenginiu?",
+    localQuestion: (address) =>
+      `Šis kvietimas veda į jūsų tinklo įrenginį: ${address}. Tęskite tik tuo atveju, jei žinote, kad tai „Tickleaf“ serveris.`,
+    localRefused: (address) =>
+      `Jis veda į jūsų tinklo įrenginį: ${address}. Ši svetainė prie jo nesijungia. Paklauskite, kokiu adresu atidaryti „Tickleaf“.`,
   },
   merge: {
     title: (list) => `Sąrašą „${list}“ turite du kartus`,

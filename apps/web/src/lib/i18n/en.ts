@@ -836,6 +836,8 @@ export const en: Dictionary = {
       newerInvite: "This invitation needs a newer version of Tickleaf. Update the app.",
       expiredInvite: "This invitation has expired. Ask for a new link.",
       revokedInvite: "This invitation is no longer valid. Ask for a new link.",
+      oldServer:
+        "This Tickleaf server is too old to create invitations. Ask the person who looks after it to update it.",
       busy: "The group is changing on another device. Try again in a moment.",
     },
   },
@@ -940,7 +942,8 @@ export const en: Dictionary = {
     days: (count: number) => counted(count, "day", "days"),
     revoke: "Turn off",
     revokeTitle: "Turn off this link?",
-    revokeDescription: "Nobody will be able to join with this link any more. The people already here stay.",
+    revokeEffect:
+      "Nobody will be able to join with this link any more. The people already here stay. If someone used it and doesn’t appear in the group, the other links stop working too.",
     revoked: "Link turned off",
     linkFailed: "Couldn’t prepare the link",
     retry: "Try again",
@@ -964,6 +967,8 @@ export const en: Dictionary = {
     leaveTitle: (group: string) => `Leave “${group}”?`,
     leaveDescription: "All the lists of this group disappear from your devices. The others keep them.",
     leaveAlone: "You are the only person in this group: its lists will be lost. To keep them, stop sharing them first.",
+    leaveUnsent: "Your latest changes couldn’t be sent. If you leave the group now, they will be lost.",
+    leaveAnyway: "Leave anyway",
     left: "You left the group",
     cancel: "Cancel",
     failed: "That didn’t work",
@@ -987,6 +992,15 @@ export const en: Dictionary = {
     completedBy: (name: string, when: string) => `Completed by ${name}, ${when}`,
     joined: (name: string, group: string) => `${name} has joined “${group}”`,
     taskGone: "Someone else removed this task",
+  },
+  leftGroup: {
+    title: (group: string) => `You are no longer part of “${group}”`,
+    description: "Its lists are still on this device. Keep a copy for yourself, or erase them.",
+    keep: "Keep a copy",
+    kept: "These lists are now yours alone",
+    erase: "Erase",
+    eraseTitle: "Erase these lists?",
+    eraseDescription: "You won’t be able to get them back. The other people in the group keep theirs.",
   },
   join: {
     title: "Invitation",
@@ -1016,6 +1030,11 @@ export const en: Dictionary = {
     pasteSubmit: "Open the invitation",
     otherServer: "This invitation comes from another Tickleaf server: it opens at its own address.",
     openThere: "Open the link",
+    localTitle: "Contact this device?",
+    localQuestion: (address: string) =>
+      `This invitation leads to a device on your network: ${address}. Only continue if you know that it is a Tickleaf server.`,
+    localRefused: (address: string) =>
+      `It leads to a device on your network: ${address}. This site doesn’t go there. Ask which address to open Tickleaf at.`,
   },
   merge: {
     title: (list: string) => `You have “${list}” twice`,

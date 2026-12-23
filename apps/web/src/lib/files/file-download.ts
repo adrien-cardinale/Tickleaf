@@ -7,6 +7,7 @@ import { FileError, isFileError } from "./file-error"
 import { createFileLogs, type FileContext, type FileLog, type FileLogs, holdsWhole } from "./file-logs"
 import type { FileStore } from "./file-store"
 import { type FileRemote, fetchChunk } from "./file-transport"
+import { noteReceived, provenanceOf } from "./provenance"
 
 export type WantedFile = Pick<Attachment, "id" | "size" | "sha256" | "spaceId">
 /** Called before each chunk with the number of bytes already received. */
@@ -40,11 +41,13 @@ async function whereaboutsOf(db: Db, wanted: WantedFile): Promise<Whereabouts> {
     .select({ id: attachments.id, spaceId: attachments.spaceId })
     .from(attachments)
     .where(and(eq(attachments.sha256, wanted.sha256), eq(attachments.size, wanted.size)))
+  const origins = await provenanceOf(db, wanted)
   const knownSpaces = await db.select({ id: spaces.id }).from(spaces)
   return {
-    ids: new Set([wanted.id, ...twins.map(({ id }) => id)]),
+    ids: new Set([...origins.ids, ...twins.map(({ id }) => id)]),
     spaceIds: new Set([
       wanted.spaceId,
+      ...origins.spaceIds,
       ...twins.map(({ spaceId }) => spaceId),
       null,
       ...knownSpaces.map(({ id }) => id),
@@ -71,18 +74,28 @@ async function downloadFrom(
   return failure
 }
 
+type Search = {
+  onTransfer?: TransferListener
+  /** The only logs where to look. */
+  within?: ReadonlySet<string>
+}
+
 /** Looks for the content on its own log first, then on every other log that may have received it. */
 export async function downloadContent(
   { access }: FileContext,
   logs: FileLogs,
   wanted: WantedFile,
-  onTransfer?: TransferListener,
+  { onTransfer, within }: Search = {},
 ): Promise<Uint8Array> {
   const { ids, spaceIds } = await access((db) => whereaboutsOf(db, wanted))
   let failure: FileError | null = null
   for (const spaceId of spaceIds) {
+    if (within && !(spaceId !== null && within.has(spaceId))) continue
     const found = await downloadFrom(await logs.open(spaceId), ids, wanted, onTransfer)
-    if (found instanceof Uint8Array) return found
+    if (found instanceof Uint8Array) {
+      await access((db) => noteReceived(db, spaceId, wanted.sha256))
+      return found
+    }
     failure ??= found
   }
   throw failure ?? (await logs.open(wanted.spaceId)).problem ?? new FileError("missing")
@@ -109,7 +122,7 @@ export async function loadAttachment(
 ): Promise<Uint8Array> {
   const local = await readAttachment(context.files, attachment)
   if (local) return local
-  const bytes = await downloadContent(context, createFileLogs(context, signal), attachment, onTransfer)
+  const bytes = await downloadContent(context, createFileLogs(context, signal), attachment, { onTransfer })
   await keepContent(context.files, attachment, bytes)
   return bytes
 }

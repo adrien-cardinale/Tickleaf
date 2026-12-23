@@ -6,6 +6,7 @@ import { runDb, settleLocalWrite } from "@/lib/queries"
 import { listProjects } from "@/lib/services/projects"
 import {
   acceptInvite,
+  answerLeftSpace,
   createInvite,
   createSpace,
   getSpace,
@@ -13,9 +14,9 @@ import {
   leaveSpace,
   listMembers,
   removeMember,
-  revokeInvite,
   shareProject,
   stopSharingProject,
+  turnOffInvite,
 } from "@/lib/sharing"
 import { sharingRemote, syncSpaceNow } from "@/lib/sync/sync-store"
 import { recordMovedList } from "./moved-lists"
@@ -77,8 +78,8 @@ export async function inviteToGroup(spaceId: string, expiresInDays?: number): Pr
   return createInvite(await sharingRemote(), space, { inviterName, expiresInDays, listNames })
 }
 
-export async function turnOffInvite(spaceId: string, inviteId: string): Promise<void> {
-  await revokeInvite(await sharingRemote(), await requireGroup(spaceId), inviteId)
+export async function turnOffGroupInvite(queryClient: QueryClient, spaceId: string, inviteId: string): Promise<void> {
+  if (await turnOffInvite(runDb, await sharingRemote(), spaceId, inviteId)) await settleLocalWrite(queryClient)
 }
 
 export async function stopSharingList(queryClient: QueryClient, id: string): Promise<string> {
@@ -91,8 +92,15 @@ export async function stopSharingList(queryClient: QueryClient, id: string): Pro
   }
 }
 
-export async function leaveGroup(queryClient: QueryClient, spaceId: string): Promise<void> {
-  await leaveSpace(runDb, await sharingRemote(), spaceId)
+/** Throws UnsentChangesError when changes would be lost, unless the person agreed to it. */
+export async function leaveGroup(queryClient: QueryClient, spaceId: string, losingChanges = false): Promise<void> {
+  await leaveSpace(runDb, await sharingRemote(), spaceId, { losingChanges })
+  await settleLocalWrite(queryClient)
+}
+
+/** Makes the lists of a group that I am no longer part of mine alone, or erases them. */
+export async function settleLeftGroup(queryClient: QueryClient, id: string, keep: boolean): Promise<void> {
+  await runDb((db) => answerLeftSpace(db, id, { keep }))
   await settleLocalWrite(queryClient)
 }
 

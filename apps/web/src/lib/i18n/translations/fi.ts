@@ -891,6 +891,7 @@ export const translation: Translation = {
       newerInvite: "Kutsu vaatii uudemman Tickleafin version. Päivitä sovellus.",
       expiredInvite: "Kutsu on vanhentunut. Pyydä uusi linkki.",
       revokedInvite: "Kutsu ei ole enää voimassa. Pyydä uusi linkki.",
+      oldServer: "Tämä Tickleaf-palvelin on liian vanha kutsujen luomiseen. Pyydä sen ylläpitäjää päivittämään se.",
       busy: "Ryhmää muutetaan toisella laitteella. Yritä hetken päästä uudelleen.",
     },
   },
@@ -1002,7 +1003,8 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# päivä", other: "# päivää" }),
     revoke: "Poista käytöstä",
     revokeTitle: "Poistetaanko linkki käytöstä?",
-    revokeDescription: "Kukaan ei voi enää liittyä tällä linkillä. Jo mukana olevat pysyvät ryhmässä.",
+    revokeEffect:
+      "Kukaan ei voi enää liittyä tällä linkillä. Jo mukana olevat pysyvät ryhmässä. Jos joku on käyttänyt linkkiä mutta ei näy ryhmässä, muutkin linkit lakkaavat toimimasta.",
     revoked: "Linkki poistettu käytöstä",
     linkFailed: "Linkin valmistelu epäonnistui",
     retry: "Yritä uudelleen",
@@ -1027,6 +1029,8 @@ export const translation: Translation = {
     leaveDescription: "Kaikki ryhmän listat katoavat laitteistasi. Muilla ne säilyvät.",
     leaveAlone:
       "Olet ryhmän ainoa henkilö: jos poistut, menetät sen listat. Jos haluat pitää ne, lopeta ensin niiden jakaminen.",
+    leaveUnsent: "Viimeisimpiä muutoksiasi ei voitu lähettää. Jos poistut ryhmästä nyt, ne menetetään.",
+    leaveAnyway: "Poistu silti",
     left: "Poistuit ryhmästä",
     cancel: "Peruuta",
     failed: "Se ei onnistunut",
@@ -1051,6 +1055,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `Valmiiksi merkinnyt: ${name}, ${when}`,
     joined: (name, group) => `${name} liittyi ryhmään ”${group}”`,
     taskGone: "Joku muu poisti tämän tehtävän",
+  },
+  leftGroup: {
+    title: (group) => `Et ole enää ryhmässä ”${group}”`,
+    description: "Ryhmän listat ovat yhä tällä laitteella. Säilytä niistä kopio itselläsi tai poista ne.",
+    keep: "Säilytä kopio",
+    kept: "Nämä listat ovat nyt vain sinun",
+    erase: "Poista",
+    eraseTitle: "Poistetaanko nämä listat?",
+    eraseDescription: "Et voi palauttaa niitä. Muut ryhmän jäsenet säilyttävät omansa.",
   },
   join: {
     title: "Kutsu",
@@ -1080,6 +1093,11 @@ export const translation: Translation = {
     pasteSubmit: "Avaa kutsu",
     otherServer: "Kutsu tulee toiselta Tickleaf-palvelimelta ja avautuu sen omassa osoitteessa.",
     openThere: "Avaa linkki",
+    localTitle: "Otetaanko yhteys tähän laitteeseen?",
+    localQuestion: (address) =>
+      `Tämä kutsu johtaa verkossasi olevaan laitteeseen: ${address}. Jatka vain, jos tiedät sen olevan Tickleaf-palvelin.`,
+    localRefused: (address) =>
+      `Se johtaa verkossasi olevaan laitteeseen: ${address}. Tämä sivusto ei ota siihen yhteyttä. Kysy, missä osoitteessa Tickleaf avataan.`,
   },
   merge: {
     title: (list) => `Lista ”${list}” on sinulla kahdesti`,

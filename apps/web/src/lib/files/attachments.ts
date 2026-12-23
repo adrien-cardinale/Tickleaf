@@ -9,6 +9,7 @@ import { newId, newIdLike, nowIso, touched } from "@/lib/services/clock"
 import type { DbAccess } from "@/lib/sync/sync-transport"
 import { FileError, MAX_FILE_BYTES } from "./file-error"
 import type { FileStore } from "./file-store"
+import { grantContent, noteCopy } from "./provenance"
 
 export const UNKNOWN_CONTENT_TYPE = "application/octet-stream"
 
@@ -102,7 +103,12 @@ async function storeFile(files: FileStore, addition: AttachmentToAdd): Promise<S
 }
 
 /** An id that is already there keeps its row, brought back when it was deleted. */
-async function insertOrRestore(db: Db, { taskId, file, ...origin }: StoredFile): Promise<Attachment> {
+async function insertOrRestore(db: Db, stored: StoredFile): Promise<Attachment> {
+  await grantContent(db, await spaceOfTask(db, stored.taskId), stored.file.sha256)
+  return insertOrBringBack(db, stored)
+}
+
+async function insertOrBringBack(db: Db, { taskId, file, ...origin }: StoredFile): Promise<Attachment> {
   const [existing] = await db
     .select()
     .from(attachments)
@@ -160,7 +166,9 @@ export async function addAttachment(
 export async function copyAttachments(db: Db, fromTaskId: string, toTaskId: string): Promise<Attachment[]> {
   const copies: Attachment[] = []
   for (const attachment of await listTaskAttachments(db, fromTaskId)) {
-    copies.push(await insertAttachment(db, toTaskId, attachment))
+    const copy = await insertAttachment(db, toTaskId, attachment)
+    await noteCopy(db, attachment, copy)
+    copies.push(copy)
   }
   return copies
 }

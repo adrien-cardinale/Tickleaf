@@ -1,0 +1,1 @@
+ALTER TABLE `members` ADD `joined_with` text;

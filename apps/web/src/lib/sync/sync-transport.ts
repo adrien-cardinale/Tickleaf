@@ -34,11 +34,14 @@ export type SyncErrorKind =
   | "server"
   | "unreadable"
   | "too-large"
+  | "not-found"
 
 export class SyncError extends Error {
   constructor(
     message: string,
     readonly kind: SyncErrorKind,
+    /** What the relay adds to its refusal, for the code. */
+    readonly reason?: string,
   ) {
     super(message)
   }
@@ -56,7 +59,7 @@ const pullResponseSchema = z.object({
   wait: z.number().min(0).optional(),
 })
 
-const pushResponseSchema = z.object({
+export const pushResponseSchema = z.object({
   seq: z.number().int().min(1),
   logId: z.string().min(1).nullable().optional(),
 })
@@ -75,22 +78,27 @@ const STATUS_MESSAGES: Record<number, string> = {
 const STATUS_KINDS: Record<number, SyncErrorKind> = {
   401: "unauthorized",
   403: "closed",
+  404: "not-found",
   410: "deleted",
   413: "quota",
 }
 
-async function serverMessageOf(response: Response): Promise<string> {
+const refusalSchema = z.object({ error: z.string().optional(), reason: z.string().optional() })
+
+async function refusalOf(response: Response): Promise<z.infer<typeof refusalSchema>> {
   try {
-    const body: unknown = await response.json()
-    if (body && typeof body === "object" && "error" in body && typeof body.error === "string") return body.error
-  } catch {}
-  return labels.sync.errors.serverStatus(response.status)
+    return refusalSchema.parse(await response.json())
+  } catch {
+    return {}
+  }
 }
 
 async function ensureOk(response: Response): Promise<void> {
   if (response.ok) return
-  const message = STATUS_MESSAGES[response.status] ?? (await serverMessageOf(response))
-  throw new SyncError(message, STATUS_KINDS[response.status] ?? "server")
+  const { status } = response
+  const { error, reason } = await refusalOf(response)
+  const message = STATUS_MESSAGES[status] ?? error ?? labels.sync.errors.serverStatus(status)
+  throw new SyncError(message, STATUS_KINDS[status] ?? "server", reason)
 }
 
 function tokenOf(vault: Vault): string {
@@ -142,7 +150,7 @@ function parseJson(text: string): unknown {
   }
 }
 
-async function requestJson<Schema extends z.ZodType>(
+export async function requestJson<Schema extends z.ZodType>(
   config: SyncConfig,
   path: string,
   init: RequestInit,
@@ -166,9 +174,18 @@ function isSignupRefusal(error: unknown): boolean {
 
 export async function appendToLog(config: SyncConfig, plain: string, snapshot: boolean): Promise<AcceptedEntry> {
   const data = await config.vault.encryptText(plain)
+  return postToLog(config, { data, snapshot: snapshot || undefined }, pushResponseSchema)
+}
+
+/** Opens the log if it is new, with the help of the sponsor when the relay takes no more signups. */
+export async function postToLog<Schema extends z.ZodType>(
+  config: SyncConfig,
+  entry: Record<string, unknown>,
+  schema: Schema,
+): Promise<z.output<Schema>> {
   const append = (sponsor?: string) => {
-    const body = JSON.stringify({ data, snapshot: snapshot || undefined, sponsor })
-    return requestJson(config, "/api/log", { method: "POST", body }, pushResponseSchema)
+    const body = JSON.stringify({ ...entry, sponsor })
+    return requestJson(config, "/api/log", { method: "POST", body }, schema)
   }
   try {
     return await append()

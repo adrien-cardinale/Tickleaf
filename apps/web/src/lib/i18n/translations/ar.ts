@@ -1020,6 +1020,7 @@ export const translation: Translation = {
       newerInvite: "تحتاج هذه الدعوة إلى إصدار أحدث من Tickleaf. حدّث التطبيق.",
       expiredInvite: "انتهت صلاحية هذه الدعوة. اطلب رابطًا جديدًا.",
       revokedInvite: "لم تعد هذه الدعوة صالحة. اطلب رابطًا جديدًا.",
+      oldServer: "خادم Tickleaf هذا أقدم من أن ينشئ دعوات. اطلب من المسؤول عنه تحديثه.",
       busy: "يجري تعديل المجموعة على جهاز آخر. حاول مجددًا بعد لحظة.",
     },
   },
@@ -1201,7 +1202,8 @@ export const translation: Translation = {
       }),
     revoke: "إيقاف",
     revokeTitle: "إيقاف هذا الرابط؟",
-    revokeDescription: "لن يتمكن أحد من الانضمام بهذا الرابط بعد الآن. يبقى في المجموعة من انضم إليها من قبل.",
+    revokeEffect:
+      "لن يتمكن أحد من الانضمام بهذا الرابط بعد الآن. يبقى في المجموعة من انضم إليها من قبل. إذا استخدمه شخص لا يظهر في المجموعة، تتوقف الروابط الأخرى عن العمل أيضًا.",
     revoked: "أُوقف الرابط",
     linkFailed: "تعذّر تجهيز الرابط",
     retry: "إعادة المحاولة",
@@ -1225,6 +1227,8 @@ export const translation: Translation = {
     leaveTitle: (group) => `مغادرة «${group}»؟`,
     leaveDescription: "تختفي كل قوائم هذه المجموعة من جميع أجهزتك، وتبقى لدى الآخرين.",
     leaveAlone: "أنت الشخص الوحيد في هذه المجموعة: ستضيع قوائمها. للاحتفاظ بها، أوقف مشاركتها أولًا.",
+    leaveUnsent: "تعذّر إرسال آخر تغييراتك. إذا غادرت المجموعة الآن فستضيع.",
+    leaveAnyway: "المغادرة على أي حال",
     left: "غادرت المجموعة",
     cancel: "إلغاء",
     failed: "لم ينجح ذلك",
@@ -1265,6 +1269,15 @@ export const translation: Translation = {
     joined: (name, group) => `عضو جديد في «${group}»: ${name}`,
     taskGone: "أزال شخص آخر هذه المهمة",
   },
+  leftGroup: {
+    title: (group) => `لم تعد ضمن مجموعة «${group}»`,
+    description: "لا تزال قوائمها على هذا الجهاز. احتفظ بنسخة لك أو امحُها.",
+    keep: "الاحتفاظ بنسخة",
+    kept: "أصبحت هذه القوائم لك وحدك",
+    erase: "محو",
+    eraseTitle: "محو هذه القوائم؟",
+    eraseDescription: "لن تتمكن من استعادتها. يحتفظ الآخرون في المجموعة بقوائمهم.",
+  },
   join: {
     title: "دعوة",
     invites: (from) => `دعوة من ${from}`,
@@ -1293,6 +1306,11 @@ export const translation: Translation = {
     pasteSubmit: "فتح الدعوة",
     otherServer: "تأتي هذه الدعوة من خادم Tickleaf آخر: تُفتح على عنوانه.",
     openThere: "فتح الرابط",
+    localTitle: "الاتصال بهذا الجهاز؟",
+    localQuestion: (address) =>
+      `تقود هذه الدعوة إلى جهاز على شبكتك: ${address}. لا تتابع إلا إذا كنت تعلم أنه خادم Tickleaf.`,
+    localRefused: (address) =>
+      `تقود إلى جهاز على شبكتك: ${address}. لا يتصل هذا الموقع به. اسأل عن العنوان الذي يُفتح منه Tickleaf.`,
   },
   merge: {
     title: (list) => `لديك «${list}» مرتين`,

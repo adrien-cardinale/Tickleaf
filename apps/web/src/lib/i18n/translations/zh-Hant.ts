@@ -851,6 +851,7 @@ export const translation: Translation = {
       newerInvite: "這個邀請需要較新版本的 Tickleaf。請更新 App。",
       expiredInvite: "這個邀請已經過期，請對方再傳一個新的連結。",
       revokedInvite: "這個邀請已經失效，請對方再傳一個新的連結。",
+      oldServer: "這部 Tickleaf 伺服器版本太舊，無法建立邀請。請負責伺服器的人更新。",
       busy: "另一部裝置正在變更這個群組，請稍後再試一次。",
     },
   },
@@ -953,7 +954,8 @@ export const translation: Translation = {
     days: (count) => `${number(count)} 天`,
     revoke: "停用",
     revokeTitle: "要停用這個連結嗎？",
-    revokeDescription: "之後沒有人能再用這個連結加入。已經加入的人不受影響。",
+    revokeEffect:
+      "之後沒有人能再用這個連結加入。已經加入的人不受影響。如果有人用過這個連結卻沒有出現在群組中，其他連結也會失效。",
     revoked: "已停用連結",
     linkFailed: "無法準備連結",
     retry: "再試一次",
@@ -977,6 +979,8 @@ export const translation: Translation = {
     leaveTitle: (group) => `要退出「${group}」嗎？`,
     leaveDescription: "這個群組的所有清單都會從你的每部裝置上消失，其他人仍保有這些清單。",
     leaveAlone: "群組裡只有你一個人，退出後其中的清單將會遺失。若要保留這些清單，請先停止共用。",
+    leaveUnsent: "你最近的變更無法傳送。如果現在退出群組，這些變更將會遺失。",
+    leaveAnyway: "仍要退出",
     left: "你已退出群組",
     cancel: "取消",
     failed: "無法完成這個動作",
@@ -1000,6 +1004,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `由 ${name} 完成，${when}`,
     joined: (name, group) => `${name} 加入了「${group}」`,
     taskGone: "其他人已刪除這項任務",
+  },
+  leftGroup: {
+    title: (group) => `你已不在「${group}」中`,
+    description: "這個群組的清單仍在這部裝置上。你可以為自己保留一份副本，或將清單清除。",
+    keep: "保留副本",
+    kept: "這些清單現在只屬於你自己",
+    erase: "清除",
+    eraseTitle: "要清除這些清單嗎？",
+    eraseDescription: "清除後無法復原。群組中的其他人仍保有他們的清單。",
   },
   join: {
     title: "邀請",
@@ -1029,6 +1042,10 @@ export const translation: Translation = {
     pasteSubmit: "開啟邀請",
     otherServer: "這個邀請來自另一個 Tickleaf 伺服器，需要在那個伺服器的網址開啟。",
     openThere: "開啟連結",
+    localTitle: "要連線到這部裝置嗎？",
+    localQuestion: (address) => `這個邀請指向你網路中的一部裝置：${address}。請只在你知道它是 Tickleaf 伺服器時繼續。`,
+    localRefused: (address) =>
+      `這個邀請指向你網路中的一部裝置：${address}。這個網站不會連線到它。請詢問應在哪個位址開啟 Tickleaf。`,
   },
   merge: {
     title: (list) => `你有兩份「${list}」清單`,

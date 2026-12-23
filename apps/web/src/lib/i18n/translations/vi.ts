@@ -871,6 +871,7 @@ export const translation: Translation = {
       newerInvite: "Lời mời này cần phiên bản Tickleaf mới hơn. Hãy cập nhật ứng dụng.",
       expiredInvite: "Lời mời này đã hết hạn. Hãy xin một liên kết mới.",
       revokedInvite: "Lời mời này không còn hiệu lực. Hãy xin một liên kết mới.",
+      oldServer: "Máy chủ Tickleaf này quá cũ nên không tạo được lời mời. Hãy nhờ người quản lý cập nhật máy chủ.",
       busy: "Một thiết bị khác đang thay đổi nhóm này. Hãy thử lại sau giây lát.",
     },
   },
@@ -980,7 +981,8 @@ export const translation: Translation = {
     days: (count) => `${number(count)} ngày`,
     revoke: "Tắt",
     revokeTitle: "Tắt liên kết này?",
-    revokeDescription: "Sẽ không ai vào nhóm bằng liên kết này được nữa. Những người đã ở trong nhóm vẫn ở lại.",
+    revokeEffect:
+      "Sẽ không ai vào nhóm bằng liên kết này được nữa. Những người đã ở trong nhóm vẫn ở lại. Nếu có người đã dùng liên kết mà không xuất hiện trong nhóm, các liên kết khác cũng ngừng hoạt động.",
     revoked: "Đã tắt liên kết",
     linkFailed: "Không chuẩn bị được liên kết",
     retry: "Thử lại",
@@ -1007,6 +1009,8 @@ export const translation: Translation = {
       "Mọi danh sách của nhóm này sẽ biến mất khỏi các thiết bị của bạn. Những người khác vẫn giữ các danh sách đó.",
     leaveAlone:
       "Bạn là người duy nhất trong nhóm này: các danh sách của nhóm sẽ mất. Muốn giữ lại, trước tiên hãy ngừng chia sẻ chúng.",
+    leaveUnsent: "Không gửi được những thay đổi gần nhất của bạn. Nếu rời nhóm bây giờ, bạn sẽ mất những thay đổi đó.",
+    leaveAnyway: "Vẫn rời nhóm",
     left: "Bạn đã rời nhóm",
     cancel: "Hủy",
     failed: "Không thực hiện được",
@@ -1031,6 +1035,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `${name} đã hoàn thành, ${when}`,
     joined: (name, group) => `${name} đã vào “${group}”`,
     taskGone: "Người khác đã xóa việc này",
+  },
+  leftGroup: {
+    title: (group) => `Bạn không còn ở trong “${group}”`,
+    description: "Danh sách của nhóm vẫn còn trên thiết bị này. Hãy giữ một bản sao cho riêng bạn hoặc xóa đi.",
+    keep: "Giữ một bản sao",
+    kept: "Các danh sách này giờ là của riêng bạn",
+    erase: "Xóa",
+    eraseTitle: "Xóa các danh sách này?",
+    eraseDescription: "Bạn sẽ không thể lấy lại. Những người khác trong nhóm vẫn giữ danh sách của họ.",
   },
   join: {
     title: "Lời mời",
@@ -1060,6 +1073,11 @@ export const translation: Translation = {
     pasteSubmit: "Mở lời mời",
     otherServer: "Lời mời này đến từ một máy chủ Tickleaf khác: phải mở tại địa chỉ của máy chủ đó.",
     openThere: "Mở liên kết",
+    localTitle: "Liên hệ với thiết bị này?",
+    localQuestion: (address) =>
+      `Lời mời này dẫn đến một thiết bị trong mạng của bạn: ${address}. Chỉ tiếp tục nếu bạn biết đó là máy chủ Tickleaf.`,
+    localRefused: (address) =>
+      `Lời mời dẫn đến một thiết bị trong mạng của bạn: ${address}. Trang web này không kết nối đến đó. Hãy hỏi cần mở Tickleaf ở địa chỉ nào.`,
   },
   merge: {
     title: (list) => `Bạn có hai danh sách “${list}”`,

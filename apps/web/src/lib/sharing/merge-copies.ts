@@ -22,6 +22,7 @@ import {
   tasks,
 } from "@tickleaf/db"
 import { and, eq, inArray, isNull } from "@tickleaf/db/orm"
+import { noteCopy } from "@/lib/files/provenance"
 import { labels } from "@/lib/labels"
 import { newId, nowIso, observeUpdate, touched } from "@/lib/services/clock"
 import { hasPersonalValue, PERSONAL_FIELDS, type PersonalFields, saveOverlay } from "@/lib/services/personal-fields"
@@ -172,12 +173,15 @@ async function carryAttachments(db: Db, pairs: readonly Pair[], spaceId: string)
   const present = new Set(
     (await attachmentsOf(db, [...sharedIds.values()])).map(({ taskId, sha256 }) => `${taskId}/${sha256}`),
   )
-  const copies = (await attachmentsOf(db, [...sharedIds.keys()])).flatMap((row) => {
+  const mine = await attachmentsOf(db, [...sharedIds.keys()])
+  const copied = mine.flatMap((row) => {
     const taskId = sharedIds.get(row.taskId)
     if (taskId === undefined || present.has(`${taskId}/${row.sha256}`)) return []
-    return [{ ...row, id: newId(), taskId, spaceId, clocks: {}, ...touched() }]
+    return [{ row, copy: { ...row, id: newId(), taskId, spaceId, movedTo: null, clocks: {}, ...touched() } }]
   })
+  const copies = copied.map(({ copy }) => copy)
   for (const chunk of chunksOf(copies)) await db.insert(attachments).values(chunk)
+  for (const { row, copy } of copied) await noteCopy(db, row, copy)
   return copies.map(({ id }) => id)
 }
 

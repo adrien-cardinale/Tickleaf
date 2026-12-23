@@ -2,6 +2,7 @@ import type { Vault } from "@/lib/crypto/envelope"
 import { PAYLOAD_VERSION } from "@/lib/sync/sync-schemas"
 import {
   appendToLog,
+  deleteLogThrough,
   deleteRemoteAccount,
   type FetchLike,
   fetchLogPage,
@@ -10,7 +11,6 @@ import {
 } from "@/lib/sync/sync-transport"
 
 const PAGE_SIZE = 200
-const GONE_STATUS = 410
 
 export type SharingRemote = {
   fetch: FetchLike
@@ -23,15 +23,29 @@ export type SharingRemote = {
   syncSpace?: (spaceId: string) => Promise<unknown>
 }
 
-export class LogGoneError extends Error {}
+export class LogGoneError extends Error {
+  constructor(
+    /** An invitation whose time was over, rather than a log that someone deleted. */
+    readonly isExpired = false,
+  ) {
+    super()
+  }
+}
 
 /** `plain` is undefined when the entry can't be read. */
 export type RemoteEntry = { seq: number; plain: unknown }
 
 export type RemoteLog = {
-  append(content: Record<string, unknown>): Promise<number>
+  /** `urgent`: takes the room that the relay keeps for snapshots, for what must go through when a log is full. */
+  append(content: Record<string, unknown>, urgent?: boolean): Promise<number>
   read(since?: number): Promise<RemoteEntry[]>
+  /** Deletes the entries up to this one. The relay refuses to delete the last. */
+  removeThrough(seq: number): Promise<void>
   remove(): Promise<void>
+}
+
+export function isFull(error: unknown): boolean {
+  return error instanceof SyncError && error.kind === "quota"
 }
 
 export function nowOf(remote: SharingRemote): Date {
@@ -46,40 +60,34 @@ async function openEntry(vault: Vault, data: string): Promise<unknown> {
   }
 }
 
-function configFor(remote: SharingRemote, serverUrl: string, vault: Vault, fetch: FetchLike): SyncConfig {
+export function remoteConfig(remote: SharingRemote, serverUrl: string, vault: Vault): SyncConfig {
   const sponsor = remote.personal?.serverUrl === serverUrl ? remote.personal.vault : undefined
-  const config = {
+  return {
     serverUrl,
     vault,
-    fetch,
+    fetch: remote.fetch,
     signal: remote.signal,
     sponsor,
     access: () => Promise.reject(new Error("Un journal distant n’a pas de base locale")),
   }
-  return config
+}
+
+export async function orGone<Result>(request: Promise<Result>): Promise<Result> {
+  try {
+    return await request
+  } catch (error) {
+    throw error instanceof SyncError && error.kind === "deleted" ? new LogGoneError(error.reason === "expired") : error
+  }
 }
 
 export function openRemoteLog(remote: SharingRemote, serverUrl: string, vault: Vault): RemoteLog {
-  let gone = false
-  const config = configFor(remote, serverUrl, vault, async (url, init) => {
-    const response = await remote.fetch(url, init)
-    gone = response.status === GONE_STATUS
-    return response
-  })
-
-  async function orGone<Result>(request: Promise<Result>): Promise<Result> {
-    try {
-      return await request
-    } catch (error) {
-      throw gone ? new LogGoneError() : error
-    }
-  }
-
+  const config = remoteConfig(remote, serverUrl, vault)
   return {
-    async append(content) {
+    async append(content, urgent = false) {
       const plain = JSON.stringify({ v: PAYLOAD_VERSION, ...content })
-      return (await orGone(appendToLog(config, plain, false))).seq
+      return (await orGone(appendToLog(config, plain, urgent))).seq
     },
+    removeThrough: (seq) => orGone(deleteLogThrough(config, seq)),
     async read(since = 0) {
       const entries: RemoteEntry[] = []
       let cursor = since

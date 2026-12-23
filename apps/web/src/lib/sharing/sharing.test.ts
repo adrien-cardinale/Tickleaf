@@ -1,18 +1,39 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import type { Space } from "@tickleaf/core"
-import { type Db, members, spaces, syncState, tasks } from "@tickleaf/db"
-import { eq, isNull } from "@tickleaf/db/orm"
-import { createApi } from "../../../../server/src/app"
-import { openStore, type Store, type StoreOptions } from "../../../../server/src/store"
-import { deriveVault, fromBase64, toBase64 } from "../crypto/envelope"
+import { members, spaces, syncState, tasks } from "@tickleaf/db"
+import { eq } from "@tickleaf/db/orm"
+import { deriveVault, fromBase64 } from "../crypto/envelope"
 import { generateMasterKey } from "../crypto/master-key"
 import { labels } from "../labels"
 import { seedUpdateClock } from "../services/clock"
-import { createProject, listProjects } from "../services/projects"
+import { listProjects } from "../services/projects"
 import { createTask, listAllTasks, setFocus, updateTask } from "../services/tasks"
 import { PAYLOAD_VERSION } from "../sync/sync-schemas"
 import type { FetchLike } from "../sync/sync-transport"
-import { type Device, openDevice, readableIn, SERVER_URL, syncDevice, syncSpace } from "../test-support/space-devices"
+import {
+  addTask,
+  closeRelays,
+  family,
+  invite,
+  join,
+  memberNamed,
+  namesIn,
+  newSpace,
+  onlySpace,
+  openRelay,
+  type Person,
+  pendingTasks,
+  person,
+  relay,
+  remove,
+  sharedList,
+  spaceLog,
+  syncAll,
+  taskNamed,
+  titlesOf,
+  trapFor,
+} from "../test-support/family"
+import { readableIn, SERVER_URL, syncDevice, syncSpace } from "../test-support/space-devices"
 import {
   acceptInvite,
   createInvite,
@@ -29,7 +50,6 @@ import {
   renameSpace,
   revokeInvite,
   rotationOf,
-  shareProject,
   spaceVault,
   stopSharingProject,
 } from "./index"
@@ -41,17 +61,6 @@ import { planRotation } from "./rotation"
 const DAY_MS = 24 * 60 * 60 * 1000
 const errors = labels.sharing.errors
 
-let store: Store
-let relayFetch: FetchLike
-const opened: Store[] = []
-
-function openRelay(options: StoreOptions = {}): void {
-  store = openStore(":memory:", options)
-  opened.push(store)
-  const api = createApi({ store })
-  relayFetch = async (url, init) => api.request(url, init)
-}
-
 beforeEach(() => {
   seedUpdateClock(null)
   openRelay()
@@ -59,108 +68,8 @@ beforeEach(() => {
 
 afterEach(() => {
   seedUpdateClock(null)
-  for (const relay of opened.splice(0)) relay.close()
+  closeRelays()
 })
-
-type Person = Device & { name: string }
-
-async function person(name: string, options: { masterKey?: Uint8Array; hasRelay?: boolean } = {}): Promise<Person> {
-  const device = await openDevice((url, init) => relayFetch(url, init), options.masterKey, options.hasRelay ?? true)
-  return Object.assign(device, { name })
-}
-
-async function newSpace(owner: Person, name = "Famille"): Promise<Space> {
-  const { db, masterKey } = owner
-  const space = await createSpace(db, { name, memberName: owner.name, serverUrl: SERVER_URL, masterKey })
-  await syncDevice(owner)
-  return space
-}
-
-async function onlySpace(device: Device): Promise<Space> {
-  const [space, ...others] = await listSpaces(device.db)
-  expect(others).toEqual([])
-  if (!space) throw new Error("missing space")
-  return space
-}
-
-async function invite(owner: Person, options = {}) {
-  return createInvite(owner.remote, await onlySpace(owner), { inviterName: owner.name, ...options })
-}
-
-async function join(guest: Person, link: string): Promise<Space> {
-  const space = await acceptInvite(guest.access, guest.remote, link, guest.name)
-  await syncDevice(guest)
-  return space
-}
-
-async function sharedList(owner: Person, spaceId: string, titles: readonly string[] = ["Pain", "Lait"]) {
-  const project = await createProject(owner.db, "Courses")
-  for (const title of titles) await createTask(owner.db, { title, due: null, projectId: project.id })
-  const shared = await shareProject(owner.db, project.id, spaceId)
-  await syncDevice(owner)
-  return shared
-}
-
-/** Ana owns a list, Bo and Mallory joined it, and everyone is up to date. */
-async function family() {
-  const [ana, bo, mallory] = [await person("Ana"), await person("Bo"), await person("Mallory")]
-  const space = await newSpace(ana)
-  const list = await sharedList(ana, space.id)
-  const { link } = await invite(ana)
-  await join(bo, link)
-  await join(mallory, link)
-  await syncAll(ana, bo, mallory)
-  return { ana, bo, mallory, space, list }
-}
-
-async function syncAll(...devices: Device[]): Promise<void> {
-  for (let round = 0; round < 3; round += 1) for (const device of devices) await syncDevice(device)
-}
-
-async function titlesOf({ db }: Device): Promise<string[]> {
-  return (await listAllTasks(db)).map((task) => task.title).sort()
-}
-
-async function namesIn(device: Device): Promise<string[]> {
-  return (await listMembers(device.db, (await onlySpace(device)).id)).map((member) => member.name).sort()
-}
-
-async function memberNamed(device: Device, name: string): Promise<string> {
-  const member = (await listMembers(device.db, (await onlySpace(device)).id)).find((row) => row.name === name)
-  if (!member) throw new Error(`missing member ${name}`)
-  return member.id
-}
-
-async function taskNamed(device: Device, title: string) {
-  const task = (await listAllTasks(device.db)).find((row) => row.title === title)
-  if (!task) throw new Error(`missing task ${title}`)
-  return task
-}
-
-async function addTask(device: Device, title: string) {
-  const [project] = (await listProjects(device.db)).filter((candidate) => candidate.spaceId !== null)
-  return createTask(device.db, { title, due: null, projectId: project?.id ?? null })
-}
-
-async function remove(by: Person, name: string) {
-  return removeMember(by.access, by.remote, (await onlySpace(by)).id, await memberNamed(by, name))
-}
-
-function spaceLog(device: Device, space: Space) {
-  return spaceVault(space).then((vault) => openRemoteLog(device.remote, space.serverUrl, vault))
-}
-
-/** A change of key that Mallory prepares for the others, without herself on the list. */
-async function trapFor(mallory: Person, space: Space) {
-  const me = await memberKeysFor(mallory.masterKey, space.id)
-  const others = (await listMembers(mallory.db, space.id)).filter(({ id }) => id !== me.id)
-  const { key, rotation } = await planRotation(space.id, others, me)
-  return { rotation, space: { key: toBase64(key), serverUrl: SERVER_URL } }
-}
-
-async function pendingTasks(db: Db): Promise<number> {
-  return (await db.select().from(tasks).where(isNull(tasks.syncVersion))).length
-}
 
 describe("invitation", () => {
   test("un membre rejoint, voit la liste, et chacun voit les changements de l’autre", async () => {
@@ -187,8 +96,8 @@ describe("invitation", () => {
 
   test("le relais ne reçoit ni le secret, ni la clé, ni les noms", async () => {
     const seen: string[] = []
-    const direct = relayFetch
-    relayFetch = (url, init) => {
+    const direct = relay.fetch
+    relay.fetch = (url, init) => {
       seen.push(url, JSON.stringify(init.headers), String(init.body ?? ""))
       return direct(url, init)
     }
@@ -213,7 +122,7 @@ describe("invitation", () => {
     expect(await titlesOf(local)).toEqual(["Lait", "Pain", "Secret"])
     await syncAll(ana, local)
     expect(await titlesOf(ana)).toEqual(["Lait", "Pain"])
-    expect(store.status((await deriveVault(local.masterKey)).credentials.userId).lastSeq).toBe(0)
+    expect(relay.store.status((await deriveVault(local.masterKey)).credentials.userId).lastSeq).toBe(0)
   })
 
   test("la même personne rejoint deux fois sans devenir deux membres", async () => {
@@ -247,11 +156,11 @@ describe("invitation", () => {
     await expect(acceptInvite(bo.access, { ...bo.remote, now: later }, link, "Bo")).rejects.toThrow(
       errors.expiredInvite,
     )
-    expect(store.status(id).lastSeq).toBe(1)
+    expect(relay.store.status(id).lastSeq).toBe(1)
     const tablet = await person("Ana", { masterKey: ana.masterKey })
     await syncDevice(tablet)
     await maintainSpaces(tablet.access, { ...tablet.remote, now: later })
-    expect(store.status(id).lastSeq).toBe(0)
+    expect(relay.store.status(id).lastSeq).toBe(0)
     expect(await listInvites(ana.remote, space)).toEqual([])
   })
 
@@ -428,7 +337,7 @@ describe("retrait d’un membre", () => {
     let posts = 0
     const cut: FetchLike = async (url, init) => {
       if (init.method === "POST") posts += 1
-      const response = await relayFetch(url, init)
+      const response = await relay.fetch(url, init)
       if (posts === 2) throw new Error("coupure")
       return response
     }
@@ -467,7 +376,7 @@ describe("retrait d’un membre", () => {
             if (waiting >= 2) bothReady.resolve()
             await bothReady.promise
           }
-          return relayFetch(url, init)
+          return relay.fetch(url, init)
         },
         syncSpace: person.remote.syncSpace,
       })
@@ -503,9 +412,9 @@ describe("retrait d’un membre", () => {
       const eve = await person("Eve")
       await expect(acceptInvite(eve.access, eve.remote, link, "Eve")).rejects.toThrow(errors.revokedInvite)
     }
-    expect(store.status(fromBo.id).lastSeq).toBe(1)
+    expect(relay.store.status(fromBo.id).lastSeq).toBe(1)
     await syncAll(bo)
-    expect(store.status(fromBo.id).lastSeq).toBe(0)
+    expect(relay.store.status(fromBo.id).lastSeq).toBe(0)
   })
 
   test("libère les tâches ouvertes de la personne retirée, et accepte son retour par un nouveau lien", async () => {
@@ -528,7 +437,7 @@ describe("retrait d’un membre", () => {
     const closed: FetchLike = async (url, init) =>
       init.method === "POST" && !JSON.stringify(init.headers).includes(space.id)
         ? new Response(JSON.stringify({ error: "fermé" }), { status: 403 })
-        : relayFetch(url, init)
+        : relay.fetch(url, init)
     const mallory = await memberNamed(ana, "Mallory")
     await expect(removeMember(ana.access, { ...ana.remote, fetch: closed }, space.id, mallory)).rejects.toThrow()
     expect((await onlySpace(ana)).id).toBe(space.id)
@@ -574,7 +483,7 @@ describe("membre malveillant ou défaillant", () => {
     const log = await spaceLog(mallory, space)
     const last = (await log.read()).at(-1)?.seq ?? 0
     await log.append({ tasks: [] })
-    store.deleteThrough(space.id, last)
+    relay.store.deleteThrough(space.id, last)
     await syncAll(bo)
     expect(await readableIn(mallory, space)).not.toContain("Œufs")
     expect((await onlySpace(bo)).id).toBe((await onlySpace(ana)).id)
@@ -655,7 +564,7 @@ describe("membre malveillant ou défaillant", () => {
     const log = await spaceLog(mallory, space)
     const last = (await log.read()).at(-1)?.seq ?? 0
     await log.append({ rotation: trap.rotation })
-    store.deleteThrough(space.id, last)
+    relay.store.deleteThrough(space.id, last)
     await syncAll(bo)
     expect(await readableIn(mallory, trap.space)).not.toContain("Œufs")
     expect(await readableIn(mallory, space)).not.toContain("Œufs")

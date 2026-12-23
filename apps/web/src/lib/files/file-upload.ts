@@ -5,6 +5,7 @@ import { FileError, isFileError } from "./file-error"
 import { type FileLog, holdsWhole } from "./file-logs"
 import { attempt, canTransfer, countTransfer, type FileRow, type FileSyncRun, type OpenLog } from "./file-sync-run"
 import { sendChunk } from "./file-transport"
+import { provenanceOf } from "./provenance"
 
 function chunksToSend({ remoteFiles }: OpenLog, { id, size }: FileRow): number[] {
   return remoteFiles.missingChunks.get(id) ?? allChunks(size)
@@ -39,9 +40,11 @@ async function uploadIfRoom(run: FileSyncRun, log: OpenLog, row: FileRow, bytes:
   }
 }
 
-export async function downloadAndKeep(run: FileSyncRun, row: FileRow): Promise<Uint8Array | null> {
+type Logs = ReadonlySet<string>
+
+export async function downloadAndKeep(run: FileSyncRun, row: FileRow, within?: Logs): Promise<Uint8Array | null> {
   try {
-    const bytes = await downloadContent(run.options, run.logs, row, () => countTransfer(run))
+    const bytes = await downloadContent(run.options, run.logs, row, { onTransfer: () => countTransfer(run), within })
     if (!(await keepContent(run.options.files, row, bytes))) run.storageFull = true
     run.report.downloaded += 1
     return bytes
@@ -53,18 +56,32 @@ export async function downloadAndKeep(run: FileSyncRun, row: FileRow): Promise<U
 }
 
 // What another log cannot give now says nothing about the relay of this file, and its owner may still send it.
-export async function fetchFromElsewhere(run: FileSyncRun, row: FileRow): Promise<Uint8Array | null> {
+export async function fetchFromElsewhere(run: FileSyncRun, row: FileRow, within?: Logs): Promise<Uint8Array | null> {
   try {
-    return await downloadAndKeep(run, row)
+    return await downloadAndKeep(run, row, within)
   } catch (error) {
     if (!(error instanceof FileError) || isFileError(error, "interrupted")) throw error
     return null
   }
 }
 
+// Whatever this device holds, a space only gets back what it already had.
+async function contentFor(run: FileSyncRun, row: FileRow): Promise<Uint8Array | null> {
+  if (await mayReceive(run, row)) {
+    return (await readAttachment(run.options.files, row)) ?? (await fetchFromElsewhere(run, row))
+  }
+  const { spaceIds } = await run.options.access((db) => provenanceOf(db, row))
+  return fetchFromElsewhere(run, row, spaceIds)
+}
+
+/** False for a file that the log of the row names without this device knowing that it was ever there. */
+export async function mayReceive({ options }: FileSyncRun, row: FileRow): Promise<boolean> {
+  return row.spaceId === null || (await options.access((db) => provenanceOf(db, row))).isKnown
+}
+
 async function sendRow(run: FileSyncRun, log: OpenLog, row: FileRow): Promise<void> {
   if (!hasRoomFor(log, row)) throw new FileError("quota")
-  const bytes = (await readAttachment(run.options.files, row)) ?? (await fetchFromElsewhere(run, row))
+  const bytes = await contentFor(run, row)
   if (bytes) await uploadIfRoom(run, log, row, bytes)
 }
 

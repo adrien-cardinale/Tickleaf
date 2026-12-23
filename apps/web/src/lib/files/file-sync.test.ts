@@ -8,6 +8,7 @@ import { deriveVault, type Vault } from "../crypto/envelope"
 import { generateMasterKey } from "../crypto/master-key"
 import { seedUpdateClock } from "../services/clock"
 import { createTask, deleteTask, restoreTasks } from "../services/tasks"
+import { purgeSpace } from "../sharing/space-rows"
 import { type FetchLike, synchronize } from "../sync/sync-client"
 import { PAYLOAD_VERSION } from "../sync/sync-schemas"
 import { appendToLog } from "../sync/sync-transport"
@@ -612,6 +613,77 @@ describe("listes partagées", () => {
       expect(remoteFiles(oldSpace)).toHaveLength(0)
       expect(remoteFiles(nextSpace)).toHaveLength(1)
     })
+  })
+
+  describe("fichier nommé par un proche qui n'en a que l'empreinte", () => {
+    /** A row that the relative writes in the space for a file they never had. */
+    async function nameFile(file: Attachment, spaceId: string): Promise<Attachment> {
+      const named = { ...file, id: crypto.randomUUID(), taskId: await addTask(relative, spaceId), spaceId }
+      await relative.db.insert(attachments).values(named)
+      await shareRows(relative, phone)
+      return named
+    }
+
+    test("ne reçoit pas un fichier de mes listes personnelles", async () => {
+      const space = await shareSpace(SPACE, phone, relative)
+      const secret = await addFile(phone, randomBytes(400))
+      const named = await nameFile(secret, SPACE)
+      expect(await sync(phone)).toMatchObject({ uploaded: 1, missing: [named.id] })
+      expect(await loadAttachment(phone, named)).toHaveLength(400)
+      await sync(phone)
+      expect(remoteFiles(space)).toEqual([])
+      expect(remoteFiles().map(({ id }) => id)).toEqual([secret.id])
+    })
+
+    test("ne reçoit pas celui d'un autre groupe, même quand la tâche qui le nomme change de groupe", async () => {
+      const space = await shareSpace(SPACE, phone, relative)
+      const other = await shareSpace(NEXT_SPACE, phone, relative)
+      await phone.db.update(spaces).set({ memberId: "autre" }).where(eq(spaces.id, NEXT_SPACE))
+      const secret = await addFile(phone, randomBytes(400))
+      const named = await nameFile(secret, SPACE)
+      await moveTask(phone, named.taskId, NEXT_SPACE)
+      const kept = await moveTask(phone, (await nameFile(secret, SPACE)).taskId, null)
+      await moveTask(phone, kept.taskId, NEXT_SPACE)
+      await sync(phone)
+      expect([...remoteFiles(space), ...remoteFiles(other)]).toEqual([])
+    })
+
+    test("reçoit celui que quelqu'un ajoute vraiment au groupe", async () => {
+      const space = await shareSpace(SPACE, phone, relative)
+      const bytes = randomBytes(400)
+      const named = await nameFile(await addFile(phone, bytes), SPACE)
+      await addFile(phone, bytes, await addTask(phone, SPACE))
+      await sync(phone)
+      expect(remoteFiles(space).map(({ id }) => id)).toContain(named.id)
+    })
+  })
+
+  test("un fichier reçu d'un groupe suit la tâche dans un autre, même après avoir quitté le premier", async () => {
+    await shareSpace(SPACE, phone, relative)
+    const shared = await addFile(relative, randomBytes(300), await addTask(relative, SPACE))
+    await shareRows(relative, phone)
+    await sync(relative)
+    const mine = await moveTask(phone, shared.taskId, null)
+    await sync(phone)
+    expect(await readAttachment(phone.files, mine)).toHaveLength(300)
+    await purgeSpace(phone.db, SPACE)
+    phone.vaults.delete(SPACE)
+    const next = await shareSpace(NEXT_SPACE, phone)
+    await phone.db.update(spaces).set({ memberId: "autre" }).where(eq(spaces.id, NEXT_SPACE))
+    const moved = await moveTask(phone, mine.taskId, NEXT_SPACE)
+    expect(await sync(phone)).toMatchObject({ missing: [] })
+    expect(remoteFiles(next).map(({ id }) => id)).toEqual([moved.id])
+  })
+
+  test("mon autre appareil envoie le fichier d'une liste que j'ai partagée depuis celui-ci", async () => {
+    const space = await shareSpace(SPACE, phone, laptop)
+    const original = await addFile(laptop, randomBytes(300))
+    await shareRows(laptop, phone)
+    const moved = await moveTask(phone, original.taskId, SPACE)
+    expect(await sync(phone)).toMatchObject({ uploaded: 0, missing: [moved.id] })
+    await shareRows(phone, laptop)
+    expect(await sync(laptop)).toMatchObject({ uploaded: 1, missing: [] })
+    expect(remoteFiles(space).map(({ id }) => id)).toEqual([moved.id])
   })
 
   test("quitter un espace n'efface pas les fichiers des autres", async () => {

@@ -1,6 +1,7 @@
-import { type Db, syncState } from "@tickleaf/db"
-import { eq } from "@tickleaf/db/orm"
+import { type Db, members, syncState } from "@tickleaf/db"
+import { and, eq, isNull } from "@tickleaf/db/orm"
 import { z } from "zod"
+import { memberIdOf } from "./member-keys"
 
 const rotationSchema = z.object({
   spaceId: z.string().regex(/^[0-9a-f]{32}$/),
@@ -55,6 +56,19 @@ export async function rotationOf(db: Db, spaceId: string): Promise<Rotation | nu
 
 export async function forgetRotation(db: Db, spaceId: string): Promise<void> {
   await db.delete(syncState).where(eq(syncState.key, rotationKey(spaceId)))
+}
+
+/**
+ * The key of the space alone is enough to announce a change: only that of a member who is still there counts. Without
+ * any member to compare it with, it is taken as it is.
+ */
+export async function isRotationByMember(db: Db, spaceId: string, { from }: Rotation): Promise<boolean> {
+  const authorId = await memberIdOf(from)
+  const listed = await db
+    .select({ id: members.id })
+    .from(members)
+    .where(and(eq(members.spaceId, spaceId), isNull(members.deletedAt)))
+  return listed.length === 0 || listed.some(({ id }) => id === authorId)
 }
 
 /** Announcements that lead to different spaces: at most one of them can be trusted. */

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useTaskActions } from "@/hooks/use-task-actions"
 import { labels } from "@/lib/labels"
-import { isWebUrl, linkFromText, linkTitle, safeUrl } from "@/lib/links/safe-link"
+import { disguisedHost, isWebUrl, linkFromText, linkTitle, safeUrl } from "@/lib/links/safe-link"
 import { isTauri } from "@/lib/runtime"
 import { openExternalUrl } from "@/lib/updates/update-service"
 import { cn } from "@/lib/utils"
@@ -24,6 +24,7 @@ function openInApp(event: MouseEvent, url: string): void {
 function LinkChip({ link, onRemove }: { link: TaskLink; onRemove: () => void }) {
   const title = linkTitle(link)
   const url = safeUrl(link.url)
+  const host = disguisedHost(link)
   return (
     <Chip removeLabel={text.remove(title)} onRemove={onRemove}>
       {url === null ? (
@@ -37,12 +38,13 @@ function LinkChip({ link, onRemove }: { link: TaskLink; onRemove: () => void }) 
           target={isWebUrl(url) ? "_blank" : undefined}
           rel="noopener noreferrer"
           title={url}
-          aria-label={text.open(title)}
+          aria-label={text.open(host === null ? title : `${title} (${host})`)}
           onClick={(event) => openInApp(event, url)}
           className={cn(CHIP_CONTENT_CLASS, "hover:underline")}
         >
           <ExternalLink aria-hidden="true" />
           <bdi className="truncate">{title}</bdi>
+          {host !== null && <bdi className="shrink-0 font-normal text-muted-foreground">{host}</bdi>}
           {link.app !== "" && <span className="shrink-0 font-normal text-muted-foreground">{link.app}</span>}
         </a>
       )}

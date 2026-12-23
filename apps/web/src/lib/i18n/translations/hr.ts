@@ -934,6 +934,8 @@ export const translation: Translation = {
       newerInvite: "Ova pozivnica zahtijeva noviju verziju Tickleafa. Ažurirajte aplikaciju.",
       expiredInvite: "Ova je pozivnica istekla. Zatražite novu poveznicu.",
       revokedInvite: "Ova pozivnica više ne vrijedi. Zatražite novu poveznicu.",
+      oldServer:
+        "Ovaj poslužitelj Tickleaf prestar je za izradu pozivnica. Zamolite osobu koja se o njemu brine da ga ažurira.",
       busy: "Grupa se upravo mijenja na drugom uređaju. Pokušajte ponovno za koji trenutak.",
     },
   },
@@ -1046,7 +1048,8 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# dan", few: "# dana", other: "# dana" }),
     revoke: "Isključi",
     revokeTitle: "Isključiti ovu poveznicu?",
-    revokeDescription: "S ovom se poveznicom više nitko neće moći pridružiti. Osobe koje su već u grupi ostaju.",
+    revokeEffect:
+      "S ovom se poveznicom više nitko neće moći pridružiti. Osobe koje su već u grupi ostaju. Ako ju je netko iskoristio, a ne vidi se u grupi, i ostale poveznice prestaju raditi.",
     revoked: "Poveznica je isključena",
     linkFailed: "Poveznicu nije bilo moguće pripremiti",
     retry: "Pokušaj ponovno",
@@ -1071,6 +1074,8 @@ export const translation: Translation = {
     leaveDescription: "Svi popisi ove grupe nestaju s vaših uređaja. Ostali ih zadržavaju.",
     leaveAlone:
       "U ovoj ste grupi samo vi: njezini će popisi biti izgubljeni. Ako ih želite zadržati, najprije ih prestanite dijeliti.",
+    leaveUnsent: "Vaše posljednje promjene nisu se mogle poslati. Ako sada napustite grupu, bit će izgubljene.",
+    leaveAnyway: "Svejedno napusti",
     left: "Više niste u grupi",
     cancel: "Odustani",
     failed: "Nije uspjelo",
@@ -1094,6 +1099,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `Završeno: ${name}, ${when}`,
     joined: (name, group) => `${name} je sada u grupi „${group}”`,
     taskGone: "Netko drugi uklonio je ovaj zadatak",
+  },
+  leftGroup: {
+    title: (group) => `Više niste u grupi „${group}”`,
+    description: "Njezini su popisi još na ovom uređaju. Zadržite kopiju za sebe ili ih izbrišite.",
+    keep: "Zadrži kopiju",
+    kept: "Ovi su popisi sada samo vaši",
+    erase: "Izbriši",
+    eraseTitle: "Izbrisati ove popise?",
+    eraseDescription: "Nećete ih moći vratiti. Ostale osobe u grupi zadržavaju svoje.",
   },
   join: {
     title: "Pozivnica",
@@ -1123,6 +1137,11 @@ export const translation: Translation = {
     pasteSubmit: "Otvori pozivnicu",
     otherServer: "Ova pozivnica dolazi s drugog Tickleaf poslužitelja: otvara se na njegovoj adresi.",
     openThere: "Otvori poveznicu",
+    localTitle: "Kontaktirati ovaj uređaj?",
+    localQuestion: (address) =>
+      `Ova pozivnica vodi do uređaja na vašoj mreži: ${address}. Nastavite samo ako znate da je to poslužitelj Tickleaf.`,
+    localRefused: (address) =>
+      `Vodi do uređaja na vašoj mreži: ${address}. Ova mu stranica ne pristupa. Pitajte na kojoj adresi otvoriti Tickleaf.`,
   },
   merge: {
     title: (list) => `Popis „${list}” imate dvaput`,

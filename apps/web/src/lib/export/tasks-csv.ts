@@ -7,8 +7,16 @@ const SEPARATOR = ";"
 const LINE_BREAK = "\r\n"
 const BYTE_ORDER_MARK = "﻿"
 const NEEDS_QUOTES = /[";\r\n]/
+const FORMULA_START = /^[=+\-@\t\r＝＋－＠]/
+const NUMBERS = /^[+-]?\d+(\.\d+)?(,[+-]?\d+(\.\d+)?)*$/
 
-function escapeCell(value: string): string {
+/** A spreadsheet runs a cell that starts like a formula: a shared or imported title could send the others away. */
+function withoutFormula(value: string): string {
+  return FORMULA_START.test(value) && !NUMBERS.test(value) ? `'${value}` : value
+}
+
+function escapeCell(cell: string): string {
+  const value = withoutFormula(cell)
   return NEEDS_QUOTES.test(value) ? `"${value.replaceAll('"', '""')}"` : value
 }
 

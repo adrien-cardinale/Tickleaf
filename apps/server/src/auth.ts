@@ -1,5 +1,5 @@
 const USER_ID_PATTERN = /^[0-9a-f]{32}$/
-const SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/
+export const SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/
 const BEARER_PREFIX = "Bearer "
 
 export type Credentials = { userId: string; secretHash: string }

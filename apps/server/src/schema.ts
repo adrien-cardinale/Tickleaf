@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite"
 import { backupDatabase, backupPathOf } from "./backup"
 
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 const SCHEMA = `
   create table if not exists users (
@@ -35,6 +35,14 @@ const SCHEMA = `
     data blob not null,
     primary key (user_id, file_id, idx),
     foreign key (user_id, file_id) references files(user_id, id) on delete cascade
+  );
+  create table if not exists invitations (
+    id text primary key,
+    owner_hash text not null,
+    expires_at text not null,
+    key text,
+    readers text not null default '[]',
+    state text not null default 'open'
   );
 `
 

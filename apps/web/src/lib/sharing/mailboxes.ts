@@ -1,7 +1,7 @@
 import type { Space } from "@tickleaf/core"
 import type { Db } from "@tickleaf/db"
 import type { DbAccess } from "@/lib/sync/sync-transport"
-import { isGenuineMember, type MemberKeys, ownMemberKeys, pairVault } from "./member-keys"
+import { isGenuineMember, type MemberKeys, memberIdOf, ownMemberKeys, pairVault } from "./member-keys"
 import { LogGoneError, openRemoteLog, type RemoteLog, type SharingRemote } from "./remote-log"
 import { type Rotation, readRotation } from "./rotation-notice"
 import { listMembers } from "./spaces"
@@ -37,8 +37,13 @@ async function readMailbox(
   peer: Peer,
 ): Promise<Rotation | null> {
   try {
-    const entries = await (await openMailbox(remote, space, me, peer)).read()
-    return entries.map(({ plain }) => readRotation(plain)).find((rotation) => rotation !== null) ?? null
+    for (const { plain } of await (await openMailbox(remote, space, me, peer)).read()) {
+      const rotation = readRotation(plain)
+      const authorId = rotation && (await memberIdOf(rotation.from))
+      // Mine is there for my other devices.
+      if (rotation && (authorId === peer.id || authorId === me.id)) return rotation
+    }
+    return null
   } catch (error) {
     // Anything else, such as a network failure, must not pass for "no new key".
     if (error instanceof LogGoneError) return null

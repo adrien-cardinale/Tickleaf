@@ -1,3 +1,4 @@
+import { filesSetAside } from "@/lib/sharing/left-spaces"
 import { contentQueue } from "./attachments"
 import { type FileLog, holdsWhole } from "./file-logs"
 import {
@@ -18,7 +19,7 @@ import {
   readFileRows,
 } from "./file-sync-run"
 import { deleteRemoteFile, listRemoteFiles } from "./file-transport"
-import { downloadAndKeep, fetchFromElsewhere, sendMissingFiles } from "./file-upload"
+import { downloadAndKeep, fetchFromElsewhere, mayReceive, sendMissingFiles } from "./file-upload"
 
 export type { FileLogState, FileSyncOptions, FileSyncReport } from "./file-sync-run"
 
@@ -67,7 +68,7 @@ async function makeRoom(run: FileSyncRun, log: OpenLog, rows: FileRow[]): Promis
 async function reportUnsent(run: FileSyncRun, log: FileLog, live: FileRow[]): Promise<void> {
   for (const row of live) {
     if (holdsWhole(log, row.id)) continue
-    const isHere = await run.options.files.has(row.sha256)
+    const isHere = (await run.options.files.has(row.sha256)) && (await mayReceive(run, row))
     run.report[isHere ? "waiting" : "missing"].push(row.id)
   }
 }
@@ -133,7 +134,8 @@ function cleanDevice(run: FileSyncRun): Promise<void> {
   return contentQueue(async () => {
     const rows = await access(readFileRows)
     const kept = rows.filter((row) => !isRemovedFor(run, row, REMOVED_FILE_RETENTION_MS))
-    await files.retainOnly?.([...new Set(kept.map(({ sha256 }) => sha256))])
+    const setAside = await access(filesSetAside)
+    await files.retainOnly?.([...new Set([...kept.map(({ sha256 }) => sha256), ...setAside])])
   })
 }
 

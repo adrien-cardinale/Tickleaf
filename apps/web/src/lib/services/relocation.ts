@@ -3,6 +3,8 @@ import {
   type AttachmentRow,
   attachments,
   type Db,
+  fileOrigins,
+  type LeftSpaceContent,
   type ProjectRow,
   projects,
   sections,
@@ -12,6 +14,7 @@ import {
   tasks,
 } from "@tickleaf/db"
 import { and, inArray, isNull } from "@tickleaf/db/orm"
+import { noteCopy } from "../files/provenance"
 import { commonRows, listKeyOf, sourceForSpace, sourceInList } from "../import/source-origin"
 import { newId, newIdLike, nowIso, touched } from "./clock"
 import { changesTo, hasPersonalValue, newOverlay, PERSONAL_FIELDS } from "./personal-fields"
@@ -155,8 +158,10 @@ async function copyAttachments(db: Db, taskIds: Ids, spaceId: string | null): Pr
   const copies = rows.map((row) => ({
     ...movedRow(row, ids, spaceId),
     taskId: taskIds.get(row.taskId) ?? row.taskId,
+    movedTo: null,
   }))
   await insertInChunks(copies, (chunk) => db.insert(attachments).values(chunk))
+  for (const row of rows) await noteCopy(db, row, { id: ids.get(row.id) ?? row.id, spaceId })
   await setDeletedAt(db, attachments, idsOf(rows), nowIso())
   return pairs
 }
@@ -297,6 +302,47 @@ export function relocateProjects(
     await setDeletedAt(tx, projects, oldIds, nowIso())
     return { ...moved, projects: projectPairs, sections: sectionPairs }
   })
+}
+
+/** Personal copies of rows that are no longer in their tables, archived lists and finished tasks included. */
+export async function insertPersonalCopies(db: Db, content: LeftSpaceContent): Promise<void> {
+  const projectIds: Ids = new Map(pairsFor(content.projects))
+  const sectionIds: Ids = new Map(pairsFor(content.sections))
+  const taskIds: Ids = new Map(pairsFor(content.tasks))
+  const projectCopies = content.projects.map((row) => ({
+    ...movedRow(row, projectIds, null),
+    parentId: idIn(projectIds, row.parentId),
+  }))
+  const sectionCopies = content.sections.flatMap((row) => {
+    const projectId = projectIds.get(row.projectId)
+    return projectId === undefined ? [] : [{ ...movedRow(row, sectionIds, null), projectId }]
+  })
+  const taskCopies = content.tasks.map((row) => {
+    const placement = {
+      projectId: idIn(projectIds, row.projectId),
+      sectionId: idIn(sectionIds, row.sectionId),
+      parentId: idIn(taskIds, row.parentId),
+    }
+    return copyOfTask(row, undefined, placement, taskIds, { spaceId: null, homeKeys: new Map() }).task
+  })
+  const files = content.attachments.flatMap((row) => {
+    const taskId = taskIds.get(row.taskId)
+    return taskId === undefined
+      ? []
+      : [{ row, copy: { ...row, id: newIdLike(row.id), taskId, spaceId: null, ...touched() } }]
+  })
+  // A content that is not on this device yet can still come from the relay of the space.
+  const origins = files.map(({ row, copy }) => ({
+    id: copy.id,
+    sha256: row.sha256,
+    fromId: row.id,
+    fromSpaceId: row.spaceId,
+  }))
+  await insertInChunks(projectCopies, (chunk) => db.insert(projects).values(chunk))
+  await insertInChunks(sectionCopies, (chunk) => db.insert(sections).values(chunk))
+  await insertInChunks(taskCopies, (chunk) => db.insert(tasks).values(chunk))
+  await insertInChunks(files, (chunk) => db.insert(attachments).values(chunk.map(({ copy }) => copy)))
+  await insertInChunks(origins, (chunk) => db.insert(fileOrigins).values(chunk))
 }
 
 /** Brings the original rows back and tombstones the copies, whatever was done to them since. */

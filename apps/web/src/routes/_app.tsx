@@ -9,6 +9,7 @@ import { MobileTabBar } from "@/components/mobile-tab-bar"
 import { PlaceScheduler } from "@/components/place-scheduler"
 import { ReminderScheduler } from "@/components/reminder-scheduler"
 import { SearchField } from "@/components/search-field"
+import { LeftGroupCard } from "@/components/sharing/left-group-card"
 import { ShareDialog } from "@/components/sharing/share-dialog"
 import { ShortcutsButton } from "@/components/shortcuts-button"
 import { ShortcutsDialog } from "@/components/shortcuts-dialog"
@@ -88,6 +89,7 @@ function AppShell({ children }: { children: ReactNode }) {
             className="flex-1 px-4 pt-2 pb-[calc(var(--tab-bar-height)+5.5rem)] text-[15px]/[1.35] md:min-h-0 md:overflow-y-auto md:px-0 md:pt-0 md:pb-[env(safe-area-inset-bottom)] md:text-sm"
           >
             <RecoveryKeyReminder />
+            <LeftGroupCard />
             {children}
           </div>
         </SidebarInset>

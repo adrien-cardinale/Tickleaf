@@ -896,6 +896,8 @@ export const translation: Translation = {
       newerInvite: "Inbjudan kräver en nyare version av Tickleaf. Uppdatera appen.",
       expiredInvite: "Inbjudan har gått ut. Be om en ny länk.",
       revokedInvite: "Inbjudan gäller inte längre. Be om en ny länk.",
+      oldServer:
+        "Den här Tickleaf-servern är för gammal för att skapa inbjudningar. Be den som sköter den att uppdatera den.",
       busy: "Gruppen ändras på en annan enhet. Försök igen om en stund.",
     },
   },
@@ -1005,7 +1007,8 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# dag", other: "# dagar" }),
     revoke: "Stäng av",
     revokeTitle: "Vill du stänga av länken?",
-    revokeDescription: "Ingen kan gå med via länken längre. De som redan är med är kvar.",
+    revokeEffect:
+      "Ingen kan gå med via länken längre. De som redan är med är kvar. Om någon har använt den utan att synas i gruppen slutar även de andra länkarna att fungera.",
     revoked: "Länken är avstängd",
     linkFailed: "Det gick inte att göra i ordning länken",
     retry: "Försök igen",
@@ -1030,6 +1033,8 @@ export const translation: Translation = {
     leaveDescription: "Alla gruppens listor försvinner från dina enheter. De andra har dem kvar.",
     leaveAlone:
       "Du är den enda i gruppen: dess listor går förlorade. Om du vill behålla dem, sluta först att dela dem.",
+    leaveUnsent: "Dina senaste ändringar kunde inte skickas. Om du lämnar gruppen nu går de förlorade.",
+    leaveAnyway: "Lämna ändå",
     left: "Du har lämnat gruppen",
     cancel: "Avbryt",
     failed: "Det gick inte",
@@ -1054,6 +1059,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `Slutförd av ${name}, ${when}`,
     joined: (name, group) => `${name} har gått med i ”${group}”`,
     taskGone: "Någon annan har tagit bort uppgiften",
+  },
+  leftGroup: {
+    title: (group) => `Du är inte längre med i ”${group}”`,
+    description: "Gruppens listor finns kvar på den här enheten. Behåll en kopia för dig själv eller radera dem.",
+    keep: "Behåll en kopia",
+    kept: "Listorna är nu bara dina",
+    erase: "Radera",
+    eraseTitle: "Vill du radera listorna?",
+    eraseDescription: "Du kan inte få tillbaka dem. De andra i gruppen behåller sina.",
   },
   join: {
     title: "Inbjudan",
@@ -1083,6 +1097,11 @@ export const translation: Translation = {
     pasteSubmit: "Öppna inbjudan",
     otherServer: "Inbjudan kommer från en annan Tickleaf-server och öppnas på den serverns adress.",
     openThere: "Öppna länken",
+    localTitle: "Vill du kontakta den här enheten?",
+    localQuestion: (address) =>
+      `Inbjudan leder till en enhet i ditt nätverk: ${address}. Fortsätt bara om du vet att det är en Tickleaf-server.`,
+    localRefused: (address) =>
+      `Den leder till en enhet i ditt nätverk: ${address}. Den här webbplatsen kontaktar den inte. Fråga vilken adress du ska öppna Tickleaf på.`,
   },
   merge: {
     title: (list) => `Du har ”${list}” två gånger`,
