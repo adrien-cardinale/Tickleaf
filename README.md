@@ -165,9 +165,11 @@ All routes live under `/api`. `data` is the base64 of a sealed blob (8 MiB max p
 | Route | Description |
 |---|---|
 | `GET /api/health` | Returns `{ "status": "ok" }`. |
-| `POST /api/log` | Appends `{ "data", "snapshot"?, "sponsor"? }` to the log and returns `{ "seq", "logId" }` (201). The first append from an unknown user id creates the account (403 if signups are closed); later appends need the matching secret (401 otherwise). 413 when the account quota or the relay limit is reached. `"snapshot": true` doubles the account quota, so that a full account can still compact its log. `"sponsor"`, in the form `<user id>.<secret>`, lets an existing account open a new log while signups are closed. |
+| `POST /api/log` | Appends `{ "data", "snapshot"?, "sponsor"? }` to the log and returns `{ "seq", "logId" }` (201). The first append from an unknown user id creates the account (403 if signups are closed); later appends need the matching secret (401 otherwise). 413 when the account quota or the relay limit is reached. `"snapshot": true` doubles the account quota, so that a full account can still compact its log. `"sponsor"`, in the form `<user id>.<secret>`, lets an existing account open a new log while signups are closed. `"invitation": { "owner", "expiresIn", "key" }` makes a new log an invitation (409 when the log exists): `owner` is the secret that will withdraw it, `expiresIn` a number of seconds, 90 days at most, and `key` a sealed blob. The answer then has `"invitation": { "expiresAt" }`; a relay from before this feature answers without it. |
 | `GET /api/log?since=<seq>&limit=<n>&wait=<s>` | Returns `{ entries: [{ seq, data }], cursor, hasMore, logId, lastSeq, usedBytes, maxBytes }` for entries after `since`. `limit` defaults to 200 and is capped at 500; a page is also capped at 8 MiB. Call again with `cursor` while `hasMore` is `true`. An unknown user id gets an empty list and a `null` `logId`. With `wait`, the relay holds the request until the log grows, for 50 seconds at most, and adds `wait` to its answer: the seconds it accepted, `0` when it did not hold the request. |
 | `DELETE /api/log?through=<seq>` | Deletes the entries up to and including `through` (204). `through` must be lower than `lastSeq` (400 otherwise): the last entry always stays. |
+| `POST /api/invitation/key` | With the credentials of an invitation and `{ "reader" }` (32 hex characters), returns `{ "key" }` and notes the reader. 404 when the log is not an invitation. |
+| `DELETE /api/invitation` | With `Bearer <user id>.<owner>`, deletes the invitation and returns `{ "readers" }`, those who took the key. It can be asked again, also after the expiry. After 200 readers, an empty one stands for all the others. |
 | `GET /api/files?after=<id>&limit=<n>` | Returns `{ files: [{ id, chunks, missing }], next, usedBytes, maxBytes }`, where `missing` lists the chunks still to upload. `usedBytes` counts the log and the files, `maxBytes` is what files may fill. Call again with `after=<next>` until `next` is `null`. |
 | `PUT /api/files/<id>/chunks/<index>?total=<n>` | Stores one sealed chunk, sent as raw bytes (4 MiB max). Sending a chunk again replaces it. 204, 409 when the log has no entry yet, 413 when files have no room left. |
 | `GET /api/files/<id>/chunks/<index>` | Returns the sealed chunk, or 404. |
@@ -178,6 +180,7 @@ All routes live under `/api`. `data` is the base64 of a sealed blob (8 MiB max p
 - `logId` is a random identifier created with the account. A different value means that the relay lost or replaced the log.
 - `lastSeq` is the highest `seq` of the log, `0` when it is empty.
 - A log opened with a sponsor cannot sponsor another one. The relay stores that a log was sponsored, not by whom.
+- An invitation takes no other entry and no file, and its own credentials cannot delete it (409). Once it is withdrawn or expired, its content is erased and it answers 410 with a `reason`, `deleted` or `expired`. It cannot sponsor a log.
 - A reverse proxy must let a request stay silent for 25 seconds. The relay holds up to 20,000 requests, 200 per log.
 - `usedBytes` is the size of the stored `data`. In `GET /api/log`, `maxBytes` is the account quota minus the size of its files, `0` when the quota is disabled.
 
@@ -236,12 +239,14 @@ A **space** is a group of people who share one or more lists. It has its own ran
 - **Moving things**: a task moved into or out of a shared list is re-created the same way. A project filed under a shared list becomes shared. A shared list cannot be filed under a personal project: stop sharing it first. **Stop sharing** leaves a personal copy to the person who does it and removes the list for the others.
 - **Archiving a shared list** archives it for everyone and moves its open tasks to the Inbox of the person who archives it.
 - **Reminders, focus and places** on a shared task stay personal. They travel in the personal log only. When someone moves the due date of a shared task, for instance by completing one that repeats, everyone's reminder moves with it.
-- **Invitation**: a link such as `https://<relay>/join#1.<secret>`. The part after `#` never reaches a server. The secret opens a small encrypted log that holds the space key, the space name, the name of the inviter and an expiry date (7 days by default, 90 at most). A link works for several people until it expires, is revoked, or a member is removed.
+- **Invitation**: a link such as `https://<relay>/join#1.<secret>`. The part after `#` never reaches a server. The secret opens a small encrypted log that says who invites, to which space and lists, and until when (7 days by default, 90 at most). The space key, encrypted with the same secret, is handed out apart, only once the person agrees to join. The relay accepts this log once: whoever has the link can neither change nor delete it. It erases it at the expiry date, by its own clock. A link works for several people until it expires, is revoked, or the key of the space changes.
+- **Revoking a link** also changes the key of the space when someone took it with this link and is not among the members. The other links of the space then stop working too. Opening a link just to see who invites does not count.
 - **Joining** needs no account on a relay: the space keeps its own address. The same person can join from several devices and appears once. Opening the link contacts the relay it names, to say who invites. When that relay is on the local network, the desktop and mobile apps ask first, and a web app served from a public address refuses.
-- **Removing a member** creates a new key and a new log. The new key is sealed for each remaining member with X25519, HKDF-SHA-256 and AES-256-GCM, and announced in the old log. The others follow at their next sync and keep the changes they made offline.
-- **Leaving** erases the space from your devices. The others keep everything.
+- **Removing a member** creates a new key and a new log. The new key is sealed for each remaining member with X25519, HKDF-SHA-256 and AES-256-GCM, and announced in the old log. The others follow at their next sync and keep the changes they made offline. When the old log has no room left for this, the device deletes entries that the new log carries anyway. An announcement that does not come from a member is ignored.
+- **Leaving** erases the space from your devices. The others keep everything. The first of their devices to see it changes the key, so the links of the space stop working. If your last changes cannot be sent, for instance because the log is full, the app asks before leaving without them.
+- **Being left out** of a change of key takes the space off your lists at once. Each device sets aside what it held, sends none of it, and asks whether to keep a copy, as personal lists, or to erase it. One answer is enough for all your devices.
 
-On a relay with closed signups, an existing account vouches for the logs it opens: spaces, invitations and changes of key. The app tells the relay which account vouches only after a first refusal, and never tells the relay of someone else. A person without an account there can join and take part, but cannot create a space, invite or remove anyone.
+On a relay with closed signups, an existing account vouches for the logs it opens: spaces, invitations and changes of key. The app tells the relay which account vouches only after a first refusal, and never tells the relay of someone else. A person without an account there can join and take part, but cannot create a space, invite or remove anyone, and their devices cannot change the key when someone leaves.
 
 The web app served by a relay reaches that relay only, because of its Content Security Policy. To join a space on another relay, use the web app of that relay, a desktop or mobile app, or the static build, whose origin the relay must list in `ALLOWED_ORIGINS`.
 
@@ -249,12 +254,13 @@ The web app served by a relay reaches that relay only, because of its Content Se
 
 The relay cannot read names, lists, tasks, members or keys. It can see:
 
-- one log per space, one per invitation, one per person who invites, and one per remaining member when someone is removed;
+- one log per space, one per invitation, one per person who invites, and one per remaining member when the key changes;
+- which logs are invitations, when they expire, and how many people took the key with each one. It knows them by a number that is different for every link, and gives these numbers to the author of the link;
 - on a relay with closed signups, which account vouched for a new log, at the moment it is created (it is not stored);
 - the IP address, time and size of each request, and so roughly how many devices use a space, when they are active and how much they write;
 - which logs are used from the same address, and so which accounts probably belong to the same group.
 
-A relay that lies can withhold entries, serve old ones or keep a revoked invitation alive until it expires. It cannot forge or change an entry without the key.
+A relay that lies can withhold entries, serve old ones, keep an invitation alive after it was revoked until the date written in it, or hide that someone took the key. It cannot forge or change an entry without the key.
 
 ### What a member can do
 
@@ -262,16 +268,22 @@ All the members have the same rights. A member, or anyone who gets their key, ca
 
 - read everything in the space, including what was written before they joined;
 - add, change or delete any list, task or file of the space, and pretend to be another member of it;
-- invite and remove people, and delete the log of the space from the relay. The devices keep their copy, and removing the culprit starts a new log from it.
+- invite and remove people, and delete the log of the space from the relay. The devices keep their copy, and removing the culprit starts a new log from it;
+- leave you out of a change of key. Your devices then set aside what they held and ask what to do with it.
 
-A member cannot reach your personal tasks, your master key, your reminders or your other spaces. Entries that make no sense are ignored, and a space that fails does not stop the others or the app.
+A member cannot reach your personal tasks, your master key, your reminders or your other spaces. Nor your other files: a device sends a file to a space only when it was added there from one of your devices, or came from there, even if a member adds a row that names it. Entries that make no sense are ignored, and a space that fails does not stop the others or the app.
 
 ### Limits to know
 
 - Someone who was removed keeps what they had already received. They read nothing written afterwards, except a change sent by a device that was already syncing at the very moment of the removal.
-- Someone who left on their own could still read the space with a modified app. Removing them from the members changes the key.
+- Someone who leaves on their own could still read the space with a modified app until a device of another member synchronizes and changes the key.
+- An invitation that expires does not change the key. Someone who took it with a modified app and never joined can still read the space: revoke the link before it expires, or remove a member, to change the key.
+- Someone who was away when a member was removed can find the space stopped if the removed member, with a modified app, deleted its old log and their messages from the relay in the meantime. They need a new invitation.
 - Someone who joins during the second or two that a removal takes may need a new invitation.
 - A member with a modified app can put a false key on another member's row. That person is then left out of the next change of key, and needs a new invitation, but nobody else receives the key in their place.
+- On a relay with closed signups, the logs opened while signups were still open keep the right to vouch for new ones. Whoever holds the key of such a space, a removed member included, can open logs there. Invitations never have this right.
+- A relay that is completely full (`MAX_TOTAL_BYTES`) refuses new logs, so nobody can be removed there until it has room again. The app says so and changes nothing.
+- A relay older than the app refuses nothing but does not know these invitations: creating a link fails with a message that asks to update the server, and nothing is left behind. The rest of sharing works.
 
 ## Connecting a device
 
