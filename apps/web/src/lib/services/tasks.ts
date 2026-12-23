@@ -86,6 +86,16 @@ export async function listAllTasks(db: Db): Promise<Task[]> {
   return db.select().from(tasks).where(notDeleted)
 }
 
+/** Every task of mine that must not ring, the deleted ones included. Shared tasks keep their reminder elsewhere. */
+export async function listTaskIdsWithoutReminder(db: Db): Promise<string[]> {
+  const isSilent = or(isNull(tasks.reminderAt), isNotNull(tasks.completedAt), isNotNull(tasks.deletedAt))
+  const rows = await db
+    .select({ id: tasks.id })
+    .from(tasks)
+    .where(and(isNull(tasks.spaceId), isSilent))
+  return rows.map(({ id }) => id)
+}
+
 export async function listOpenTasks(db: Db): Promise<Task[]> {
   return db
     .select()

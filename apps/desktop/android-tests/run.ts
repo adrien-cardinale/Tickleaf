@@ -57,6 +57,7 @@ async function crashes(): Promise<string> {
 const setup: Setup = {
   apk: setting("APK"),
   previousApk: setting("PREVIOUS_APK"),
+  unstoredApk: setting("UNSTORED_APK"),
   invitation: setting("INVITATION"),
   deviceLink: setting("DEVICE_LINK"),
   screenshots: setting("SCREENSHOTS"),

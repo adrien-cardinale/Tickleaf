@@ -73,7 +73,7 @@ jobs:
     name: Test on the emulator
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 90
     env:
       # Android 16 : le retour prédictif y est imposé aux apps qui visent cette version ou une suivante.
       SYSTEM_IMAGE: system-images;android-36;google_apis;x86_64
@@ -100,14 +100,15 @@ jobs:
           path: ${{ runner.temp }}/new
 
       # Une app ne se met à jour que par la même signature, et celle des versions publiées reste secrète :
-      # les deux APK sont donc signés de nouveau, par une clé jetable créée ici.
-      - name: Sign the new build and the last release with a throwaway key
+      # tous les APK sont donc signés de nouveau, par une clé jetable créée ici.
+      - name: Sign the new build and the published ones with a throwaway key
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           gh release download --pattern 'tickleaf_*.apk' --dir "$RUNNER_TEMP/previous"
-          ls -l "$RUNNER_TEMP/new" "$RUNNER_TEMP/previous"
+          gh release download v0.9.0 --pattern 'tickleaf_*.apk' --dir "$RUNNER_TEMP/unstored"
+          ls -l "$RUNNER_TEMP/new" "$RUNNER_TEMP/previous" "$RUNNER_TEMP/unstored"
           keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -storepass throwaway -alias test \
             -keyalg RSA -keysize 2048 -validity 2 -dname CN=test
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
@@ -115,8 +116,13 @@ jobs:
             --out "$RUNNER_TEMP/tickleaf.apk" "$RUNNER_TEMP"/new/*.apk
           "$apksigner" sign --ks "$RUNNER_TEMP/throwaway.jks" --ks-pass pass:throwaway \
             --out "$RUNNER_TEMP/previous.apk" "$RUNNER_TEMP"/previous/*.apk
-          echo "APK=$RUNNER_TEMP/tickleaf.apk" >> "$GITHUB_ENV"
-          echo "PREVIOUS_APK=$RUNNER_TEMP/previous.apk" >> "$GITHUB_ENV"
+          "$apksigner" sign --ks "$RUNNER_TEMP/throwaway.jks" --ks-pass pass:throwaway \
+            --out "$RUNNER_TEMP/unstored.apk" "$RUNNER_TEMP"/unstored/*.apk
+          {
+            echo "APK=$RUNNER_TEMP/tickleaf.apk"
+            echo "PREVIOUS_APK=$RUNNER_TEMP/previous.apk"
+            echo "UNSTORED_APK=$RUNNER_TEMP/unstored.apk"
+          } >> "$GITHUB_ENV"
 
       - name: Create the emulator
         run: |

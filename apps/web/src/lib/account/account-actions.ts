@@ -1,6 +1,7 @@
 import { stopFileSync } from "@/lib/files/file-sync-store"
 import { getLocalDatabase } from "@/lib/local-db/current-database"
 import { scheduleReminders } from "@/lib/reminders/reminder-notifications"
+import { forgetUnstoredReminders } from "@/lib/reminders/unstored-reminders"
 import { deleteServerAccount, stopSync } from "@/lib/sync/sync-store"
 import { removeAccount, setActiveAccount } from "./accounts"
 import { getCurrentAccount } from "./current-account"
@@ -18,7 +19,9 @@ export async function removeAccountFromDevice(): Promise<void> {
   await stopFileSync()
   await getLocalDatabase().erase()
   await cancelReminders()
-  await removeAccount(getCurrentAccount().id)
+  const { id } = getCurrentAccount()
+  forgetUnstoredReminders(id)
+  await removeAccount(id)
   window.location.reload()
 }
 

@@ -30,7 +30,15 @@ import type { ScreenNode } from "./screen"
 export type Scenario = { name: string; run: () => Promise<string | undefined> }
 
 /** What the workflow prepares: the packages, and links made on a real server. */
-export type Setup = { apk: string; previousApk: string; invitation: string; deviceLink: string; screenshots: string }
+export type Setup = {
+  apk: string
+  previousApk: string
+  /** 0.9.0 gave its reminders to Android without storing them. */
+  unstoredApk: string
+  invitation: string
+  deviceLink: string
+  screenshots: string
+}
 
 const ADD_TASK = "Add a task"
 const PAIRING_QUESTION = "Open this account on this device?"
@@ -39,6 +47,8 @@ const ANY_FIELD_OF_THE_TASK = /^Due date/
 const REMINDER_DELAY_MINUTES = 5
 // Time for three reminders, or for one and a restart of the phone.
 const REMINDERS_DELAY_MINUTES = 8
+// Time for three reminders in 0.9.0, whose ARM code the emulator translates, and for the upgrade.
+const UPGRADE_DELAY_MINUTES = 14
 // Without the "Alarms & reminders" permission, Android may hold an alarm for 75% of the wait, and at most one hour.
 const LONGEST_DELAY_SECONDS = REMINDER_DELAY_MINUTES * 60
 const LONGEST_EXACT_DELAY_SECONDS = 15
@@ -60,8 +70,8 @@ async function createAccount(startLabel: string): Promise<void> {
 async function launchOnToday(): Promise<void> {
   await forceStop()
   await launch()
-  const start = "Start using Tickleaf"
-  if ((await seeOneOf([start, ADD_TASK], 90)) === start) await createAccount(start)
+  const start = await seeOneOf(["Start using Tickleaf", "Create a key", ADD_TASK], 120)
+  if (typeof start === "string" && start !== ADD_TASK) await createAccount(start)
 }
 
 async function focusedField(): Promise<ScreenNode | null> {
@@ -108,7 +118,7 @@ async function startWithExactReminders(): Promise<void> {
   await launchOnToday()
 }
 
-async function closeTask(choice: RegExp): Promise<void> {
+async function closeTask(choice = ANY_FIELD_OF_THE_TASK): Promise<void> {
   await see(choice)
   await goBack()
   await seeNoMore(ANY_FIELD_OF_THE_TASK)
@@ -314,6 +324,14 @@ export function scenariosFor(setup: Setup): Scenario[] {
     return `Android may ring up to ${windowOf(alarm)} late`
   }
 
+  async function onlyThisOneRings(kept: string, silent: readonly string[], due: DueTime): Promise<string> {
+    const result = await ringWithTheAppClosed(kept, due, LONGEST_EXACT_DELAY_SECONDS)
+    await Bun.sleep(LONGEST_EXACT_DELAY_SECONDS * 1000)
+    for (const title of silent) check(!(await isNotified(title)), `“${title}” rang`)
+    await waitForAlarms(0, "An alarm is left: the reminder could ring twice")
+    return result
+  }
+
   async function onlyTheRemainingReminderRings() {
     const [removed, completed, kept] = ["Feed the fish", "Feed the hens", "Feed the horse"] as const
     await startWithExactReminders()
@@ -329,12 +347,7 @@ export function scenariosFor(setup: Setup): Scenario[] {
     await waitForAlarms(2, "The removed reminder keeps its alarm")
     await tap(`Complete: ${completed}`)
     await waitForAlarms(1, "The completed task keeps its alarm")
-
-    const result = await ringWithTheAppClosed(kept, due, LONGEST_EXACT_DELAY_SECONDS)
-    await Bun.sleep(LONGEST_EXACT_DELAY_SECONDS * 1000)
-    check(!(await isNotified(removed)), "The removed reminder rang")
-    check(!(await isNotified(completed)), "The reminder of the completed task rang")
-    return `the third one ${result}`
+    return `the third one ${await onlyThisOneRings(kept, [removed, completed], due)}`
   }
 
   async function settingsShowThePermission() {
@@ -429,6 +442,37 @@ export function scenariosFor(setup: Setup): Scenario[] {
     return "both packages signed again with a throwaway key"
   }
 
+  /** The new app must find the alarms that 0.9.0 left without a list. */
+  async function upgradeWithReminders() {
+    const [completed, removed, kept] = ["Renew the visa", "Renew the badge", "Renew the lease"] as const
+    await shell(`pm uninstall ${APP} || true`)
+    await adb("install", setup.unstoredApk)
+    await startWithExactReminders()
+    const due = await minutesFromNow(UPGRADE_DELAY_MINUTES)
+    for (const title of [completed, removed, kept]) {
+      await addTask(title, ` ${due.clock}`)
+      await remindAtTheDueTime(title)
+      await closeTask()
+    }
+    await waitForAlarms(3, "The three reminders of 0.9.0 do not have an alarm each")
+    await tap(`Complete: ${completed}`)
+    await seeNoMore(startsWith(completed))
+    await Bun.sleep(5000)
+    const before = (await alarmsOfTheApp()).length
+
+    await adb("install", "-r", setup.apk)
+    await launch()
+    await see(startsWith(kept), 120)
+    await waitForAlarms(2, "The task completed before the upgrade keeps its alarm")
+    await chooseReminder(removed, "No reminder")
+    await closeTask()
+    await waitForAlarms(1, "The reminder removed after the upgrade keeps its alarm")
+    await capture("14-reminders-after-upgrade")
+
+    const result = await onlyThisOneRings(kept, [completed, removed], due)
+    return `${before} alarms before the upgrade; the kept one ${result}`
+  }
+
   return [
     { name: "First start", run: firstStart },
     { name: "Quick add above the keyboard", run: quickAddAboveTheKeyboard },
@@ -443,5 +487,6 @@ export function scenariosFor(setup: Setup): Scenario[] {
     { name: "Pairing link, accepted with the app closed", run: pairingLinkOpensTheAccount },
     { name: "Upgrade from the last release", run: upgradeKeepsTheTasks },
     { name: "Reminder after a restart, app not opened", run: reminderAfterARestart },
+    { name: "Upgrade from 0.9.0, with reminders set there", run: upgradeWithReminders },
   ]
 }
