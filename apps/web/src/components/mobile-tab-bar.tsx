@@ -5,6 +5,7 @@ import { type NavigationItem, navigationItems, type SettingsItem, settingsItem }
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useSidebar } from "@/components/ui/sidebar"
 import { useToday } from "@/hooks/use-today"
+import { formatNumber } from "@/lib/format"
 import { labels } from "@/lib/labels"
 import { useTasks } from "@/lib/queries"
 
@@ -71,7 +72,7 @@ function MoreLink({ item, count }: { item: NavigationItem | SettingsItem; count:
       >
         <item.icon className="size-5 text-foreground-secondary" strokeWidth={1.4} aria-hidden="true" />
         <span className="flex-1">{item.title}</span>
-        {count > 0 && <span className="text-xs text-muted-foreground tabular-nums">{count}</span>}
+        {count > 0 && <span className="text-xs text-muted-foreground tabular-nums">{formatNumber(count)}</span>}
       </Link>
     </SheetClose>
   )

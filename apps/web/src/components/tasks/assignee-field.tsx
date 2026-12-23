@@ -31,7 +31,7 @@ export function AssigneeField({ task }: { task: Task }) {
           {members.map((member) => (
             <SelectItem key={member.id} value={member.id}>
               <MemberAvatar member={member} decorative />
-              {member.name}
+              <bdi>{member.name}</bdi>
             </SelectItem>
           ))}
         </SelectContent>

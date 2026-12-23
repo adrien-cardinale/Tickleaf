@@ -7,15 +7,15 @@ Task app inspired by Todoist. Local-first: data lives in the browser, the app in
 - Bun (workspaces), TypeScript.
 - `packages/core`: domain types, quick-add parser (French and English vocabularies), dates and due times, sorting, recurrence, reminder offsets, and the matrix, focus and place rules. No dependency.
 - `packages/db`: Drizzle SQLite schema, bundled migrations.
-- `apps/web`: React 19, Vite, TanStack Router and Query, Tailwind 4, shadcn/ui, sql.js, vite-plugin-pwa, Leaflet for the map, DM Sans bundled through Fontsource. Encryption lives in `src/lib/crypto`, synchronization in `src/lib/sync`, the French and English interface strings in `src/lib/i18n` (`fr.ts`, `en.ts`).
+- `apps/web`: React 19, Vite, TanStack Router and Query, Tailwind 4, shadcn/ui, sql.js, vite-plugin-pwa, Leaflet for the map, DM Sans bundled through Fontsource. Encryption lives in `src/lib/crypto`, synchronization in `src/lib/sync`, the interface strings in `src/lib/i18n` (`fr.ts`, `en.ts`, the other languages in `translations/`; rules in [`TRANSLATING.md`](apps/web/src/lib/i18n/TRANSLATING.md)).
 - `apps/desktop`: Tauri 2 shell for Windows, macOS, Linux, Android and iOS. It packages the `apps/web` build made with `--mode desktop`. The `src-tauri/plugins/geofence` plugin registers place zones with Android, and `src-tauri/plugins/ios-native` holds what iOS needs in Swift (reminders, share sheet, keyboard).
 - `apps/server`: Hono relay on `bun:sqlite`. It stores a log of encrypted blobs and serves the web build. No business logic.
 
 ## Languages
 
-The interface exists in French and English. **Settings › Language** switches between **Français** and **English**, and the app reloads in the chosen language. The choice is stored per device. Without a choice, the app follows the system language: French when it starts with `fr`, English otherwise.
+The interface exists in French, English, German and Arabic, and is ready for 36 more languages, right-to-left ones included. **Settings › Language** switches between them, and the app reloads in the chosen language. The choice is stored per device. Without a choice, the app takes the first language of the system that it knows, English otherwise. Only the texts of that language are downloaded and kept offline. Dates, times, numbers and the first day of the week follow the region of the device.
 
-Quick add reads the active language: `demain à 14h` in French, `tomorrow at 2pm` in English. The CSV export uses the column names of the active language.
+Quick add reads French in the French interface (`demain à 14h`) and English in the others (`tomorrow at 2pm`), where dates and times in numbers work too (`24.12. 14:30`). The CSV export uses the column names of the active language.
 
 The public site under `site/` comes in both languages too: English at the root, French under `site/fr/`, with a language switch in the header.
 

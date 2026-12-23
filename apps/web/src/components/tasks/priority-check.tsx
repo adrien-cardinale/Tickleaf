@@ -25,7 +25,7 @@ export function PriorityCheck({ priority, done, label, onToggle }: PriorityCheck
       onClick={onToggle}
       aria-label={label}
       aria-pressed={done}
-      className="group/check -mr-3 grid h-11 w-12 shrink-0 place-items-center outline-none md:mt-0.5 md:mr-0 md:size-[18px] md:rounded-full md:focus-visible:ring-2 md:focus-visible:ring-ring md:pointer-coarse:size-[22px]"
+      className="group/check -me-3 grid h-11 w-12 shrink-0 place-items-center outline-none md:mt-0.5 md:me-0 md:size-[18px] md:rounded-full md:focus-visible:ring-2 md:focus-visible:ring-ring md:pointer-coarse:size-[22px]"
     >
       <span
         className={cn(

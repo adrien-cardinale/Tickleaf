@@ -30,8 +30,10 @@ function ImageDialog({ opened, onClose }: { opened: OpenedImage | null; onClose:
   return (
     <Dialog open={opened !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-3xl">
-        <DialogHeader className="pr-8 text-left">
-          <DialogTitle className="leading-snug [overflow-wrap:anywhere]">{opened?.name}</DialogTitle>
+        <DialogHeader className="pe-8 text-start">
+          <DialogTitle className="leading-snug [overflow-wrap:anywhere]">
+            <bdi>{opened?.name}</bdi>
+          </DialogTitle>
           <DialogDescription className="sr-only">{text.previewDescription}</DialogDescription>
         </DialogHeader>
         {opened && (
@@ -71,12 +73,12 @@ function FileItem({ attachment, busy, onOpen, onSave, onRemove }: FileItemProps)
   const { id, name, size } = attachment
   const status = useFileStatus(id)
   return (
-    <li className="flex min-w-0 items-center gap-0.5 rounded-2xl bg-app pr-1">
+    <li className="flex min-w-0 items-center gap-0.5 rounded-2xl bg-app pe-1">
       <button
         type="button"
         onClick={onOpen}
         disabled={busy}
-        className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl py-1.5 pr-1 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl py-1.5 pe-1 ps-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="grid size-9 shrink-0 place-items-center">
           <FileThumbnail attachment={attachment} busy={busy} />
@@ -84,7 +86,7 @@ function FileItem({ attachment, busy, onOpen, onSave, onRemove }: FileItemProps)
         <span className="min-w-0">
           <span className="sr-only">{text.open(name)}</span>
           <span className="block truncate text-[13px] font-medium" title={name} aria-hidden="true">
-            {name}
+            <bdi>{name}</bdi>
           </span>
           <span className="block truncate text-xs text-muted-foreground">
             {text.detail(fileTypeName(attachment), fileSize(size))}

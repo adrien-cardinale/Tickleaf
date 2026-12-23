@@ -26,13 +26,13 @@ function TargetButton({ name, depth, current, onSelect }: TargetButtonProps) {
         type="button"
         onClick={onSelect}
         aria-current={current ? "true" : undefined}
-        style={{ paddingLeft: `${0.5 + depth * 1.25}rem` }}
+        style={{ paddingInlineStart: `${0.5 + depth * 1.25}rem` }}
         className={cn(
-          "flex h-8 w-full items-center gap-2 rounded-lg pr-2 text-left text-sm hover:bg-app focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          "flex h-8 w-full items-center gap-2 rounded-lg pe-2 text-start text-sm hover:bg-app focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
           current && "font-medium",
         )}
       >
-        <span className="min-w-0 flex-1 truncate">{name}</span>
+        <bdi className="min-w-0 flex-1 truncate">{name}</bdi>
         {current && <Check className="size-4 shrink-0" aria-hidden="true" />}
       </button>
     </li>

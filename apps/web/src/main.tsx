@@ -1,73 +1,17 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { createRouter, RouterProvider } from "@tanstack/react-router"
-import { ThemeProvider } from "next-themes"
-import { StrictMode } from "react"
-import { createRoot } from "react-dom/client"
-import { PwaUpdater } from "@/components/pwa-updater"
-import { AppBoot } from "@/components/startup/app-boot"
-import { Toaster } from "@/components/ui/sonner"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import { bootApp } from "@/lib/boot"
-import { listenForDeepLinks } from "@/lib/deep-links"
-import { activeLanguage } from "@/lib/i18n/locale"
-import { prepareIosShell } from "@/lib/ios-shell"
-import { blockNativeContextMenu } from "@/lib/native-context-menu"
-import { isDesktopBuild, isTauri } from "@/lib/runtime"
-import { APP_SCROLL_SELECTOR } from "@/lib/scroll"
-import { routeTree } from "./routeTree.gen"
+import { startLanguage } from "@/lib/i18n/start-language"
 import "@fontsource-variable/dm-sans"
 import "./index.css"
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { retry: false, refetchOnWindowFocus: false, staleTime: Number.POSITIVE_INFINITY },
-    mutations: { retry: false },
-  },
-})
-
-const boot = () => bootApp(queryClient)
-
-document.documentElement.lang = activeLanguage
-
-if (isTauri()) blockNativeContextMenu()
-prepareIosShell()
-listenForDeepLinks().catch((error: unknown) => console.warn("Liens tickleaf:// indisponibles", error))
-
-const router = createRouter({
-  routeTree,
-  basepath: import.meta.env.BASE_URL,
-  context: { queryClient },
-  defaultPreload: "intent",
-  defaultPreloadStaleTime: 0,
-  scrollRestoration: true,
-  scrollToTopSelectors: [APP_SCROLL_SELECTOR],
-})
-
-declare module "@tanstack/react-router" {
-  interface Register {
-    router: typeof router
-  }
+// No text can be shown when none could be loaded: the button only carries a symbol.
+function offerReload(error: unknown): void {
+  console.error(error)
+  const button = document.createElement("button")
+  button.textContent = "↻ Tickleaf"
+  button.className = "m-auto grid h-dvh w-full place-items-center text-2xl"
+  button.addEventListener("click", () => window.location.reload())
+  document.getElementById("root")?.replaceChildren(button)
 }
 
-const rootElement = document.getElementById("root")
-if (!rootElement) throw new Error("Élément #root introuvable")
-
-createRoot(rootElement).render(
-  <StrictMode>
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <AppBoot boot={boot}>
-            <RouterProvider router={router} />
-            {!isDesktopBuild() && <PwaUpdater />}
-          </AppBoot>
-          <Toaster
-            position="bottom-center"
-            offset={{ bottom: "calc(var(--bottom-inset) + 24px)" }}
-            mobileOffset={{ bottom: "calc(var(--bottom-inset) + 12px)" }}
-          />
-        </TooltipProvider>
-      </QueryClientProvider>
-    </ThemeProvider>
-  </StrictMode>,
-)
+startLanguage()
+  .then(() => import("./app"))
+  .catch(offerReload)

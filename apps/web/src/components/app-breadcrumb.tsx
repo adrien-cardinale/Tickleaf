@@ -44,7 +44,7 @@ export function AppBreadcrumb() {
               params={{ projectId: ancestor.id }}
               className="truncate rounded-sm hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-              {ancestor.name}
+              <bdi>{ancestor.name}</bdi>
             </Link>
             <span aria-hidden="true">/</span>
           </li>
@@ -53,7 +53,7 @@ export function AppBreadcrumb() {
           aria-current="page"
           className="min-w-0 truncate font-medium text-foreground max-md:font-normal max-md:text-foreground-secondary"
         >
-          {trail.current}
+          <bdi>{trail.current}</bdi>
         </li>
       </ol>
     </nav>

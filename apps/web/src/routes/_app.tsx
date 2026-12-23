@@ -67,10 +67,10 @@ function AppShell({ children }: { children: ReactNode }) {
         <AppSidebar />
         <SidebarInset className="max-md:bg-app">
           <header className="sticky top-0 z-10 flex shrink-0 items-center gap-1 bg-app px-2 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-1 md:static md:gap-3 md:border-b md:border-border-inner md:bg-background md:px-5 md:py-3">
-            <SidebarTrigger className="-ml-1 rounded-full text-foreground-secondary max-md:hidden" />
+            <SidebarTrigger className="-ms-1 rounded-full text-foreground-secondary max-md:hidden" />
             <MobileMenuButton />
             <AppBreadcrumb />
-            <SyncIndicator className="ml-auto max-w-[45%] pr-2 text-[13px] md:hidden [&_[data-slot=sync-dot]]:size-[7px]" />
+            <SyncIndicator className="ms-auto max-w-[45%] pe-2 text-[13px] md:hidden [&_[data-slot=sync-dot]]:size-[7px]" />
             <SearchField />
             <ShortcutsButton />
           </header>

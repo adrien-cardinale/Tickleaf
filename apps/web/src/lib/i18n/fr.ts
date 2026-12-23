@@ -4,6 +4,7 @@ function plural(count: number, singular: string, pluralForm: string): string {
   return count > 1 ? pluralForm : singular
 }
 
+/** The rules for a new text, a new language and the screens that show them are in TRANSLATING.md. */
 export const fr = {
   app: {
     name: "Tickleaf",
@@ -110,7 +111,15 @@ export const fr = {
     placeholderProject: (project: string) => `Ajouter une tâche dans ${project}…`,
     submit: "Ajouter",
     hintLabel: "Syntaxe reconnue",
-    hintTokens: ["demain", "à 14h", "chaque lundi et jeudi", "!focus", "p1…p4", "#Projet", "@étiquette"],
+    hintTokens: [
+      "demain",
+      "à 14h",
+      "chaque lundi et jeudi",
+      "!focus",
+      "p1…p4",
+      "#Projet",
+      "@étiquette",
+    ] as readonly string[],
   },
   views: {
     today: {
@@ -812,7 +821,7 @@ export const fr = {
     },
   },
   errors: {
-    invalidKey: "Clé invalide : vérifie qu'elle est complète et sans faute de frappe",
+    invalidKey: "Clé invalide : vérifie qu’elle est complète et sans faute de frappe",
     unreadableData: "Données illisibles : la clé ne correspond pas ou les données sont corrompues",
     invalidDeviceLink: "QR code invalide : il ne vient pas de Tickleaf",
     unknownDatabaseFormat: "Base locale illisible : format inconnu",

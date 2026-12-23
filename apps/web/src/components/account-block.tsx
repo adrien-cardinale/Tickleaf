@@ -8,7 +8,7 @@ import { useSidebar } from "@/components/ui/sidebar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { activeAccount } from "@/lib/account/account-index"
 import { useDeviceAccounts } from "@/lib/account/accounts-query"
-import { activeLanguage } from "@/lib/i18n/locale"
+import { activeLanguage, sideAfter } from "@/lib/i18n/locale"
 import { labels } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
@@ -36,7 +36,7 @@ function AccountMenu() {
             <button
               type="button"
               className={cn(
-                "relative flex min-w-0 flex-1 items-center gap-2.5 text-left group-data-[collapsible=icon]:flex-none pointer-coarse:after:absolute pointer-coarse:after:-inset-2",
+                "relative flex min-w-0 flex-1 items-center gap-2.5 text-start group-data-[collapsible=icon]:flex-none pointer-coarse:after:absolute pointer-coarse:after:-inset-2",
                 ROUND_CONTROL,
               )}
             >
@@ -53,7 +53,7 @@ function AccountMenu() {
             </button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
-        <TooltipContent side="right" align="center" hidden={state !== "collapsed" || isMobile}>
+        <TooltipContent side={sideAfter} align="center" hidden={state !== "collapsed" || isMobile}>
           {accountLabel}
         </TooltipContent>
       </Tooltip>
@@ -88,7 +88,9 @@ function SettingsLink({ onNavigate }: { onNavigate: () => void }) {
           <settingsItem.icon />
         </Link>
       </TooltipTrigger>
-      <TooltipContent side={state === "collapsed" && !isMobile ? "right" : "top"}>{settingsItem.title}</TooltipContent>
+      <TooltipContent side={state === "collapsed" && !isMobile ? sideAfter : "top"}>
+        {settingsItem.title}
+      </TooltipContent>
     </Tooltip>
   )
 }

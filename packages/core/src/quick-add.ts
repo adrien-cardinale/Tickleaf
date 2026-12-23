@@ -1,4 +1,5 @@
 import { englishVocabulary } from "./quick-add-en"
+import { fallbackVocabulary } from "./quick-add-fallback"
 import { frenchVocabulary } from "./quick-add-fr"
 import { extractRepeat } from "./quick-add-repeat"
 import type { QuickAddVocabulary } from "./quick-add-vocabulary"
@@ -19,7 +20,7 @@ export type QuickAddResult = {
   labels?: string[]
 }
 
-const VOCABULARIES: Record<Language, QuickAddVocabulary> = {
+const VOCABULARIES: Partial<Record<Language, QuickAddVocabulary>> = {
   fr: frenchVocabulary,
   en: englishVocabulary,
 }
@@ -101,7 +102,7 @@ function withoutAnchor(recurrence: Recurrence | null): Recurrence | null {
 }
 
 export function parseQuickAdd(input: string, today: IsoDate, language: Language): QuickAddResult {
-  const vocabulary = VOCABULARIES[language]
+  const vocabulary = VOCABULARIES[language] ?? fallbackVocabulary(language)
   const { text, urls } = hideUrls(input.trim())
   const focused = extractFocus(text, today)
   const labelled = extractLabels(focused.text)

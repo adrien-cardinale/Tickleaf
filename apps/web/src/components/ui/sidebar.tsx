@@ -2,7 +2,9 @@
 
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
+import { sideAfter } from "@/lib/i18n/locale"
 import { labels } from "@/lib/labels"
+import { shortcutKey } from "@/lib/shortcut-key"
 import { cn } from "@/lib/utils"
 import { PanelLeftIcon } from "lucide-react"
 import { Slot } from "radix-ui"
@@ -93,7 +95,7 @@ function SidebarProvider({
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
-        event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
+        shortcutKey(event) === SIDEBAR_KEYBOARD_SHORTCUT &&
         (event.metaKey || event.ctrlKey)
       ) {
         event.preventDefault()
@@ -224,8 +226,8 @@ function Sidebar({
         className={cn(
           "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex",
           side === "left"
-            ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
-            : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
+            ? "start-0 group-data-[collapsible=offcanvas]:start-[calc(var(--sidebar-width)*-1)]"
+            : "end-0 group-data-[collapsible=offcanvas]:end-[calc(var(--sidebar-width)*-1)]",
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
             : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)",
@@ -265,7 +267,7 @@ function SidebarTrigger({
       }}
       {...props}
     >
-      <PanelLeftIcon />
+      <PanelLeftIcon className="rtl:-scale-x-100" />
       <span className="sr-only">{labels.shortcuts.toggleSidebar}</span>
     </Button>
   )
@@ -283,12 +285,12 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
       onClick={toggleSidebar}
       title={labels.shortcuts.toggleSidebar}
       className={cn(
-        "absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-border sm:flex",
+        "absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 rtl:translate-x-1/2 transition-all ease-linear group-data-[side=left]:-end-4 group-data-[side=right]:start-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-border sm:flex",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
         "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
-        "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
-        "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
-        "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
+        "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:start-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
+        "[[data-side=left][data-collapsible=offcanvas]_&]:-end-2",
+        "[[data-side=right][data-collapsible=offcanvas]_&]:-start-2",
         className
       )}
       {...props}
@@ -302,7 +304,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
       data-slot="sidebar-inset"
       className={cn(
         "relative flex w-full min-w-0 flex-1 flex-col bg-background",
-        "md:mt-[calc(0.75rem+env(safe-area-inset-top))] md:mr-3 md:mb-3 md:h-[calc(100svh-1.5rem-env(safe-area-inset-top))] md:overflow-hidden md:rounded-[20px] md:border md:border-border",
+        "md:mt-[calc(0.75rem+env(safe-area-inset-top))] md:me-3 md:mb-3 md:h-[calc(100svh-1.5rem-env(safe-area-inset-top))] md:overflow-hidden md:rounded-[20px] md:border md:border-border",
         className
       )}
       {...props}
@@ -418,7 +420,7 @@ function SidebarGroupAction({
       data-slot="sidebar-group-action"
       data-sidebar="group-action"
       className={cn(
-        "absolute -top-[3px] right-3 flex aspect-square w-[22px] items-center justify-center rounded-full p-0 text-foreground-secondary ring-ring outline-hidden transition-transform hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+        "absolute -top-[3px] end-3 flex aspect-square w-[22px] items-center justify-center rounded-full p-0 text-foreground-secondary ring-ring outline-hidden transition-transform hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
         "after:absolute after:-inset-2 md:after:hidden",
         "group-data-[collapsible=icon]:hidden",
         className
@@ -465,7 +467,7 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button flex w-full items-center gap-2.5 overflow-hidden rounded-full px-3 py-2 text-left text-sm font-medium text-foreground-secondary ring-ring ring-offset-sidebar outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-offset-1 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-primary data-[active=true]:font-semibold data-[active=true]:text-primary-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
+  "peer/menu-button flex w-full items-center gap-2.5 overflow-hidden rounded-full px-3 py-2 text-start text-sm font-medium text-foreground-secondary ring-ring ring-offset-sidebar outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pe-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-offset-1 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-primary data-[active=true]:font-semibold data-[active=true]:text-primary-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -525,7 +527,7 @@ function SidebarMenuButton({
     <Tooltip>
       <TooltipTrigger asChild>{button}</TooltipTrigger>
       <TooltipContent
-        side="right"
+        side={sideAfter}
         align="center"
         hidden={state !== "collapsed" || isMobile}
         {...tooltip}
@@ -550,7 +552,7 @@ function SidebarMenuAction({
       data-slot="sidebar-menu-action"
       data-sidebar="menu-action"
       className={cn(
-        "absolute top-2 right-2 flex aspect-square w-5 items-center justify-center rounded-full p-0 text-muted-foreground ring-ring outline-hidden transition-transform peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[active=true]/menu-button:text-primary-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 pointer-coarse:top-3 [&>svg]:size-4 [&>svg]:shrink-0",
+        "absolute top-2 end-2 flex aspect-square w-5 items-center justify-center rounded-full p-0 text-muted-foreground ring-ring outline-hidden transition-transform peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[active=true]/menu-button:text-primary-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 pointer-coarse:top-3 [&>svg]:size-4 [&>svg]:shrink-0",
         "after:absolute after:-inset-2 md:after:hidden",
         "group-data-[collapsible=icon]:hidden",
         showOnHover &&
@@ -571,7 +573,7 @@ function SidebarMenuBadge({
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        "pointer-events-none absolute top-2 right-3 flex h-5 min-w-5 items-center justify-end text-xs font-normal text-muted-foreground tabular-nums select-none pointer-coarse:top-3",
+        "pointer-events-none absolute top-2 end-3 flex h-5 min-w-5 items-center justify-end text-xs font-normal text-muted-foreground tabular-nums select-none pointer-coarse:top-3",
         "peer-data-[active=true]/menu-button:text-primary-count",
         "group-data-[collapsible=icon]:hidden",
         className
@@ -624,7 +626,7 @@ function SidebarMenuSub({ className, ...props }: React.ComponentProps<"ul">) {
       data-slot="sidebar-menu-sub"
       data-sidebar="menu-sub"
       className={cn(
-        "mt-0.5 ml-[15px] flex min-w-0 flex-col gap-0.5 border-l border-border-tree pl-2",
+        "mt-0.5 ms-[15px] flex min-w-0 flex-col gap-0.5 border-s border-border-tree ps-2",
         "group-data-[collapsible=icon]:hidden",
         className
       )}

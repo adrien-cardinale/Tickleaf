@@ -1,5 +1,5 @@
 import type { Attachment } from "@tickleaf/core"
-import { activeLanguage, LOCALE_TAGS } from "@/lib/i18n/locale"
+import { formatNumber } from "@/lib/format"
 import { labels } from "@/lib/labels"
 
 const UNITS = ["kilobyte", "megabyte", "gigabyte"] as const
@@ -14,12 +14,12 @@ export function fileSize(bytes: number): string {
     value /= 1000
     unit += 1
   }
-  return new Intl.NumberFormat(LOCALE_TAGS[activeLanguage], {
+  return formatNumber(value, {
     style: "unit",
     unit: UNITS[unit],
     unitDisplay: "short",
     maximumFractionDigits: value < 10 ? 1 : 0,
-  }).format(value)
+  })
 }
 
 export function fileTypeName({ name, contentType }: Pick<Attachment, "name" | "contentType">): string {

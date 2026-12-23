@@ -12,6 +12,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { useKnownLabels } from "@/hooks/use-known-labels"
+import { formatNumber } from "@/lib/format"
 import { labels } from "@/lib/labels"
 
 /** The labels of the open tasks; the group is absent as long as there is none. */
@@ -30,7 +31,7 @@ export function SidebarLabels({ onNavigate }: { onNavigate: () => void }) {
             const isActive = active !== undefined && labelKey(active) === labelKey(name)
             return (
               <SidebarMenuItem key={name}>
-                <SidebarMenuButton asChild isActive={isActive} tooltip={name} className="h-8.5 pr-9">
+                <SidebarMenuButton asChild isActive={isActive} tooltip={name} className="h-8.5 pe-9">
                   <Link
                     to="/label/$label"
                     params={{ label: name }}
@@ -39,10 +40,10 @@ export function SidebarLabels({ onNavigate }: { onNavigate: () => void }) {
                     aria-current={isActive ? "page" : undefined}
                   >
                     <Tag />
-                    <span>{name}</span>
+                    <bdi>{name}</bdi>
                   </Link>
                 </SidebarMenuButton>
-                <SidebarMenuBadge className="top-[7px]">{open}</SidebarMenuBadge>
+                <SidebarMenuBadge className="top-[7px]">{formatNumber(open)}</SidebarMenuBadge>
               </SidebarMenuItem>
             )
           })}

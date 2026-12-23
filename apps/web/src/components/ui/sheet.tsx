@@ -83,9 +83,9 @@ function SheetContent({
           (side === "left" || side === "right") &&
             "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
           side === "right" &&
-            "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
+            "inset-y-0 end-0 h-full w-3/4 border-s data-[state=closed]:slide-out-to-end data-[state=open]:slide-in-from-end sm:max-w-sm",
           side === "left" &&
-            "inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
+            "inset-y-0 start-0 h-full w-3/4 border-e data-[state=closed]:slide-out-to-start data-[state=open]:slide-in-from-start sm:max-w-sm",
           side === "top" &&
             "inset-x-0 top-0 h-auto border-b pt-[env(safe-area-inset-top)] data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
           side === "bottom" &&
@@ -98,7 +98,7 @@ function SheetContent({
         {showCloseButton && (
           <SheetPrimitive.Close
             className={cn(
-              "absolute right-2 grid size-8 place-items-center rounded-full text-muted-foreground pointer-coarse:size-11 ring-offset-background transition-colors hover:bg-app hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 outline-hidden disabled:pointer-events-none",
+              "absolute end-2 grid size-8 place-items-center rounded-full text-muted-foreground pointer-coarse:size-11 ring-offset-background transition-colors hover:bg-app hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 outline-hidden disabled:pointer-events-none",
               side === "bottom" ? "top-2" : "top-[calc(0.5rem+env(safe-area-inset-top))]"
             )}
           >

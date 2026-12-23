@@ -126,7 +126,9 @@ function SearchStatus({ search, onPick }: { search: SearchState; onPick: (result
       title={result.label}
       onClick={() => onPick(result)}
     >
-      <span className="truncate">{result.label}</span>
+      <span className="truncate">
+        <bdi>{result.label}</bdi>
+      </span>
     </Button>
   ))
 }

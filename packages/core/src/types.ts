@@ -2,7 +2,49 @@ import type { Place } from "./places"
 import type { ProjectColor } from "./projects"
 import type { Recurrence } from "./recurrence"
 
-export const LANGUAGES = ["fr", "en"] as const
+/** The languages the interface can be offered in; fr and en are the sources, the others are translations. */
+export const LANGUAGES = [
+  "fr",
+  "en",
+  "ar",
+  "bg",
+  "ca",
+  "cs",
+  "da",
+  "de",
+  "el",
+  "es",
+  "fa",
+  "fi",
+  "he",
+  "hi",
+  "hr",
+  "hu",
+  "id",
+  "it",
+  "ja",
+  "ko",
+  "lt",
+  "lv",
+  "ms",
+  "nb",
+  "nl",
+  "pl",
+  "pt-BR",
+  "pt-PT",
+  "ro",
+  "ru",
+  "sk",
+  "sl",
+  "sv",
+  "th",
+  "tr",
+  "uk",
+  "ur",
+  "vi",
+  "zh-Hans",
+  "zh-Hant",
+] as const
 
 export type Language = (typeof LANGUAGES)[number]
 

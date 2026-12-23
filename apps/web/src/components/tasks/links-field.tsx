@@ -29,7 +29,7 @@ function LinkChip({ link, onRemove }: { link: TaskLink; onRemove: () => void }) 
       {url === null ? (
         <span title={text.blocked(link.url)} className={cn(CHIP_CONTENT_CLASS, "text-muted-foreground")}>
           <Link2Off aria-hidden="true" />
-          <span className="truncate line-through">{title}</span>
+          <bdi className="truncate line-through">{title}</bdi>
         </span>
       ) : (
         <a
@@ -42,7 +42,7 @@ function LinkChip({ link, onRemove }: { link: TaskLink; onRemove: () => void }) 
           className={cn(CHIP_CONTENT_CLASS, "hover:underline")}
         >
           <ExternalLink aria-hidden="true" />
-          <span className="truncate">{title}</span>
+          <bdi className="truncate">{title}</bdi>
           {link.app !== "" && <span className="shrink-0 font-normal text-muted-foreground">{link.app}</span>}
         </a>
       )}

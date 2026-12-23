@@ -33,7 +33,7 @@ export function ForgetDeviceButton({ pendingCount }: { pendingCount: number }) {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button variant="ghost" className="text-destructive hover:text-destructive">
-          <LogOut />
+          <LogOut className="rtl:-scale-x-100" />
           {labels.settings.device.forget}
         </Button>
       </AlertDialogTrigger>

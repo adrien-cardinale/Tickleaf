@@ -12,6 +12,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
     "test": "bun test",
+    "i18n:check": "bun scripts/i18n-check.ts",
+    "i18n:register": "bun scripts/i18n-register.ts",
     "icons": "bun scripts/make-icons.ts"
   },
   "dependencies": {

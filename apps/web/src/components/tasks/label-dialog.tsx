@@ -44,7 +44,7 @@ export function LabelDialog({ open, onOpenChange, onAdd }: LabelDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined} className="sm:max-w-sm">
-        <DialogHeader className="text-left">
+        <DialogHeader className="text-start">
           <DialogTitle>{text.add}</DialogTitle>
         </DialogHeader>
         <LabelForm

@@ -1,6 +1,7 @@
 import { Pause, Play, RotateCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { Countdown } from "@/hooks/use-countdown"
+import { formatNumber } from "@/lib/format"
 import { labels } from "@/lib/labels"
 
 export const FOCUS_DURATIONS: readonly number[] = [15, 25, 45]
@@ -15,7 +16,8 @@ type FocusTimerProps = {
 function formatCountdown(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+  const twoDigits = (value: number) => formatNumber(value, { minimumIntegerDigits: 2 })
+  return `${twoDigits(minutes)}:${twoDigits(seconds)}`
 }
 
 function DurationPicker({ minutes, onMinutesChange }: Omit<FocusTimerProps, "countdown">) {

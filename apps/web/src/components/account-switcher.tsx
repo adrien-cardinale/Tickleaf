@@ -26,7 +26,9 @@ export function AccountSwitcherItems() {
           disabled={account.id === index.activeId}
           onClick={() => openAccount(account.id)}
         >
-          <span className="min-w-0 flex-1 truncate">{account.label}</span>
+          <span className="min-w-0 flex-1 truncate">
+            <bdi>{account.label}</bdi>
+          </span>
           {account.id === index.activeId && <Check />}
         </DropdownMenuItem>
       ))}

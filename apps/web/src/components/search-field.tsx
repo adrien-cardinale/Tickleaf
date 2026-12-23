@@ -17,7 +17,7 @@ export function SearchField() {
   return (
     <label
       htmlFor={SEARCH_INPUT_ID}
-      className="ml-auto hidden w-[300px] max-w-full items-center gap-2 rounded-full bg-app px-3.5 py-[7px] text-muted-foreground focus-within:ring-2 focus-within:ring-ring md:flex"
+      className="ms-auto hidden w-[300px] max-w-full items-center gap-2 rounded-full bg-app px-3.5 py-[7px] text-muted-foreground focus-within:ring-2 focus-within:ring-ring md:flex"
     >
       <Search className="size-3.5 shrink-0" aria-hidden="true" />
       <span className="sr-only">{labels.search.label}</span>

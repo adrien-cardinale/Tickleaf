@@ -141,7 +141,7 @@ function LabelsMenu({ targets, onLabel, onCreate }: LabelsMenuProps) {
           const checked = targets.every((target) => hasLabel(target, name))
           return (
             <ContextMenuCheckboxItem key={name} checked={checked} onSelect={() => onLabel(name, !checked)}>
-              <span className="truncate">{name}</span>
+              <bdi className="truncate">{name}</bdi>
             </ContextMenuCheckboxItem>
           )
         })}
@@ -174,7 +174,7 @@ export function TaskContextMenu({ task, today, children }: TaskContextMenuProps)
           {selected ? <SquareDashed /> : <SquareCheck />} {selected ? text.deselect : text.select}
         </ContextMenuItem>
         <ContextMenuItem onSelect={() => openTask(task.id)}>
-          <PanelRight /> {text.open}
+          <PanelRight className="rtl:-scale-x-100" /> {text.open}
         </ContextMenuItem>
         <ContextMenuItem onSelect={complete}>
           {done ? <RotateCcw /> : <Check />} {done ? text.reopen : text.complete}
@@ -237,7 +237,7 @@ export function TaskContextMenu({ task, today, children }: TaskContextMenuProps)
                 onSelect={() => patch({ projectId: project.id })}
               >
                 <ProjectDot color={project.color} />
-                {project.name}
+                <bdi>{project.name}</bdi>
               </ContextMenuCheckboxItem>
             ))}
           </ContextMenuSubContent>

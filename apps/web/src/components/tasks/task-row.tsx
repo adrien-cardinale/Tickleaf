@@ -15,10 +15,18 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { useWorkspace } from "@/components/workspace-context"
 import { useTaskActions } from "@/hooks/use-task-actions"
 import { useAttachments } from "@/lib/files/use-attachments"
-import { dueWithTimeLabel, foreignDueTimeZone, joinWords, recurrenceLabel } from "@/lib/format"
+import {
+  dueWithTimeLabel,
+  foreignDueTimeZone,
+  formatNumber,
+  formatTime,
+  joinWords,
+  recurrenceLabel,
+} from "@/lib/format"
 import { labels } from "@/lib/labels"
 import { useMembers, useProjects, useSubtasks } from "@/lib/queries"
 import { deviceTimeZone } from "@/lib/services/clock"
+import { shortcutKey } from "@/lib/shortcut-key"
 import { hasAnyModifier, isModifierKey, TASK_ROW_ATTRIBUTE, TOGGLE_TASK_KEYS } from "@/lib/shortcuts"
 import { cn } from "@/lib/utils"
 import { MemberAvatar } from "./member-avatar"
@@ -45,7 +53,7 @@ function placeText(task: Task, detail: string | undefined): string {
 function SavedTimeZone({ task }: { task: Task }) {
   const zone = foreignDueTimeZone(task, deviceTimeZone())
   if (zone === null || task.dueTime === null) return null
-  return <span className="opacity-70">{labels.due.savedTime(task.dueTime, zone)}</span>
+  return <span className="opacity-70">{labels.due.savedTime(formatTime(task.dueTime), zone)}</span>
 }
 
 function LabelPills({ names }: { names: readonly string[] }) {
@@ -54,7 +62,7 @@ function LabelPills({ names }: { names: readonly string[] }) {
     <span className="flex min-w-0 flex-wrap gap-1" role="img" aria-label={labels.labels.onTask(joinWords(names))}>
       {names.map((name) => (
         <span key={name} className="max-w-40 truncate rounded-full border border-border px-1.5 leading-[18px]">
-          {name}
+          <bdi>{name}</bdi>
         </span>
       ))}
     </span>
@@ -66,7 +74,7 @@ function FileCount({ count }: { count: number }) {
   return (
     <span className="inline-flex items-center gap-1" role="img" aria-label={labels.files.count(count)}>
       <Paperclip className="size-3" aria-hidden="true" />
-      {count}
+      {formatNumber(count)}
     </span>
   )
 }
@@ -169,7 +177,7 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
   }
 
   const toggleOnKey = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (hasAnyModifier(event) || !TOGGLE_TASK_KEYS.includes(event.key)) return
+    if (hasAnyModifier(event) || !TOGGLE_TASK_KEYS.includes(shortcutKey(event))) return
     event.preventDefault()
     void toggle(task)
   }
@@ -178,7 +186,7 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
     <TaskContextMenu task={task} today={today}>
       <div
         className={cn(
-          "group relative flex min-h-12 items-center gap-3 border-t border-border-inner bg-background py-1.5 pr-4 transition-colors hover:bg-app md:min-h-0 md:items-start md:px-4 md:py-3",
+          "group relative flex min-h-12 items-center gap-3 border-t border-border-inner bg-background py-1.5 pe-4 transition-colors hover:bg-app md:min-h-0 md:items-start md:px-4 md:py-3",
           selectedTaskId === task.id && "bg-app inset-ring inset-ring-border-tree",
           selected && "bg-primary/10 hover:bg-primary/10",
         )}
@@ -195,7 +203,7 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
           onMouseDown={keepTextUnselected}
           onKeyDown={toggleOnKey}
           {...rowAttributes}
-          className="min-w-0 flex-1 cursor-pointer text-left outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+          className="min-w-0 flex-1 cursor-pointer text-start outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
         >
           <span
             className={cn(
@@ -203,7 +211,7 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
               done && "text-muted-foreground line-through",
             )}
           >
-            {task.title}
+            <bdi>{task.title}</bdi>
           </span>
           {hasMeta && (
             <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -219,7 +227,7 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
               {task.place !== null && (
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="size-3" role="img" aria-label={labels.detail.fieldPlace} />
-                  {placeText(task, placeDetail)}
+                  <bdi>{placeText(task, placeDetail)}</bdi>
                 </span>
               )}
               {progress.total > 0 && (
@@ -229,18 +237,18 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
                   aria-label={labels.task.subtaskProgress(progress.done, progress.total)}
                 >
                   <ListChecks className="size-3" aria-hidden="true" />
-                  {progress.done}/{progress.total}
+                  {formatNumber(progress.done)}/{formatNumber(progress.total)}
                 </span>
               )}
               <FileCount count={attachments.length} />
               {projectName !== null && (
                 <span className="inline-flex items-center gap-1.5">
                   <ProjectDot color={projectColor} className="size-1.5" />
-                  {projectName}
+                  <bdi>{projectName}</bdi>
                 </span>
               )}
               <LabelPills names={task.labels} />
-              {task.description !== "" && <span className="basis-full truncate">{task.description}</span>}
+              {task.description !== "" && <bdi className="basis-full truncate">{task.description}</bdi>}
             </span>
           )}
         </button>

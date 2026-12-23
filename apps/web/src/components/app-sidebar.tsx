@@ -24,12 +24,13 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { useToday } from "@/hooks/use-today"
+import { formatNumber } from "@/lib/format"
 import { labels } from "@/lib/labels"
 import { useProjects, useTasks } from "@/lib/queries"
 
 function CountBadge({ value }: { value: number }) {
   if (value === 0) return null
-  return <SidebarMenuBadge>{value}</SidebarMenuBadge>
+  return <SidebarMenuBadge>{formatNumber(value)}</SidebarMenuBadge>
 }
 
 export function AppSidebar() {

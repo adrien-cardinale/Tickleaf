@@ -21,7 +21,7 @@ function Separator({ children }: { children: string }) {
 
 function StrokeKeys({ stroke }: { stroke: KeyStroke }) {
   return (
-    <span className="inline-flex items-center gap-0.5">
+    <span dir="ltr" className="inline-flex items-center gap-0.5">
       {stroke.map((key, index) => (
         <Fragment key={key}>
           {index > 0 && <Separator>+</Separator>}

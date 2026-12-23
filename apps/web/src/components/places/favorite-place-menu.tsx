@@ -27,7 +27,9 @@ export function FavoritePlaceMenu({ favorites, onPick }: FavoritePlaceMenuProps)
       <DropdownMenuContent align="end">
         {favorites.map((favorite) => (
           <DropdownMenuItem key={favorite.id} onSelect={() => onPick(favorite)}>
-            <span className="min-w-0 flex-1 truncate">{favorite.label}</span>
+            <span className="min-w-0 flex-1 truncate">
+              <bdi>{favorite.label}</bdi>
+            </span>
             <span className="text-xs text-muted-foreground">{formatDistance(favorite.radius)}</span>
           </DropdownMenuItem>
         ))}

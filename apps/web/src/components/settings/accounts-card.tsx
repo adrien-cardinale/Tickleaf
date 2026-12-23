@@ -84,7 +84,9 @@ function RenameAccountDialog({ account }: { account: DeviceAccount }) {
 function AccountRow({ account, active }: { account: DeviceAccount; active: boolean }) {
   return (
     <li className="flex min-h-11 items-center gap-2">
-      <span className="min-w-0 flex-1 truncate text-sm">{account.label}</span>
+      <span className="min-w-0 flex-1 truncate text-sm">
+        <bdi>{account.label}</bdi>
+      </span>
       {active ? (
         <Badge variant="secondary">{text.active}</Badge>
       ) : (

@@ -10,7 +10,7 @@ export function StartupLoading() {
   return (
     <main className={`flex min-h-svh gap-3 bg-app ${SCREEN_PADDING}`} aria-busy="true">
       <span className="sr-only">{labels.boot.opening}</span>
-      <div className="hidden w-[248px] shrink-0 flex-col gap-2 pr-3 md:flex">
+      <div className="hidden w-[248px] shrink-0 flex-col gap-2 pe-3 md:flex">
         <Skeleton className="h-8 w-32" />
         <Skeleton className="mt-4 h-7 w-full" />
         <Skeleton className="h-7 w-full" />

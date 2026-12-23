@@ -1,4 +1,3 @@
-import { dictionaries } from "@/lib/i18n/dictionaries"
-import { activeLanguage } from "@/lib/i18n/locale"
+import { activeLocale } from "@/lib/i18n/active"
 
-export const labels = dictionaries[activeLanguage]
+export const labels = activeLocale().dictionary

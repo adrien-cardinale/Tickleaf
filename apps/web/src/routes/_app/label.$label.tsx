@@ -19,7 +19,7 @@ function LabelPage() {
   const tasks = sortTasks(openTasks.filter((task) => hasLabel(task, label)))
   const context = useMemo(() => ({ due: null, project: null, labels: [label] }), [label])
   return (
-    <ViewPage title={label} documentTitle={label} description={text.count(tasks.length)}>
+    <ViewPage title={<bdi>{label}</bdi>} documentTitle={label} description={text.count(tasks.length)}>
       <QuickAdd context={context} placeholder={text.addTask(label)} />
       <TaskSection
         title={text.section}

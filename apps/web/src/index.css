@@ -53,6 +53,50 @@
   --project-pink: oklch(65.6% 0.241 354.308);
   --tab-bar-height: calc(1px + 0.375rem + 3rem + max(env(safe-area-inset-bottom), 14px));
   --bottom-inset: env(safe-area-inset-bottom);
+  --font-interface: "DM Sans Variable", var(--font-script, system-ui), system-ui, sans-serif;
+}
+
+/* DM Sans only covers Latin: the other scripts use the fonts of the system, nothing is downloaded. */
+:root:lang(ar) {
+  --font-script: "SF Arabic", "Segoe UI", "Geeza Pro", "Noto Sans Arabic", "Noto Naskh Arabic UI", "Noto Naskh Arabic";
+}
+:root:lang(fa) {
+  --font-script: "Vazirmatn", "SF Arabic", "Segoe UI", "Geeza Pro", "Noto Sans Arabic", "Noto Naskh Arabic UI";
+}
+:root:lang(ur) {
+  --font-script: "Noto Nastaliq Urdu", "Urdu Typesetting", "SF Arabic", "Segoe UI", "Noto Sans Arabic";
+}
+:root:lang(he) {
+  --font-script: "SF Hebrew", "Segoe UI", "Arial Hebrew", "Noto Sans Hebrew";
+}
+:root:lang(hi) {
+  --font-script: "Kohinoor Devanagari", "Nirmala UI", "Noto Sans Devanagari UI", "Noto Sans Devanagari", "Mangal";
+}
+:root:lang(th) {
+  --font-script: "Thonburi", "Leelawadee UI", "Noto Sans Thai UI", "Noto Sans Thai", "Tahoma";
+}
+:root:lang(ja) {
+  --font-script: "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP";
+}
+:root:lang(ko) {
+  --font-script: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR";
+}
+:root:lang(zh-Hans) {
+  --font-script: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC";
+}
+:root:lang(zh-Hant) {
+  --font-script: "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC";
+}
+/* DM Sans has some of the Vietnamese letters only: one font for the whole word. */
+:root:lang(vi) {
+  --font-interface: system-ui, sans-serif;
+}
+/* Negative or positive letter spacing breaks joined letters, and tight lines cut the marks above and below. */
+:root:is(:lang(ar), :lang(fa), :lang(ur), :lang(hi), :lang(th)) * {
+  letter-spacing: 0 !important;
+}
+:root:is(:lang(ar), :lang(fa), :lang(ur), :lang(hi), :lang(th), :lang(vi)) :is(h1, h2, h1 *) {
+  line-height: 1.35 !important;
 }
 
 @media (width < 48rem) {
@@ -160,7 +204,7 @@
   --color-project-indigo: var(--project-indigo);
   --color-project-purple: var(--project-purple);
   --color-project-pink: var(--project-pink);
-  --font-sans: "DM Sans Variable", system-ui, sans-serif;
+  --font-sans: var(--font-interface);
   --shadow-fab: 0 8px 20px -6px rgba(0, 0, 0, 0.35);
 }
 
@@ -171,6 +215,11 @@
   body {
     @apply bg-background text-foreground antialiased;
     -webkit-tap-highlight-color: transparent;
+  }
+  /* What is typed keeps its own direction: a French title in an Arabic interface, an address, a key. */
+  input,
+  textarea {
+    unicode-bidi: plaintext;
   }
   html,
   body {

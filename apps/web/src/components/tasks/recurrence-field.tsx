@@ -33,7 +33,7 @@ export function RecurrenceField({ task }: { task: Task }) {
       <Select value={currentOptionKey(task) ?? NONE} onValueChange={choose}>
         <SelectTrigger
           id="task-recurrence"
-          className="h-auto! min-h-9 w-full whitespace-normal pointer-coarse:min-h-11 *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:text-left"
+          className="h-auto! min-h-9 w-full whitespace-normal pointer-coarse:min-h-11 *:data-[slot=select-value]:text-clip *:data-[slot=select-value]:text-start"
         >
           <SelectValue />
         </SelectTrigger>

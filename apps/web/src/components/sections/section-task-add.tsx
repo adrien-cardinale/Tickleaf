@@ -42,7 +42,7 @@ export function SectionTaskAdd({ project, section }: SectionTaskAddProps) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-3 border-t border-border-inner px-4 py-[11px] text-left text-foreground-secondary outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        className="flex w-full items-center gap-3 border-t border-border-inner px-4 py-[11px] text-start text-foreground-secondary outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
         <span aria-hidden="true" className="grid w-[18px] shrink-0 place-items-center">
           <Plus className="size-4" />

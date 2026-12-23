@@ -4,10 +4,11 @@ import { fileURLToPath } from "node:url"
 import tailwindcss from "@tailwindcss/vite"
 import { tanstackRouter } from "@tanstack/router-plugin/vite"
 import react from "@vitejs/plugin-react"
-import { defineConfig, type Plugin } from "vite"
+import { defineConfig, type Plugin, runnerImport } from "vite"
 import { VitePWA } from "vite-plugin-pwa"
 // La version affichée est celle de la release, déclarée côté desktop (Tauri la lit dans Cargo.toml).
 import desktopPackage from "../desktop/package.json" with { type: "json" }
+import { LANGUAGE_FILE_PREFIX, languageFiles, preloadApp } from "./scripts/language-files.ts"
 
 const DESKTOP_MODE = "desktop"
 const STATIC_MODE = "static"
@@ -31,7 +32,13 @@ function spaFallback(): Plugin {
   }
 }
 
-export default defineConfig(({ mode }) => {
+async function incompleteLanguages(): Promise<readonly string[]> {
+  const file = fileURLToPath(new URL("./src/lib/i18n/completeness.ts", import.meta.url))
+  const { module } = await runnerImport<typeof import("./src/lib/i18n/completeness.ts")>(file)
+  return module.incompleteLanguages
+}
+
+export default defineConfig(async ({ mode }) => {
   const desktop = mode === DESKTOP_MODE
   const staticSite = mode === STATIC_MODE
   const mobileHost = process.env.TAURI_DEV_HOST
@@ -40,6 +47,7 @@ export default defineConfig(({ mode }) => {
     base,
     define: {
       __APP_VERSION__: JSON.stringify(desktopPackage.version),
+      __INCOMPLETE_LANGUAGES__: JSON.stringify(await incompleteLanguages()),
     },
     plugins: [
       tanstackRouter({ target: "react", autoCodeSplitting: true }),
@@ -53,8 +61,8 @@ export default defineConfig(({ mode }) => {
         manifest: {
           name: "Tickleaf",
           short_name: "Tickleaf",
-          description: "Tâches locales, sans compte ni serveur.",
-          lang: "fr",
+          description: "Tasks on your device, without an account or a server.",
+          lang: "en",
           display: "standalone",
           start_url: base,
           scope: base,
@@ -68,12 +76,34 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           globPatterns: ["**/*.{js,css,html,svg,png,wasm,woff2}"],
+          // Only the chosen language is kept offline, by language-cache.js.
+          globIgnores: [`**/${LANGUAGE_FILE_PREFIX}*.js`, "language-cache.js"],
+          importScripts: ["language-cache.js"],
+          runtimeCaching: [
+            {
+              urlPattern: new RegExp(`/${LANGUAGE_FILE_PREFIX}[^/]+\\.js$`),
+              handler: "CacheFirst",
+              options: {
+                cacheName: "tickleaf-languages",
+                matchOptions: { ignoreVary: true },
+                // Written as it is in the service worker: it can use nothing from this file.
+                plugins: [
+                  {
+                    cacheWillUpdate: async ({ response }) =>
+                      response.ok && response.headers.get("content-type")?.includes("javascript") ? response : null,
+                  },
+                ],
+              },
+            },
+          ],
           maximumFileSizeToCacheInBytes: MAX_PRECACHE_BYTES,
           navigateFallback: "index.html",
           navigateFallbackDenylist: [/^\/api\//, /\/microsoft-signin\.html$/],
           cleanupOutdatedCaches: true,
         },
       }),
+      languageFiles(),
+      preloadApp(),
       staticSite && spaFallback(),
     ],
     resolve: {

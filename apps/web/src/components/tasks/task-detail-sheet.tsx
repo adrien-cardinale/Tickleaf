@@ -26,7 +26,7 @@ import { useWorkspace } from "@/components/workspace-context"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useTaskActions } from "@/hooks/use-task-actions"
 import { useToday } from "@/hooks/use-today"
-import { foreignDueTimeZone, formatDateTime, formatTimestamp } from "@/lib/format"
+import { foreignDueTimeZone, formatDateTime, formatNumber, formatTime, formatTimestamp } from "@/lib/format"
 import { labels } from "@/lib/labels"
 import { useProjects, useSections, useSubtasks, useTasks } from "@/lib/queries"
 import { ensureNotificationPermission } from "@/lib/reminders/reminder-notifications"
@@ -76,7 +76,7 @@ function SectionField({ task, sections }: SectionFieldProps) {
           <SelectItem value={NO_SECTION_VALUE}>{labels.detail.noSection}</SelectItem>
           {options.map((section) => (
             <SelectItem key={section.id} value={section.id}>
-              {section.name}
+              <bdi>{section.name}</bdi>
             </SelectItem>
           ))}
         </SelectContent>
@@ -141,7 +141,7 @@ function SubtasksField({ task }: { task: Task }) {
         {labels.detail.fieldSubtasks}
         {progress.total > 0 && (
           <span>
-            {progress.done}/{progress.total}
+            {formatNumber(progress.done)}/{formatNumber(progress.total)}
           </span>
         )}
       </Label>
@@ -285,7 +285,9 @@ function DueTimeField({ task }: { task: Task }) {
         )}
       </div>
       {savedZone !== null && task.dueTime !== null && (
-        <p className="text-xs text-muted-foreground">{labels.detail.dueTimeSavedIn(task.dueTime, savedZone)}</p>
+        <p className="text-xs text-muted-foreground">
+          {labels.detail.dueTimeSavedIn(formatTime(task.dueTime), savedZone)}
+        </p>
       )}
     </div>
   )
@@ -406,7 +408,7 @@ function TaskDetailForm({ task, projects, sections }: TaskDetailFormProps) {
             <SelectItem value={INBOX_VALUE}>{labels.detail.inbox}</SelectItem>
             {projects.map((project) => (
               <SelectItem key={project.id} value={project.id}>
-                {project.name}
+                <bdi>{project.name}</bdi>
               </SelectItem>
             ))}
           </SelectContent>
@@ -443,7 +445,7 @@ export function TaskDetailSheet() {
         side={isMobile ? "bottom" : "right"}
         className={isMobile ? "gap-0" : "gap-0 overflow-y-auto sm:max-w-[360px]"}
       >
-        <SheetHeader className="flex-row items-center justify-between gap-2 pr-12 pointer-coarse:pr-15">
+        <SheetHeader className="flex-row items-center justify-between gap-2 pe-12 pointer-coarse:pe-15">
           <SheetTitle className="tracking-tight">{labels.detail.title}</SheetTitle>
           <SheetDescription className="sr-only">{labels.detail.description}</SheetDescription>
           {task && (

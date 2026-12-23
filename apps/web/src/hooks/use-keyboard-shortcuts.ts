@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef } from "react"
 import { useWorkspace } from "@/components/workspace-context"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { shortcutKey } from "@/lib/shortcut-key"
 import {
   CHORD_PREFIX,
   CHORD_TIMEOUT_MS,
@@ -77,7 +78,7 @@ export function useKeyboardShortcuts(): void {
     }
 
     const completeChord = (event: KeyboardEvent): void => {
-      const to = goToPath(event.key)
+      const to = goToPath(shortcutKey(event))
       if (to === null) return
       event.preventDefault()
       void navigate({ to })
@@ -96,24 +97,25 @@ export function useKeyboardShortcuts(): void {
     }
 
     const handlePlainKey = (event: KeyboardEvent): void => {
-      if (event.key === "Escape" && hasSelection) {
+      const key = shortcutKey(event)
+      if (key === "Escape" && hasSelection) {
         event.preventDefault()
         clearSelection()
-      } else if (event.key === SELECT_TASK_KEY) toggleFocusedRow(event)
-      else if (event.key === CHORD_PREFIX) chordStartedAt.current = performance.now()
-      else if (event.key === "/") {
+      } else if (key === SELECT_TASK_KEY) toggleFocusedRow(event)
+      else if (key === CHORD_PREFIX) chordStartedAt.current = performance.now()
+      else if (key === "/") {
         event.preventDefault()
         focusInput(QUICK_ADD_INPUT_ID)
-      } else if (event.key === "?") {
+      } else if (key === "?") {
         event.preventDefault()
         openShortcuts()
-      } else if (NEXT_KEYS.has(event.key)) moveFocus(event, 1)
-      else if (PREVIOUS_KEYS.has(event.key)) moveFocus(event, -1)
+      } else if (NEXT_KEYS.has(key)) moveFocus(event, 1)
+      else if (PREVIOUS_KEYS.has(key)) moveFocus(event, -1)
     }
 
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.defaultPrevented || isInsideOverlay(event.target)) return
-      if (isModifierKey(event) && event.key.toLowerCase() === "k") {
+      if (isModifierKey(event) && shortcutKey(event).toLowerCase() === "k") {
         event.preventDefault()
         focusInput(SEARCH_INPUT_ID)
         return

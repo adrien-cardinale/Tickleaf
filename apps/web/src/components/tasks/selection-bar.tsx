@@ -101,7 +101,7 @@ function PatchMenus({ ids }: { ids: readonly string[] }) {
         {projects.map((project) => (
           <DropdownMenuItem key={project.id} onSelect={() => patch({ projectId: project.id })}>
             <ProjectDot color={project.color} />
-            {project.name}
+            <bdi>{project.name}</bdi>
           </DropdownMenuItem>
         ))}
       </MenuButton>

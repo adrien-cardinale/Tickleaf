@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format"
 import { labels } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
@@ -16,7 +17,7 @@ function distributionSegments(entries: readonly DistributionEntry[]): Segment[] 
 }
 
 function entryText({ name, count }: DistributionEntry): string {
-  return `${name} ${count}`
+  return `${name} ${formatNumber(count)}`
 }
 
 export function DistributionBar({ entries }: { entries: readonly DistributionEntry[] }) {
@@ -43,8 +44,10 @@ export function DistributionBar({ entries }: { entries: readonly DistributionEnt
       >
         {segments.map((segment) => (
           <span key={segment.id} className="flex min-w-0 gap-1">
-            <span className="truncate">{segment.name}</span>
-            <span className="tabular-nums">{segment.count}</span>
+            <span className="truncate">
+              <bdi>{segment.name}</bdi>
+            </span>
+            <span className="tabular-nums">{formatNumber(segment.count)}</span>
           </span>
         ))}
       </div>

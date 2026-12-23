@@ -19,11 +19,11 @@ function QuickAddHint() {
   return (
     <ul
       aria-label={labels.quickAdd.hintLabel}
-      className="flex flex-wrap gap-1.5 pl-4 text-xs text-foreground-secondary"
+      className="flex flex-wrap gap-1.5 ps-4 text-xs text-foreground-secondary"
     >
       {labels.quickAdd.hintTokens.map((token) => (
         <li key={token} className="rounded-full bg-app px-2.5 py-0.5">
-          {token}
+          <bdi>{token}</bdi>
         </li>
       ))}
     </ul>
@@ -51,7 +51,7 @@ function QuickAddForm({ context, placeholder }: QuickAddProps) {
     <div className="flex flex-col gap-2.5">
       <form
         onSubmit={submit}
-        className="flex items-center gap-2.5 rounded-full border-[1.5px] border-primary bg-background p-1.5 pl-5 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background"
+        className="flex items-center gap-2.5 rounded-full border-[1.5px] border-primary bg-background p-1.5 ps-5 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background"
       >
         <label className="sr-only" htmlFor={QUICK_ADD_INPUT_ID}>
           {labels.quickAdd.label}
@@ -65,7 +65,7 @@ function QuickAddForm({ context, placeholder }: QuickAddProps) {
           aria-keyshortcuts="/"
           autoComplete="off"
           enterKeyHint="done"
-          className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-[15px]"
+          className="min-w-0 flex-1 text-ellipsis bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-[15px]"
         />
         <span aria-hidden="true" className="shrink-0">
           <Kbd className="px-2 py-0.5 font-sans">/</Kbd>
@@ -91,7 +91,7 @@ function QuickAddSheet(props: QuickAddProps) {
       {!hidden && (
         <SheetTrigger
           aria-label={labels.quickAdd.label}
-          className="fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(var(--tab-bar-height)+1rem)] z-30 grid size-14 place-items-center rounded-full bg-brand text-on-brand shadow-fab outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="fixed end-[calc(1rem+env(safe-area-inset-right))] rtl:end-[calc(1rem+env(safe-area-inset-left))] bottom-[calc(var(--tab-bar-height)+1rem)] z-30 grid size-14 place-items-center rounded-full bg-brand text-on-brand shadow-fab outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <Plus className="size-[22px]" strokeWidth={2.2} aria-hidden="true" />
         </SheetTrigger>

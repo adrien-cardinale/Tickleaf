@@ -1,2 +1,5 @@
 [install]
 linker = "hoisted"
+
+[test]
+preload = ["./apps/web/src/lib/test-support/french-labels.ts"]

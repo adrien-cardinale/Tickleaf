@@ -22,6 +22,12 @@ describe("formulaire de répétition", () => {
     for (const rule of rules) expect(ruleFromDraft(draftFromRule(rule, LAST_FRIDAY), LAST_FRIDAY)).toEqual(rule)
   })
 
+  test("compte les semaines de la région dans une nouvelle règle seulement", () => {
+    expect(ruleFromDraft(draftFromRule(null, LAST_FRIDAY, 0), LAST_FRIDAY)?.weekStart).toBe(0)
+    const known: Recurrence = { unit: "week", interval: 2, weekdays: [1, 4] }
+    expect(ruleFromDraft(draftFromRule(known, LAST_FRIDAY, 0), LAST_FRIDAY)).toEqual(known)
+  })
+
   test("attend un formulaire complet", () => {
     const draft = draftFromRule(null, LAST_FRIDAY)
     for (const change of [

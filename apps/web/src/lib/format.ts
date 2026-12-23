@@ -1,6 +1,7 @@
 import {
   addDays,
   type DatedTask,
+  type DueTime,
   fromIsoDate,
   type IsoDate,
   type Language,
@@ -12,24 +13,84 @@ import {
   type Task,
   type Weekday,
 } from "@tickleaf/core"
-import { format, type Locale } from "date-fns"
-import { enUS, fr } from "date-fns/locale"
-import { activeLanguage, LOCALE_TAGS } from "@/lib/i18n/locale"
+import { defaultTag } from "@/lib/i18n/languages"
+import { activeLanguage, activeTag, weekStartsOn } from "@/lib/i18n/locale"
 import { labels } from "@/lib/labels"
 
-export const DATE_LOCALES: Record<Language, Locale> = { fr, en: enUS }
+type DateStyle = "long" | "short" | "medium" | "time" | "dateTime" | "weekday" | "narrowWeekday" | "month"
 
-const DATE_PATTERNS: Record<Language, { long: string; short: string; dateTime: string }> = {
-  fr: { long: "EEEE d MMMM", short: "EEE d MMM", dateTime: "EEE d MMM HH:mm" },
-  en: { long: "EEEE, MMMM d", short: "EEE, MMM d", dateTime: "EEE, MMM d, HH:mm" },
+const DAY: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }
+const TIME: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" }
+
+const DATE_STYLES: Record<DateStyle, Intl.DateTimeFormatOptions> = {
+  long: { weekday: "long", day: "numeric", month: "long" },
+  short: DAY,
+  medium: { year: "numeric", month: "short", day: "numeric" },
+  time: TIME,
+  dateTime: { ...DAY, ...TIME },
+  weekday: { weekday: "long" },
+  narrowWeekday: { weekday: "narrow" },
+  month: { month: "long" },
 }
 
-function formatIn(date: Date, pattern: "long" | "short" | "dateTime", language: Language): string {
-  return format(date, DATE_PATTERNS[language][pattern], { locale: DATE_LOCALES[language] })
+// Repeats and date fields count in Gregorian days; only Persian has another everyday calendar that we follow.
+const LOCAL_CALENDARS: ReadonlySet<Language> = new Set(["fa"])
+
+const dateFormats = new Map<string, Intl.DateTimeFormat>()
+
+function tagFor(language: Language): string {
+  return language === activeLanguage ? activeTag : defaultTag(language)
+}
+
+function dateFormat(style: DateStyle, language: Language): Intl.DateTimeFormat {
+  const tag = tagFor(language)
+  const key = `${tag} ${style}`
+  const known = dateFormats.get(key)
+  if (known) return known
+  const calendar = LOCAL_CALENDARS.has(language) ? undefined : "gregory"
+  const created = new Intl.DateTimeFormat(tag, { ...DATE_STYLES[style], calendar })
+  dateFormats.set(key, created)
+  return created
+}
+
+function formatIn(date: Date, style: DateStyle, language: Language): string {
+  return dateFormat(style, language).format(date)
+}
+
+export function formatNumber(
+  value: number,
+  options: Intl.NumberFormatOptions = {},
+  language: Language = activeLanguage,
+): string {
+  return new Intl.NumberFormat(tagFor(language), options).format(value)
+}
+
+/** A due time ("14:30") the way the region writes it: "2:30 PM", "14.30", "٢:٣٠ م". */
+export function formatTime(time: DueTime, language: Language = activeLanguage): string {
+  const [hours = 0, minutes = 0] = time.split(":").map(Number)
+  return formatIn(new Date(2000, 0, 1, hours, minutes), "time", language)
+}
+
+const ELAPSED_UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
+  ["year", 365 * 86_400],
+  ["month", 30 * 86_400],
+  ["day", 86_400],
+  ["hour", 3_600],
+  ["minute", 60],
+]
+
+/** "3 minutes ago", with the largest unit that fits. */
+export function formatElapsed(timestamp: string, now: Date = new Date(), language: Language = activeLanguage): string {
+  const seconds = Math.max(0, Math.round((now.getTime() - new Date(timestamp).getTime()) / 1000))
+  const [unit, length] = ELAPSED_UNITS.find(([, size]) => seconds >= size) ?? ["second", 1]
+  return new Intl.RelativeTimeFormat(tagFor(language), { numeric: "always" }).format(
+    -Math.round(seconds / length),
+    unit,
+  )
 }
 
 export function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1)
+  return text.charAt(0).toLocaleUpperCase(activeLanguage) + text.slice(1)
 }
 
 export function formatLongDate(value: IsoDate, language: Language = activeLanguage): string {
@@ -45,27 +106,37 @@ export function formatTimestamp(timestamp: string, language: Language = activeLa
 }
 
 export function formatDateTime(timestamp: string, language: Language = activeLanguage): string {
-  return formatIn(new Date(timestamp), "dateTime", language)
+  const date = new Date(timestamp)
+  if (language === "fr") return `${formatIn(date, "short", language)} ${formatIn(date, "time", language)}`
+  return formatIn(date, "dateTime", language)
 }
 
 export function formatDate(value: IsoDate, language: Language = activeLanguage): string {
-  return format(fromIsoDate(value), "PP", { locale: DATE_LOCALES[language] })
+  return formatIn(fromIsoDate(value), "medium", language)
 }
 
-export function weekdayName(weekday: Weekday, width: "wide" | "narrow" = "wide"): string {
-  return DATE_LOCALES[activeLanguage].localize.day(weekday, { width })
+const A_SUNDAY = 7
+
+export function weekdayName(
+  weekday: Weekday,
+  width: "wide" | "narrow" = "wide",
+  language: Language = activeLanguage,
+): string {
+  return formatIn(new Date(2024, 0, A_SUNDAY + weekday), width === "wide" ? "weekday" : "narrowWeekday", language)
 }
 
-export function sortFromMonday(weekdays: readonly Weekday[]): Weekday[] {
-  return [...weekdays].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+/** In the order of a week in the region: Monday first in Europe, Sunday in the United States. */
+export function sortWeekdays(weekdays: readonly Weekday[], first: Weekday = weekStartsOn()): Weekday[] {
+  const rank = (weekday: Weekday) => (weekday - first + 7) % 7
+  return [...weekdays].sort((a, b) => rank(a) - rank(b))
 }
 
 export function joinWords(words: readonly string[]): string {
-  return new Intl.ListFormat(LOCALE_TAGS[activeLanguage], { type: "conjunction" }).format(words)
+  return new Intl.ListFormat(activeTag, { type: "conjunction" }).format(words)
 }
 
 function weekdayNames(weekdays: readonly Weekday[]): string {
-  return joinWords(sortFromMonday(weekdays).map((weekday) => weekdayName(weekday)))
+  return joinWords(sortWeekdays(weekdays).map((weekday) => weekdayName(weekday)))
 }
 
 const WORKDAYS_KEY = "12345"
@@ -92,8 +163,7 @@ export function nthDayName(weekdays: readonly Weekday[]): string {
 function nthLabel(every: string, unit: Recurrence["unit"], nth: NthWeekday, due: IsoDate | null): string {
   const day = labels.recurrence.nth(nth.index, nthDayName(nth.weekdays))
   if (unit === "month" || due === null) return labels.recurrence.onDay(every, day)
-  const month = DATE_LOCALES[activeLanguage].localize.month((Number(due.slice(5, 7)) - 1) as 0, { width: "wide" })
-  return labels.recurrence.onDayOfMonth(every, day, month)
+  return labels.recurrence.onDayOfMonth(every, day, formatIn(fromIsoDate(due), "month", activeLanguage))
 }
 
 /** The due date tells the month of a yearly rule such as "the first Monday of September". */
@@ -122,7 +192,7 @@ export function dueLabel(due: IsoDate, today: IsoDate): string {
 export function dueWithTimeLabel(task: DatedTask & { due: IsoDate }, today: IsoDate): string {
   const day = dueLabel(task.due, today)
   const time = localDueTime(task)
-  return time === null ? day : `${day} ${time}`
+  return time === null ? day : `${day} ${formatTime(time)}`
 }
 
 export function foreignDueTimeZone(task: Pick<Task, "dueTime" | "dueTimeZone">, deviceZone: string): string | null {

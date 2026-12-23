@@ -13,6 +13,7 @@ import {
   type Weekday,
   weekdayOf,
 } from "@tickleaf/core"
+import { weekStartsOn } from "@/lib/i18n/locale"
 
 export type RecurrenceEnd = "never" | "on" | "after"
 
@@ -42,13 +43,25 @@ function endOf({ until, remaining }: RecurrenceRule): RecurrenceEnd {
   return remaining === undefined ? "never" : "after"
 }
 
-export function draftFromRule(recurrence: Recurrence | null, date: IsoDate): RecurrenceDraft {
+const MONDAY = 1
+
+/** A rule without a week start counts from Monday; a rule made here counts the weeks of the region. */
+function weekStartOf(recurrence: Recurrence | null, regional: Weekday): Weekday | undefined {
+  if (recurrence?.unit === "week") return recurrence.weekStart
+  return regional === MONDAY ? undefined : regional
+}
+
+export function draftFromRule(
+  recurrence: Recurrence | null,
+  date: IsoDate,
+  regionalWeekStart: Weekday = weekStartsOn(),
+): RecurrenceDraft {
   const rule = recurrenceRule(recurrence ?? { unit: "week", interval: 1 })
   return {
     unit: rule.unit,
     interval: String(rule.interval),
     weekdays: rule.weekdays ?? [weekdayOf(date)],
-    weekStart: rule.weekStart,
+    weekStart: weekStartOf(recurrence, regionalWeekStart),
     usesNth: rule.nth !== undefined,
     nth: rule.nth ?? nthOfDate(date),
     end: endOf(rule),

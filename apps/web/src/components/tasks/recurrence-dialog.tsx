@@ -24,7 +24,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { formatShortDate, joinWords, nthDayName, recurrenceLabel, sortFromMonday, weekdayName } from "@/lib/format"
+import { formatShortDate, joinWords, nthDayName, recurrenceLabel, sortWeekdays, weekdayName } from "@/lib/format"
 import { labels } from "@/lib/labels"
 import {
   draftFromRule,
@@ -37,7 +37,7 @@ import { cn } from "@/lib/utils"
 
 const text = labels.recurrence
 
-const WEEKDAYS = sortFromMonday([0, 1, 2, 3, 4, 5, 6])
+const WEEKDAYS = sortWeekdays([0, 1, 2, 3, 4, 5, 6])
 const NTH_INDEXES: readonly NthWeekday["index"][] = [1, 2, 3, 4, -1]
 const NTH_DAYS: readonly (readonly Weekday[])[] = [
   ...WEEKDAYS.map((weekday) => [weekday]),
@@ -304,7 +304,7 @@ export function RecurrenceDialog({ open, onOpenChange, task, today, onSave }: Re
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
-        <DialogHeader className="text-left">
+        <DialogHeader className="text-start">
           <DialogTitle>{text.customTitle}</DialogTitle>
           <DialogDescription>{text.customDescription}</DialogDescription>
         </DialogHeader>

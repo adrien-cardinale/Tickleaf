@@ -1,5 +1,6 @@
 import { localDueTime, type Member, type Project, type Task } from "@tickleaf/core"
 import { placeLabel, recurrenceLabel } from "@/lib/format"
+import { withoutIsolates } from "@/lib/i18n/isolate"
 import { labels } from "@/lib/labels"
 
 const SEPARATOR = ";"
@@ -28,7 +29,7 @@ function taskRow(task: Task, names: Names): string[] {
     nameOf(names.tasks, task.parentId),
     task.due ?? "",
     localDueTime(task) ?? "",
-    task.recurrence === null ? "" : recurrenceLabel(task.recurrence, task.due),
+    task.recurrence === null ? "" : withoutIsolates(recurrenceLabel(task.recurrence, task.due)),
     task.place === null ? "" : placeLabel(task.place),
     `P${task.priority}`,
     task.focusDate ?? "",

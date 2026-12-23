@@ -35,7 +35,7 @@ function LabelChip({ name, onRemove }: { name: string; onRemove: () => void }) {
         className={CHIP_CONTENT_CLASS}
       >
         <Tag aria-hidden="true" />
-        <span className="truncate">{name}</span>
+        <bdi className="truncate">{name}</bdi>
       </Link>
     </Chip>
   )
@@ -53,7 +53,7 @@ function Suggestions({ names, onPick }: { names: readonly string[]; onPick: (nam
             className="flex max-w-full items-center gap-1 rounded-full border border-dashed border-border-dashed px-2.5 py-1 text-[13px] text-foreground-secondary outline-none hover:bg-app focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:py-2"
           >
             <Plus className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate">{name}</span>
+            <bdi className="truncate">{name}</bdi>
           </button>
         </li>
       ))}

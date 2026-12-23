@@ -1,6 +1,7 @@
 import type { Task } from "@tickleaf/core"
 import type { ReactNode } from "react"
 import { useWorkspace } from "@/components/workspace-context"
+import { formatNumber } from "@/lib/format"
 import { labels } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 import { SortableTaskList } from "./sortable-task-list"
@@ -49,7 +50,7 @@ function CountChip({ count, tone }: { count: number | undefined; tone: SectionTo
   if (!count) return null
   return (
     <span className={cn("rounded-full px-[9px] py-px text-xs font-bold tabular-nums", COUNT_TONE_CLASSES[tone])}>
-      {count}
+      {formatNumber(count)}
     </span>
   )
 }
@@ -105,10 +106,11 @@ export function TaskSection({
         <h2
           className={cn(
             "flex min-w-0 flex-1 items-center gap-2 text-[15px] font-bold [overflow-wrap:anywhere]",
+            detail && "flex-wrap gap-y-0",
             tone === "overdue" && "text-overdue",
           )}
         >
-          {title}
+          <bdi>{title}</bdi>
           {detail && <span className="font-normal text-muted-foreground">{detail}</span>}
           <CountChip count={count} tone={tone} />
         </h2>

@@ -24,6 +24,8 @@
     "ios:build": "bun run --cwd apps/desktop ios:build",
     "typecheck": "bun run --cwd packages/core typecheck && bun run --cwd packages/db typecheck && bun run --cwd apps/web typecheck && bun run --cwd apps/server typecheck",
     "test": "bun run --cwd packages/core test && bun run --cwd apps/web test && bun run --cwd apps/server test",
+    "i18n:check": "bun run --cwd apps/web i18n:check",
+    "i18n:register": "bun run --cwd apps/web i18n:register",
     "start": "bun apps/server/src/index.ts",
     "lint": "biome check .",
     "format": "biome format --write .",

@@ -23,7 +23,9 @@ export function SubprojectList({ subprojects, openCountOf }: SubprojectListProps
               className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-app focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none"
             >
               <ProjectDot color={subproject.color} />
-              <span className="min-w-0 flex-1 truncate font-medium">{subproject.name}</span>
+              <span className="min-w-0 flex-1 truncate font-medium">
+                <bdi>{subproject.name}</bdi>
+              </span>
               <span className="shrink-0 text-muted-foreground tabular-nums">
                 {text.subprojectCount(openCountOf(subproject))}
               </span>
