@@ -24,7 +24,7 @@ struct ShareArgs: Decodable {
   let path: String
 }
 
-private func content(title: String, body: String) -> UNNotificationContent {
+private func reminderContent(title: String, body: String) -> UNNotificationContent {
   let content = UNMutableNotificationContent()
   content.title = title
   content.body = body
@@ -32,7 +32,7 @@ private func content(title: String, body: String) -> UNNotificationContent {
   return content
 }
 
-private func trigger(at milliseconds: Double) -> UNNotificationTrigger {
+private func reminderTrigger(at milliseconds: Double) -> UNNotificationTrigger {
   var calendar = Calendar(identifier: .gregorian)
   calendar.timeZone = TimeZone(secondsFromGMT: 0)!
   let date = Date(timeIntervalSince1970: milliseconds / 1000)
@@ -99,8 +99,8 @@ class IosNativePlugin: Plugin, UNUserNotificationCenterDelegate {
       try await center.add(
         UNNotificationRequest(
           identifier: String(reminder.id),
-          content: content(title: reminder.title, body: reminder.body),
-          trigger: trigger(at: reminder.at)))
+          content: reminderContent(title: reminder.title, body: reminder.body),
+          trigger: reminderTrigger(at: reminder.at)))
     }
     invoke.resolve()
   }
@@ -110,7 +110,7 @@ class IosNativePlugin: Plugin, UNUserNotificationCenterDelegate {
     try await center.add(
       UNNotificationRequest(
         identifier: UUID().uuidString,
-        content: content(title: args.title, body: args.body),
+        content: reminderContent(title: args.title, body: args.body),
         trigger: nil))
     invoke.resolve()
   }
