@@ -49,6 +49,8 @@ async function play({ name, run }: Scenario, number: number, setup: Setup): Prom
 
 async function crashes(): Promise<string> {
   const log = await adb("logcat", "-b", "crash", "-d")
+  // Read after each scenario: a restart of the phone empties this log.
+  await adb("logcat", "-b", "crash", "-c")
   return log.includes(APP) ? log : ""
 }
 
@@ -66,12 +68,11 @@ for (const [index, scenario] of scenariosFor(setup).entries()) {
   const outcome = await play(scenario, index + 1, setup)
   console.log(outcome.line)
   outcomes.push(outcome)
-}
-
-const crashLog = await crashes()
-if (crashLog !== "") {
-  console.log(crashLog)
-  outcomes.push({ passed: false, line: "❌ The app crashed: see the log" })
+  const crashLog = await crashes()
+  if (crashLog !== "") {
+    console.log(crashLog)
+    outcomes.push({ passed: false, line: `❌ The app crashed during “${scenario.name}”: see the log` })
+  }
 }
 
 const summary = outcomes.map(({ line }) => `- ${line}`).join("\n")

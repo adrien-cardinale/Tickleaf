@@ -31,7 +31,12 @@ function BackgroundRequest({ onRequested }: { onRequested: () => void }) {
   return (
     <div className="space-y-2">
       <p className="text-sm text-muted-foreground">{text.backgroundHint}</p>
-      <Button variant="outline" onClick={() => void request()} disabled={pending}>
+      <Button
+        variant="outline"
+        className="h-auto min-h-9 whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11"
+        onClick={() => void request()}
+        disabled={pending}
+      >
         <MapPin />
         {text.backgroundPrompt}
       </Button>

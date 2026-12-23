@@ -136,6 +136,18 @@ export async function tap(label: Label, seconds = 30): Promise<void> {
   }
 }
 
+/** Scrolls down until an element stands clear of the bottom of the screen, where the tab bar can cover it. */
+export async function reveal(label: Label, seconds = 30): Promise<void> {
+  const { bottom } = await screenBounds()
+  const isClear = async () => {
+    const node = await find(label)
+    if (node !== null && node.bounds.bottom < bottom * 0.8) return true
+    await scrollDown()
+    return false
+  }
+  await waitUntil(isClear, `Missing on the page: ${label}`, { seconds })
+}
+
 export async function type(text: string): Promise<void> {
   await shell(`input text ${quoteForShell(text.replaceAll(" ", "%s"))}`)
 }
@@ -218,6 +230,24 @@ export async function swipeAway(): Promise<void> {
   })
   const isStopped = /User 0:.* stopped=true/.test(await shell(`dumpsys package ${APP}`))
   check(!isStopped, "Android holds the app as force-stopped: no reminder could ring")
+}
+
+/** Another value after each start of the system. Empty while the phone is off. */
+async function bootId(): Promise<string> {
+  const read = 'if [ "$(getprop sys.boot_completed)" = 1 ]; then cat /proc/sys/kernel/random/boot_id; fi'
+  return (await shell(read).catch(() => "")).trim()
+}
+
+/** Restarts the phone, up to its home screen. */
+export async function reboot(): Promise<void> {
+  const before = await bootId()
+  check(before !== "", "Android does not name its current start")
+  await adb("reboot")
+  const isRestarted = async () => {
+    const now = await bootId()
+    return now !== "" && now !== before
+  }
+  await waitUntil(isRestarted, "The phone does not restart", { seconds: 300, every: 3 })
 }
 
 export async function minutesFromNow(minutes: number): Promise<{ epochSeconds: number; clock: string }> {
