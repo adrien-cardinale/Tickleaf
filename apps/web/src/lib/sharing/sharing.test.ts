@@ -4,7 +4,7 @@ import { type Db, members, spaces, syncState, tasks } from "@tickleaf/db"
 import { eq, isNull } from "@tickleaf/db/orm"
 import { createApi } from "../../../../server/src/app"
 import { openStore, type Store, type StoreOptions } from "../../../../server/src/store"
-import { deriveVault, fromBase64 } from "../crypto/envelope"
+import { deriveVault, fromBase64, toBase64 } from "../crypto/envelope"
 import { generateMasterKey } from "../crypto/master-key"
 import { labels } from "../labels"
 import { seedUpdateClock } from "../services/clock"
@@ -148,6 +148,14 @@ async function remove(by: Person, name: string) {
 
 function spaceLog(device: Device, space: Space) {
   return spaceVault(space).then((vault) => openRemoteLog(device.remote, space.serverUrl, vault))
+}
+
+/** A change of key that Mallory prepares for the others, without herself on the list. */
+async function trapFor(mallory: Person, space: Space) {
+  const me = await memberKeysFor(mallory.masterKey, space.id)
+  const others = (await listMembers(mallory.db, space.id)).filter(({ id }) => id !== me.id)
+  const { key, rotation } = await planRotation(space.id, others, me)
+  return { rotation, space: { key: toBase64(key), serverUrl: SERVER_URL } }
 }
 
 async function pendingTasks(db: Db): Promise<number> {
@@ -637,6 +645,25 @@ describe("membre malveillant ou défaillant", () => {
       expect((await onlySpace(device)).id).toBe(renewed.id)
       expect(await rotationOf(device.db, renewed.id)).toBeNull()
     }
+  })
+
+  test("une fausse annonce à la place de la vraie n’attire pas un membre absent", async () => {
+    const { ana, bo, mallory, space } = await family()
+    const trap = await trapFor(mallory, space)
+    await remove(ana, "Mallory")
+    await addTask(bo, "Œufs")
+    const log = await spaceLog(mallory, space)
+    const last = (await log.read()).at(-1)?.seq ?? 0
+    await log.append({ rotation: trap.rotation })
+    store.deleteThrough(space.id, last)
+    await syncAll(bo)
+    expect(await readableIn(mallory, trap.space)).not.toContain("Œufs")
+    expect(await readableIn(mallory, space)).not.toContain("Œufs")
+    expect(await isGone(bo.db, space.id)).toBe(true)
+    await remove(bo, "Mallory")
+    await syncAll(bo, ana)
+    expect((await onlySpace(bo)).id).toBe((await onlySpace(ana)).id)
+    expect(await titlesOf(ana)).toContain("Œufs")
   })
 
   test("un journal rendu illisible n’empêche pas de retirer le coupable", async () => {

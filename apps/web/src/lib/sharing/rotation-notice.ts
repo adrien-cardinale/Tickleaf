@@ -53,6 +53,15 @@ export async function rotationOf(db: Db, spaceId: string): Promise<Rotation | nu
   }
 }
 
+export async function forgetRotation(db: Db, spaceId: string): Promise<void> {
+  await db.delete(syncState).where(eq(syncState.key, rotationKey(spaceId)))
+}
+
+/** Announcements that lead to different spaces: at most one of them can be trusted. */
+export function contradict(rotations: readonly Rotation[]): boolean {
+  return rotations.some(({ spaceId }) => spaceId !== rotations[0]?.spaceId)
+}
+
 async function setFlag(db: Db, key: string): Promise<void> {
   await db.insert(syncState).values({ key, value: "1" }).onConflictDoNothing()
 }
@@ -68,7 +77,8 @@ export async function isGone(db: Db, spaceId: string): Promise<boolean> {
 
 /**
  * Entries are missing between the cursor and the first one received. It is usually a compaction, but someone who was
- * removed can delete the change of key that way: nothing must be sent until maintainSpaces has checked for one.
+ * removed can delete the change of key that way, and leave another one in its place: nothing must be sent, nor any
+ * new key followed, until maintainSpaces has checked.
  */
 export function recordCut(db: Db, spaceId: string): Promise<void> {
   return setFlag(db, cutKey(spaceId))

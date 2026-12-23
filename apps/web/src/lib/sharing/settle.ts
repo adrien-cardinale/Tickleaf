@@ -8,7 +8,7 @@ import { type MemberKeys, ownMemberKeys } from "./member-keys"
 import type { SharingRemote } from "./remote-log"
 import { nowOf } from "./remote-log"
 import { followRotation } from "./rotation"
-import { clearCut, isCut, isGone, recordGone, recordRotation, rotationOf } from "./rotation-notice"
+import { clearCut, contradict, isCut, isGone, recordGone, recordRotation, rotationOf } from "./rotation-notice"
 import { hasRows, purgeSpace, relabelSpace, successorOf } from "./space-rows"
 import { listMembers, listSpaces } from "./spaces"
 
@@ -72,6 +72,7 @@ async function settleOwnMember(db: Db, space: SpaceRow, ownKeys: OwnKeys): Promi
 
 async function settleActiveSpace(db: Db, space: SpaceRow, ownKeys: OwnKeys): Promise<string | null> {
   const rotation = await rotationOf(db, space.id)
+  if (rotation && (await isCut(db, space.id))) return null
   return rotation ? followRotation(db, space, rotation, ownKeys) : settleOwnMember(db, space, ownKeys)
 }
 
@@ -146,13 +147,14 @@ async function lookForNewKey(access: DbAccess, remote: SharingRemote, space: Spa
   if (isRoutine && !(await isDue(access, `mailboxes_read_at:${space.id}`, MAILBOX_INTERVAL_MS, nowOf(remote)))) {
     return false
   }
-  const found = await readMailboxes(access, remote, space)
-  // Two members who contradict each other: better to stop than to send my tasks to someone who was removed.
-  const isAmbiguous = found.some((other) => other.spaceId !== found[0]?.spaceId)
+  const announced = await access(async (db) => ((await isCut(db, space.id)) ? rotationOf(db, space.id) : null))
+  const found = [...(announced ? [announced] : []), ...(await readMailboxes(access, remote, space))]
   await access((db) =>
     db.transaction(async (tx) => {
-      if (isAmbiguous) await recordGone(tx, space.id)
-      else if (found[0]) await recordRotation(tx, space.id, found[0])
+      // Two members who contradict each other: better to stop than to send my tasks to someone who was removed. The log
+      // stays marked as cut, or the next check would follow what is left of the two.
+      if (contradict(found)) return recordGone(tx, space.id)
+      if (found[0]) await recordRotation(tx, space.id, found[0])
       await clearCut(tx, space.id)
     }),
   )

@@ -6,10 +6,18 @@ import { touched } from "@/lib/services/clock"
 import type { DbAccess } from "@/lib/sync/sync-transport"
 import { membersIn, revokeAllInvites } from "./invites"
 import { postToMailboxes, readMailboxes } from "./mailboxes"
-import { type MemberKeys, ownMemberKeys } from "./member-keys"
+import { type MemberKeys, memberIdOf, ownMemberKeys } from "./member-keys"
 import { LogGoneError, openRemoteLog, type RemoteEntry, type RemoteLog, type SharingRemote } from "./remote-log"
 import { adoptKey, planRotation, type RotationPlan } from "./rotation"
-import { type Rotation, readRotation, recordRotation } from "./rotation-notice"
+import {
+  clearCut,
+  contradict,
+  forgetRotation,
+  isCut,
+  type Rotation,
+  readRotation,
+  recordRotation,
+} from "./rotation-notice"
 import { settleSpaces } from "./settle"
 import { successorOf } from "./space-rows"
 import { getSpace, listMembers, requireSpace, spaceVault } from "./spaces"
@@ -72,6 +80,24 @@ async function takeOver(db: Db, space: SpaceRow, plan: RotationPlan, removedId: 
   return requireSpace(db, id)
 }
 
+/** The change of key that came before mine, if any. The person to remove may have left one to be followed instead. */
+async function earlierRotation(
+  access: DbAccess,
+  remote: SharingRemote,
+  { space, memberId }: Removal,
+  { entries, gone }: LogState,
+): Promise<Rotation | null> {
+  const announced = firstRotation(entries)
+  const isUnsure = gone || (await access((db) => isCut(db, space.id)))
+  const posted = isUnsure ? await readMailboxes(access, remote, space) : []
+  const known = [...(announced ? [announced] : []), ...posted]
+  if (!contradict(known)) return known[0] ?? null
+  const authors = await Promise.all(known.map(({ from }) => memberIdOf(from)))
+  const trusted = known.filter((_, index) => authors[index] !== memberId)
+  if (contradict(trusted)) throw new Error(labels.sharing.errors.busy)
+  return trusted[0] ?? null
+}
+
 type Removal = { space: SpaceRow; me: MemberKeys; memberId: string }
 
 /** Returns the renewed space, or the announcement of another member that came first. */
@@ -82,7 +108,7 @@ async function rotateWithout(
 ): Promise<{ space: SpaceRow } | { lostTo: Rotation }> {
   const oldLog = openRemoteLog(remote, space.serverUrl, await spaceVault(space))
   const state = await readState(oldLog)
-  const earlier = firstRotation(state.entries) ?? (state.gone ? (await readMailboxes(access, remote, space))[0] : null)
+  const earlier = await earlierRotation(access, remote, { space, me, memberId }, state)
   if (earlier) return { lostTo: earlier }
 
   const present = everyone(await access((db) => listMembers(db, space.id)), state.entries)
@@ -128,7 +154,9 @@ async function currentSpace(db: Db, spaceId: string): Promise<SpaceRow> {
 
 async function followWinner(access: DbAccess, remote: SharingRemote, space: SpaceRow, winner: Rotation) {
   return access(async (db) => {
+    await forgetRotation(db, space.id)
     await recordRotation(db, space.id, winner)
+    await clearCut(db, space.id)
     await settleSpaces(db, remote.masterKey)
     return currentSpace(db, space.id)
   })
