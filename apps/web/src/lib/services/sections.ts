@@ -1,9 +1,11 @@
-import type { Section, Task } from "@tickleaf/core"
+import type { Section } from "@tickleaf/core"
 import { type Db, projects, sections, tasks } from "@tickleaf/db"
 import { and, asc, eq, isNull, max } from "@tickleaf/db/orm"
 import { newId, nowIso, touched } from "./clock"
+import { spaceOfProject } from "./spaces-of-rows"
+import type { TaskSnapshot } from "./tasks"
 
-export type RemovedSection = { section: Section; movedTasks: Task[] }
+export type RemovedSection = { section: Section; movedTasks: TaskSnapshot[] }
 
 export async function listSections(db: Db): Promise<Section[]> {
   return db
@@ -37,7 +39,7 @@ export async function createSection(db: Db, projectId: string, name: string): Pr
     projectId,
     name: name.trim(),
     position: await nextPosition(db, projectId),
-    spaceId: null,
+    spaceId: await spaceOfProject(db, projectId),
     createdAt: timestamp,
     updatedAt: timestamp,
   }
@@ -69,10 +71,12 @@ export async function removeSection(db: Db, id: string): Promise<RemovedSection 
     .update(sections)
     .set({ deletedAt: timestamp, ...touched(timestamp) })
     .where(eq(sections.id, id))
-  return { section, movedTasks }
+  return { section, movedTasks: movedTasks.map((task) => ({ ...task, changed: ["sectionId"] })) }
 }
 
 export async function restoreSection(db: Db, section: Section): Promise<void> {
-  const restored = { ...section, deletedAt: null, ...touched() }
-  await db.insert(sections).values(restored).onConflictDoUpdate({ target: sections.id, set: restored })
+  const [current] = await db.select({ id: sections.id }).from(sections).where(eq(sections.id, section.id))
+  const restored = { deletedAt: null, ...touched() }
+  if (current) await db.update(sections).set(restored).where(eq(sections.id, section.id))
+  else if (section.spaceId === null) await db.insert(sections).values({ ...section, ...restored })
 }

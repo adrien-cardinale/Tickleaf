@@ -644,6 +644,22 @@ export const en: Dictionary = {
     invalidDueTime: (value: string) => `Invalid due time ${value}`,
     dueTimeWithoutDate: "A due time needs a due date",
     taskNotFound: (id: string) => `Task ${id} not found`,
+    projectNotFound: (id: string) => `Project ${id} not found`,
+  },
+  sharing: {
+    errors: {
+      sharedListMove: "A shared list stays in its space. Stop sharing it first to file it under your own projects.",
+      alreadyShared: "This list is already shared with another group.",
+      spaceNotFound: "Shared space not found",
+      memberNotFound: "This member is not part of the space",
+      ownRemoval: "To go yourself, leave the space",
+      noServer: "Sharing needs a relay. Enter its address.",
+      invalidInvite: "Invalid invitation link: check that it is complete",
+      newerInvite: "This invitation needs a newer version of Tickleaf. Update the app.",
+      expiredInvite: "This invitation has expired. Ask for a new link.",
+      revokedInvite: "This invitation is no longer valid. Ask for a new link.",
+      busy: "The space is changing on another device. Try again in a moment.",
+    },
   },
   files: {
     unnamed: "File",

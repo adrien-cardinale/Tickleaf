@@ -24,6 +24,7 @@ import {
   createSubtask,
   deleteTask,
   deleteTasks,
+  idAfterChange,
   reopenTask,
   reopenTasks,
   reorderAmong,
@@ -57,7 +58,7 @@ function isDone(task: Task): boolean {
 
 export function useTaskActions() {
   const execute = useDbAction()
-  const { selectedTaskId, closeTask, clearSelection } = useWorkspace()
+  const { selectedTaskId, openTask, closeTask, clearSelection } = useWorkspace()
 
   const showUndo = ({ message, undo }: UndoableToast) => {
     toast(message, {
@@ -116,7 +117,9 @@ export function useTaskActions() {
     },
 
     update: async (id: string, patch: TaskPatch) => {
-      await execute((db) => updateTask(db, id, patch))
+      const previous = await execute((db) => updateTask(db, id, patch))
+      const currentId = previous ? idAfterChange(previous) : id
+      if (currentId !== id && selectedTaskId === id) openTask(currentId)
     },
 
     reorder: async (orderedIds: readonly string[]) => {

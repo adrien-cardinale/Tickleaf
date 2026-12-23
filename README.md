@@ -208,6 +208,50 @@ Each log has an identifier. When it changes, or when the log ends before the cli
 
 Synchronization runs at startup, every 5 minutes, 5 seconds after each change, as soon as the tab goes to the background, when it comes back to the foreground, when the network comes back, and on demand from the account menu at the bottom of the sidebar.
 
+## Shared lists
+
+A **space** is a group of people who share one or more lists. It has its own random key and its own log on a relay, separate from everyone's personal log. The master key of an account is never shared.
+
+### How it works
+
+- **Sharing a list** moves it, with its active subprojects, sections, tasks, subtasks and files, from the personal log to the log of the space. Rows get new ids there and the old ones are deleted. Archived subprojects stay personal. A list filed under another project becomes a top-level one.
+- **Moving things**: a task moved into or out of a shared list is re-created the same way. A project filed under a shared list becomes shared. A shared list cannot be filed under a personal project: stop sharing it first. **Stop sharing** leaves a personal copy to the person who does it and removes the list for the others.
+- **Archiving a shared list** archives it for everyone and moves its open tasks to the Inbox of the person who archives it.
+- **Reminders, focus and places** on a shared task stay personal. They travel in the personal log only.
+- **Invitation**: a link such as `https://<relay>/join#1.<secret>`. The part after `#` never reaches a server. The secret opens a small encrypted log that holds the space key, the space name, the name of the inviter and an expiry date (7 days by default, 90 at most). A link works for several people until it expires, is revoked, or a member is removed.
+- **Joining** needs no account on a relay: the space keeps its own address. The same person can join from several devices and appears once.
+- **Removing a member** creates a new key and a new log. The new key is sealed for each remaining member with X25519, HKDF-SHA-256 and AES-256-GCM, and announced in the old log. The others follow at their next sync and keep the changes they made offline.
+- **Leaving** erases the space from your devices. The others keep everything.
+
+A relay with closed signups refuses new logs, so it can refuse new spaces and invitations. The web app served by one relay can only join a space on another relay if that relay lists its origin in `ALLOWED_ORIGINS`.
+
+### What the relay learns
+
+The relay cannot read names, lists, tasks, members or keys. It can see:
+
+- one log per space, one per invitation, one per person who invites, and one per remaining member when someone is removed;
+- the IP address, time and size of each request, and so roughly how many devices use a space, when they are active and how much they write;
+- which logs are used from the same address, and so which accounts probably belong to the same group.
+
+A relay that lies can withhold entries, serve old ones or keep a revoked invitation alive until it expires. It cannot forge or change an entry without the key.
+
+### What a member can do
+
+All the members have the same rights. A member, or anyone who gets their key, can:
+
+- read everything in the space, including what was written before they joined;
+- add, change or delete any list, task or file of the space, and pretend to be another member of it;
+- invite and remove people, and delete the log of the space from the relay. The devices keep their copy, and removing the culprit starts a new log from it.
+
+A member cannot reach your personal tasks, your master key, your reminders or your other spaces. Entries that make no sense are ignored, and a space that fails does not stop the others or the app.
+
+### Limits to know
+
+- Someone who was removed keeps what they had already received. They read nothing written afterwards, except a change sent by a device that was already syncing at the very moment of the removal.
+- Someone who left on their own could still read the space with a modified app. Removing them from the members changes the key.
+- Someone who joins during the second or two that a removal takes may need a new invitation.
+- A member with a modified app can put a false key on another member's row. That person is then left out of the next change of key, and needs a new invitation, but nobody else receives the key in their place.
+
 ## Connecting a device
 
 1. On first launch the app asks for a key: **Create a key** (write down the displayed recovery key) or **Enter an existing key** to join your data.

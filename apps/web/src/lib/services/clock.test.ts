@@ -25,6 +25,11 @@ describe("touched", () => {
     expect(touched().updatedAt).toBe("2100-01-01T00:00:00.001Z")
   })
 
+  test("ignore une version datée de la fin des temps", () => {
+    observeUpdate("9999-12-31T23:59:59.999Z")
+    expect(touched().updatedAt < "9000").toBe(true)
+  })
+
   test("laisse les heures visibles à l'heure réelle", () => {
     observeUpdate(FUTURE)
     expect(Math.abs(Date.parse(nowIso()) - Date.now())).toBeLessThan(1000)
