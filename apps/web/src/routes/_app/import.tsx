@@ -15,6 +15,7 @@ import {
   useImportSession,
 } from "@/lib/import-session/import-session"
 import { labels } from "@/lib/labels"
+import { withUnbrokenName } from "@/lib/unbroken-name"
 
 export const Route = createFileRoute("/_app/import")({
   component: ImportPage,
@@ -81,7 +82,11 @@ function ImportStep() {
 
 function ImportPage() {
   return (
-    <ViewPage title={text.title} documentTitle={text.title} description={text.intro}>
+    <ViewPage
+      title={withUnbrokenName(text.title)}
+      documentTitle={text.title}
+      description={withUnbrokenName(text.intro)}
+    >
       <div className="max-w-xl">
         <ImportStep />
       </div>

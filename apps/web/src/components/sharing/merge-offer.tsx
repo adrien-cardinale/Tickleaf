@@ -144,7 +144,11 @@ function MergeAllOffer({ copies }: { copies: readonly OwnCopy[] }) {
   const { busy, start, dialog } = useMergeWithQuestions(copies)
   return (
     <OfferCard title={text.allTitle(copies.length)} description={text.allDescription} dialog={dialog}>
-      <Button className="h-12 w-full text-base" onClick={start} disabled={busy}>
+      <Button
+        className="h-auto min-h-12 w-full whitespace-normal text-base pointer-coarse:h-auto"
+        onClick={start}
+        disabled={busy}
+      >
         {text.all}
       </Button>
     </OfferCard>

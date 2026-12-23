@@ -19,7 +19,7 @@ function Group({ space }: { space: Space }) {
   return (
     <li className="flex items-center gap-3 border-t border-border-inner py-3 first:border-0 first:pt-0">
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{text.sharedWith(space.name, members.length)}</p>
+        <p className="font-medium [overflow-wrap:anywhere]">{text.sharedWith(space.name, members.length)}</p>
         <p className="text-sm text-muted-foreground">{text.lists(lists)}</p>
         <GroupStatus spaceId={space.id} onlyTrouble />
       </div>

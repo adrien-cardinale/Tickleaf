@@ -52,10 +52,16 @@ export function ShareInbox() {
               checked={takesTasks}
               onCheckedChange={(checked) => setTakesTasks(checked === true)}
             />
-            <Label htmlFor="inbox-tasks">{text.inboxTasks(inbox.length)}</Label>
+            <Label htmlFor="inbox-tasks" className="leading-snug">
+              {text.inboxTasks(inbox.length)}
+            </Label>
           </div>
         )}
-        <Button type="submit" className="h-12 w-full text-base" disabled={name.trim() === ""}>
+        <Button
+          type="submit"
+          className="h-auto min-h-12 w-full whitespace-normal text-base pointer-coarse:h-auto"
+          disabled={name.trim() === ""}
+        >
           {text.inboxSubmit}
         </Button>
       </form>

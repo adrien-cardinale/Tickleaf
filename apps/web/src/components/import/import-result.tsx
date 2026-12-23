@@ -20,7 +20,7 @@ const MAX_ITEMS = 50
 function Details({ title, count, children }: { title: string; count: number | null; children: ReactNode }) {
   return (
     <details className="group border-t border-border-inner first:border-0">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-sm py-2 font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         <ChevronRight
           className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 rtl:rotate-180 rtl:group-open:rotate-90"
           aria-hidden="true"

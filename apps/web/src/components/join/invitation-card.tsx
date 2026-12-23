@@ -82,7 +82,11 @@ function JoinForm({ initialName = "", note = text.promise, busy, error, onJoin }
         autoFocus
       />
       <FieldError>{error}</FieldError>
-      <Button type="submit" className="h-12 w-full text-base" disabled={busy || name.trim() === ""}>
+      <Button
+        type="submit"
+        className="h-auto min-h-12 w-full whitespace-normal text-base pointer-coarse:h-auto"
+        disabled={busy || name.trim() === ""}
+      >
         {busy ? text.joining : text.submit}
       </Button>
       <p className="text-sm text-muted-foreground">{note}</p>
