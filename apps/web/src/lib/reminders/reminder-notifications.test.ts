@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { restoreWindow, runOn } from "@/lib/test-support/tauri-window"
-import { scheduleReminders } from "./reminder-notifications"
+import { ensureNotificationPermission, scheduleReminders } from "./reminder-notifications"
 import type { Reminder } from "./reminder-plan"
 
 type Call = { command: string; args: unknown }
@@ -68,6 +68,25 @@ describe("rappels sur iPhone", () => {
     expect(calls.map(({ command }) => command)).toEqual(["plugin:ios-native|check_permissions"])
     await scheduleReminders(reminders(3, "Reçu"), NOW)
     expect(calls.map(({ command }) => command)).toContain("plugin:ios-native|request_permissions")
+    expect(synced()).toHaveLength(1)
+  })
+
+  test("programme le rappel dès que la personne répond, même si deux demandes se suivent", async () => {
+    permission = "prompt"
+    const question = Promise.withResolvers<unknown>()
+    runOn("ios", (command, args) => {
+      const isSecond = calls.some((call) => call.command === command)
+      const reply = answer(command, args)
+      if (command !== "plugin:ios-native|request_permissions") return reply
+      permission = "prompt"
+      return isSecond ? { notifications: "denied" } : question.promise
+    })
+    const asked = ensureNotificationPermission()
+    const scheduled = scheduleReminders(reminders(1, "Première fois"), NOW)
+    await Bun.sleep(0)
+    expect(synced()).toEqual([])
+    question.resolve({ notifications: "granted" })
+    await Promise.all([asked, scheduled])
     expect(synced()).toHaveLength(1)
   })
 })
