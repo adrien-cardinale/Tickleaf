@@ -91,8 +91,9 @@ export async function stopSharingList(queryClient: QueryClient, id: string): Pro
   }
 }
 
-export async function leaveGroup(queryClient: QueryClient, spaceId: string): Promise<void> {
-  await leaveSpace(runDb, await sharingRemote(), spaceId)
+/** Throws UnsentChangesError when changes would be lost, unless the person agreed to it. */
+export async function leaveGroup(queryClient: QueryClient, spaceId: string, losingChanges = false): Promise<void> {
+  await leaveSpace(runDb, await sharingRemote(), spaceId, { losingChanges })
   await settleLocalWrite(queryClient)
 }
 

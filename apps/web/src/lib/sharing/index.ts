@@ -12,7 +12,7 @@ export {
   readInvitation,
   revokeInvite,
 } from "./invites"
-export { leaveSpace } from "./leave-space"
+export { leaveSpace, UnsentChangesError } from "./leave-space"
 export { findOwnCopies, type OwnCopy } from "./list-copies"
 export {
   type DoubtfulTasks,

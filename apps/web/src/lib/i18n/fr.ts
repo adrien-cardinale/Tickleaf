@@ -998,6 +998,9 @@ export const fr = {
     leaveDescription: "Toutes les listes de ce groupe disparaissent de vos appareils. Les autres les gardent.",
     leaveAlone:
       "Vous êtes la seule personne de ce groupe : ses listes seront perdues. Pour les garder, arrêtez d’abord leur partage.",
+    leaveUnsent:
+      "Vos derniers changements n’ont pas pu partir. Si vous quittez le groupe maintenant, ils seront perdus.",
+    leaveAnyway: "Quitter quand même",
     left: "Vous avez quitté le groupe",
     cancel: "Annuler",
     failed: "Action impossible",

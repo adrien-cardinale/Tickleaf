@@ -964,6 +964,8 @@ export const en: Dictionary = {
     leaveTitle: (group: string) => `Leave “${group}”?`,
     leaveDescription: "All the lists of this group disappear from your devices. The others keep them.",
     leaveAlone: "You are the only person in this group: its lists will be lost. To keep them, stop sharing them first.",
+    leaveUnsent: "Your latest changes couldn’t be sent. If you leave the group now, they will be lost.",
+    leaveAnyway: "Leave anyway",
     left: "You left the group",
     cancel: "Cancel",
     failed: "That didn’t work",

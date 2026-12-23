@@ -12,7 +12,8 @@ import { useWorkspace } from "@/components/workspace-context"
 import { leaveGroup, stopSharingList } from "@/lib/groups/group-actions"
 import { labels } from "@/lib/labels"
 import { useMembers, useProjects, useSpaces } from "@/lib/queries"
-import { ConfirmButton } from "./confirm-button"
+import { UnsentChangesError } from "@/lib/sharing"
+import { ConfirmButton, ConfirmDialog } from "./confirm-button"
 import { GroupStatus } from "./group-status"
 import { InviteSection } from "./invite-section"
 import { ListLinks } from "./list-links"
@@ -27,7 +28,7 @@ function useStopSharing() {
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const { closeSharing } = useWorkspace()
-  const run = async (action: () => Promise<string | null>, message: string) => {
+  const run = async (action: () => Promise<string | null>, message: string, onUnsent?: () => void) => {
     try {
       const listId = await action()
       closeSharing()
@@ -36,12 +37,21 @@ function useStopSharing() {
       if (listId === null) await navigate({ to: "/today", replace: true })
       else await navigate({ to: "/project/$projectId", params: { projectId: listId }, replace: true })
     } catch (error) {
-      toast.error(text.failed, { description: messageOf(error, labels.boot.unexpected) })
+      if (onUnsent && error instanceof UnsentChangesError) onUnsent()
+      else toast.error(text.failed, { description: messageOf(error, labels.boot.unexpected) })
     }
   }
   return {
     stop: (id: string) => run(() => stopSharingList(queryClient, id), text.stopped),
-    leave: (spaceId: string) => run(() => leaveGroup(queryClient, spaceId).then(() => null), text.left),
+    leave: (spaceId: string, onUnsent?: () => void) =>
+      run(
+        async () => {
+          await leaveGroup(queryClient, spaceId, onUnsent === undefined)
+          return null
+        },
+        text.left,
+        onUnsent,
+      ),
   }
 }
 
@@ -97,6 +107,7 @@ function GroupPanel({ space, list, invites }: GroupPanelProps) {
   const { data: members = [] } = useMembers(space.id)
   const { stop, leave } = useStopSharing()
   const [busy, setBusy] = useState(false)
+  const [losesChanges, setLosesChanges] = useState(false)
   const myName = members.find(({ id }) => id === space.memberId)?.name ?? ""
   const isAlone = members.length < 2
   const whileBusy = async (action: Promise<void>) => {
@@ -136,13 +147,21 @@ function GroupPanel({ space, list, invites }: GroupPanelProps) {
           title={text.leaveTitle(space.name)}
           description={isAlone ? text.leaveAlone : text.leaveDescription}
           action={text.leave}
-          onConfirm={() => void whileBusy(leave(space.id))}
+          onConfirm={() => void whileBusy(leave(space.id, () => setLosesChanges(true)))}
         >
           <Button variant="ghost" className="-ms-3 text-destructive hover:text-destructive" disabled={busy}>
             <DoorOpen />
             {text.leave}
           </Button>
         </ConfirmButton>
+        <ConfirmDialog
+          open={losesChanges}
+          onOpenChange={setLosesChanges}
+          title={text.leaveTitle(space.name)}
+          description={text.leaveUnsent}
+          action={text.leaveAnyway}
+          onConfirm={() => void whileBusy(leave(space.id))}
+        />
       </div>
     </>
   )
