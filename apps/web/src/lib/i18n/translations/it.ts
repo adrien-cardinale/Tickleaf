@@ -798,12 +798,12 @@ export const translation: Translation = {
       description: "Il database locale e la chiave di questo account restano su questo dispositivo.",
       forget: "Rimuovi da questo dispositivo",
       forgetTitle: "Rimuovere questo account da questo dispositivo?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
           ? `${plural(pending, {
               one: "# modifica non è ancora sincronizzata e andrà persa",
               other: "# modifiche non sono ancora sincronizzate e andranno perse",
-            })}. Il database locale e la chiave di questo account verranno cancellati da questo dispositivo.`
+            })}. Il database locale e la chiave di questo account verranno cancellati da questo dispositivo. Senza la tua chiave di recupero, le sue attività andranno perse.`
           : "Il database locale e la chiave di questo account verranno cancellati da questo dispositivo. Senza la tua chiave di recupero, le sue attività andranno perse.",
       forgetConfirm: "Rimuovi",
       deleteServer: "Elimina dal server",

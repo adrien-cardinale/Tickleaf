@@ -744,9 +744,9 @@ export const translation: Translation = {
       description: "此账户的本地数据库和密钥保存在此设备上。",
       forget: "从此设备移除",
       forgetTitle: "要从此设备移除此账户吗？",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
-          ? `有 ${number(pending)} 项更改尚未同步，将会丢失。此账户的本地数据库和密钥将从此设备上清除。`
+          ? `有 ${number(pending)} 项更改尚未同步，将会丢失。此账户的本地数据库和密钥将从此设备上清除。如果没有恢复密钥，此账户的任务将会丢失。`
           : "此账户的本地数据库和密钥将从此设备上清除。如果没有恢复密钥，此账户的任务将会丢失。",
       forgetConfirm: "移除",
       deleteServer: "从服务器删除",

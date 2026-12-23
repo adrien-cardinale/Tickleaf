@@ -778,9 +778,9 @@ export const translation: Translation = {
       description: "このアカウントのローカルデータベースとキーは、このデバイスに保存されています。",
       forget: "このデバイスから削除",
       forgetTitle: "このアカウントをこのデバイスから削除しますか？",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
-          ? `まだ同期されていない変更が${number(pending)}件あり、失われます。このアカウントのローカルデータベースとキーは、このデバイスから消去されます。`
+          ? `まだ同期されていない変更が${number(pending)}件あり、失われます。このアカウントのローカルデータベースとキーは、このデバイスから消去されます。復旧キーがないと、このアカウントのタスクは失われます。`
           : "このアカウントのローカルデータベースとキーが、このデバイスから消去されます。復旧キーがないと、このアカウントのタスクは失われます。",
       forgetConfirm: "削除",
       deleteServer: "サーバーから削除",

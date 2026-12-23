@@ -778,9 +778,9 @@ export const translation: Translation = {
       description: "Database lokal dan kunci akun ini tetap berada di perangkat ini.",
       forget: "Hapus dari perangkat ini",
       forgetTitle: "Hapus akun ini dari perangkat ini?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
-          ? `${number(pending)} perubahan belum disinkronkan dan akan hilang. Database lokal dan kunci akun ini akan dihapus dari perangkat ini.`
+          ? `${number(pending)} perubahan belum disinkronkan dan akan hilang. Database lokal dan kunci akun ini akan dihapus dari perangkat ini. Tanpa kunci pemulihan, tugas-tugasnya akan hilang.`
           : "Database lokal dan kunci akun ini akan dihapus dari perangkat ini. Tanpa kunci pemulihan, tugas-tugasnya akan hilang.",
       forgetConfirm: "Hapus",
       deleteServer: "Hapus dari server",

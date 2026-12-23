@@ -750,9 +750,9 @@ export const fr = {
       description: "La base locale et la clé de ce compte restent sur cet appareil.",
       forget: "Retirer de cet appareil",
       forgetTitle: "Retirer ce compte de cet appareil ?",
-      forgetDescription: (pending: number) =>
+      forgetWarning: (pending: number) =>
         pending > 0
-          ? `${pending} ${plural(pending, "modification n’est", "modifications ne sont")} pas encore ${plural(pending, "synchronisée", "synchronisées")} et ${plural(pending, "sera perdue", "seront perdues")}. La base locale et la clé de ce compte seront effacées de cet appareil.`
+          ? `${pending} ${plural(pending, "modification n’est", "modifications ne sont")} pas encore ${plural(pending, "synchronisée", "synchronisées")} et ${plural(pending, "sera perdue", "seront perdues")}. La base locale et la clé de ce compte seront effacées de cet appareil. Sans votre clé de récupération, ses tâches seront perdues.`
           : "La base locale et la clé de ce compte seront effacées de cet appareil. Sans votre clé de récupération, ses tâches seront perdues.",
       forgetConfirm: "Retirer",
       deleteServer: "Supprimer sur le serveur",

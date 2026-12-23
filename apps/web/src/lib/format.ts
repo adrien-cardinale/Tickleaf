@@ -17,7 +17,16 @@ import { defaultTag } from "@/lib/i18n/languages"
 import { activeLanguage, activeTag, weekStartsOn } from "@/lib/i18n/locale"
 import { labels } from "@/lib/labels"
 
-type DateStyle = "long" | "short" | "medium" | "time" | "dateTime" | "weekday" | "narrowWeekday" | "month"
+type DateStyle =
+  | "long"
+  | "short"
+  | "medium"
+  | "time"
+  | "dateTime"
+  | "weekday"
+  | "shortWeekday"
+  | "narrowWeekday"
+  | "month"
 
 const DAY: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }
 const TIME: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" }
@@ -29,6 +38,7 @@ const DATE_STYLES: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   time: TIME,
   dateTime: { ...DAY, ...TIME },
   weekday: { weekday: "long" },
+  shortWeekday: { weekday: "short" },
   narrowWeekday: { weekday: "narrow" },
   month: { month: "long" },
 }
@@ -117,12 +127,26 @@ export function formatDate(value: IsoDate, language: Language = activeLanguage):
 
 const A_SUNDAY = 7
 
-export function weekdayName(
-  weekday: Weekday,
-  width: "wide" | "narrow" = "wide",
-  language: Language = activeLanguage,
-): string {
-  return formatIn(new Date(2024, 0, A_SUNDAY + weekday), width === "wide" ? "weekday" : "narrowWeekday", language)
+function weekdayIn(weekday: Weekday, style: DateStyle, language: Language): string {
+  return formatIn(new Date(2024, 0, A_SUNDAY + weekday), style, language)
+}
+
+export function weekdayName(weekday: Weekday, language: Language = activeLanguage): string {
+  return weekdayIn(weekday, "weekday", language)
+}
+
+const WEEK: readonly Weekday[] = [0, 1, 2, 3, 4, 5, 6]
+
+/** For a button: one letter each ("月", "ن"), or "Mon", "Tue" for the whole week when two days share a letter. */
+export function weekdayButtonName(weekday: Weekday, language: Language = activeLanguage): string {
+  const letters = WEEK.map((day) => weekdayIn(day, "narrowWeekday", language))
+  const isDistinct = new Set(letters).size === WEEK.length
+  // The short names of Portugal are whole words ("segunda"); Brazil has the usual "seg".
+  const shortLanguage = language === "pt-PT" ? "pt-BR" : language
+  const name = isDistinct
+    ? weekdayIn(weekday, "narrowWeekday", language)
+    : weekdayIn(weekday, "shortWeekday", shortLanguage)
+  return name.replace(/\.$/, "")
 }
 
 /** In the order of a week in the region: Monday first in Europe, Sunday in the United States. */

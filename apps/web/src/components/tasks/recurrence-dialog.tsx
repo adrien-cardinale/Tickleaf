@@ -24,7 +24,15 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { formatShortDate, joinWords, nthDayName, recurrenceLabel, sortWeekdays, weekdayName } from "@/lib/format"
+import {
+  formatShortDate,
+  joinWords,
+  nthDayName,
+  recurrenceLabel,
+  sortWeekdays,
+  weekdayButtonName,
+  weekdayName,
+} from "@/lib/format"
 import { labels } from "@/lib/labels"
 import {
   draftFromRule,
@@ -136,11 +144,11 @@ function WeekdaysField({ draft, change }: DraftProps) {
               title={weekdayName(weekday)}
               onClick={() => toggle(weekday)}
               className={cn(
-                "grid size-10 place-items-center rounded-full border border-border text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                "grid h-10 min-w-9 flex-auto place-items-center rounded-full border border-border px-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 chosen ? "border-primary bg-primary text-primary-foreground" : "hover:bg-app",
               )}
             >
-              {weekdayName(weekday, "narrow")}
+              {weekdayButtonName(weekday)}
             </button>
           )
         })}

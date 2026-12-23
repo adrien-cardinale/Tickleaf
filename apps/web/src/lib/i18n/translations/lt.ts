@@ -862,13 +862,13 @@ export const translation: Translation = {
       description: "Vietinė šios paskyros duomenų bazė ir raktas laikomi šiame įrenginyje.",
       forget: "Pašalinti iš šio įrenginio",
       forgetTitle: "Pašalinti šią paskyrą iš šio įrenginio?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
           ? `${plural(pending, {
               one: "# pakeitimas dar nesinchronizuotas ir bus prarastas",
               few: "# pakeitimai dar nesinchronizuoti ir bus prarasti",
               other: "# pakeitimų dar nesinchronizuota ir bus prarasta",
-            })}. Vietinė šios paskyros duomenų bazė ir raktas bus ištrinti iš šio įrenginio.`
+            })}. Vietinė šios paskyros duomenų bazė ir raktas bus ištrinti iš šio įrenginio. Be atkūrimo rakto jos užduotys bus prarastos.`
           : "Vietinė šios paskyros duomenų bazė ir raktas bus ištrinti iš šio įrenginio. Be atkūrimo rakto jos užduotys bus prarastos.",
       forgetConfirm: "Pašalinti",
       deleteServer: "Ištrinti iš serverio",

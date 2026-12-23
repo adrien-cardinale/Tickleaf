@@ -784,12 +784,12 @@ export const translation: Translation = {
       description: "Bu hesabın yerel veritabanı ve anahtarı bu cihazda kalır.",
       forget: "Bu cihazdan kaldır",
       forgetTitle: "Bu hesap bu cihazdan kaldırılsın mı?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
           ? `${plural(pending, {
               one: "# değişiklik henüz eşitlenmedi ve kaybolacak",
               other: "# değişiklik henüz eşitlenmedi ve kaybolacak",
-            })}. Bu hesabın yerel veritabanı ve anahtarı bu cihazdan silinecek.`
+            })}. Bu hesabın yerel veritabanı ve anahtarı bu cihazdan silinecek. Kurtarma anahtarınız yoksa görevleri kaybolacak.`
           : "Bu hesabın yerel veritabanı ve anahtarı bu cihazdan silinecek. Kurtarma anahtarınız yoksa görevleri kaybolacak.",
       forgetConfirm: "Kaldır",
       deleteServer: "Sunucudan sil",

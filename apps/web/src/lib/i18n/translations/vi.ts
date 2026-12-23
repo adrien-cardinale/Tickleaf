@@ -762,9 +762,9 @@ export const translation: Translation = {
       description: "Cơ sở dữ liệu và khóa của tài khoản này được lưu trên thiết bị này.",
       forget: "Gỡ khỏi thiết bị này",
       forgetTitle: "Gỡ tài khoản này khỏi thiết bị này?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
-          ? `Có ${number(pending)} thay đổi chưa đồng bộ và sẽ bị mất. Cơ sở dữ liệu và khóa của tài khoản này trên thiết bị này sẽ bị xóa.`
+          ? `Có ${number(pending)} thay đổi chưa đồng bộ và sẽ bị mất. Cơ sở dữ liệu và khóa của tài khoản này trên thiết bị này sẽ bị xóa. Nếu bạn không có khóa khôi phục, các việc trong tài khoản sẽ mất.`
           : "Cơ sở dữ liệu và khóa của tài khoản này trên thiết bị này sẽ bị xóa. Nếu bạn không có khóa khôi phục, các việc trong tài khoản sẽ mất.",
       forgetConfirm: "Gỡ",
       deleteServer: "Xóa khỏi máy chủ",

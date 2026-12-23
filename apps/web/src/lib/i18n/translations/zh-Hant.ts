@@ -744,9 +744,9 @@ export const translation: Translation = {
       description: "這個帳號的本機資料庫和金鑰存放在這部裝置上。",
       forget: "從這部裝置移除",
       forgetTitle: "要從這部裝置移除這個帳號嗎？",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
-          ? `有 ${number(pending)} 項變更還沒同步，將會遺失。這個帳號的本機資料庫和金鑰會從這部裝置上清除。`
+          ? `有 ${number(pending)} 項變更還沒同步，將會遺失。這個帳號的本機資料庫和金鑰會從這部裝置上清除。如果沒有復原金鑰，這個帳號的任務將會遺失。`
           : "這個帳號的本機資料庫和金鑰會從這部裝置上清除。如果沒有復原金鑰，這個帳號的任務將會遺失。",
       forgetConfirm: "移除",
       deleteServer: "從伺服器刪除",

@@ -821,13 +821,13 @@ export const translation: Translation = {
       description: "Místní databáze a klíč tohoto účtu zůstávají v tomto zařízení.",
       forget: "Odebrat z tohoto zařízení",
       forgetTitle: "Odebrat tento účet z tohoto zařízení?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
           ? `${plural(pending, {
               one: "# změna ještě není synchronizovaná a ztratí se",
               few: "# změny ještě nejsou synchronizované a ztratí se",
               other: "# změn ještě není synchronizovaných a ztratí se",
-            })}. Místní databáze a klíč tohoto účtu budou z tohoto zařízení vymazány.`
+            })}. Místní databáze a klíč tohoto účtu budou z tohoto zařízení vymazány. Bez obnovovacího klíče o jeho úkoly přijdete.`
           : "Místní databáze a klíč tohoto účtu budou z tohoto zařízení vymazány. Bez obnovovacího klíče o jeho úkoly přijdete.",
       forgetConfirm: "Odebrat",
       deleteServer: "Smazat ze serveru",

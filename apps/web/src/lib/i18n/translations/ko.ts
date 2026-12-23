@@ -752,9 +752,9 @@ export const translation: Translation = {
       description: "이 계정의 로컬 데이터베이스와 키는 이 기기에 저장되어 있습니다.",
       forget: "이 기기에서 제거",
       forgetTitle: "이 기기에서 이 계정을 제거할까요?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
-          ? `아직 동기화되지 않은 변경 사항 ${number(pending)}개가 사라집니다. 이 계정의 로컬 데이터베이스와 키가 이 기기에서 지워집니다.`
+          ? `아직 동기화되지 않은 변경 사항 ${number(pending)}개가 사라집니다. 이 계정의 로컬 데이터베이스와 키가 이 기기에서 지워집니다. 복구 키가 없으면 이 계정의 할 일을 잃게 됩니다.`
           : "이 계정의 로컬 데이터베이스와 키가 이 기기에서 지워집니다. 복구 키가 없으면 이 계정의 할 일을 잃게 됩니다.",
       forgetConfirm: "제거",
       deleteServer: "서버에서 삭제",
