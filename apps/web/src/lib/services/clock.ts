@@ -1,6 +1,6 @@
-// Dates stop being readable by every device after the year 9999. A member of a shared list who sends one from that far
-// must not push the clock of everything else over the edge.
-const LATEST_USABLE_MS = Date.UTC(9000, 0, 1)
+// Rows of a shared list dated from the year 9000 on are dropped (see sync-apply). A member who sends a date just before
+// must not push the clock of everything else over that edge: what follows this one still has a thousand years.
+const LATEST_USABLE_MS = Date.UTC(8000, 0, 1)
 
 let latestUpdateMs = 0
 

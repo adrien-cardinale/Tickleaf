@@ -668,6 +668,16 @@ describe("membre malveillant ou défaillant", () => {
     expect(await titlesOf(tablet)).toContain("Perso 2")
   })
 
+  test("une date juste avant la limite ne rend pas illisibles les changements suivants", async () => {
+    const { ana, bo, mallory, space } = await family()
+    const row = await taskNamed(mallory, "Pain")
+    await (await spaceLog(mallory, space)).append({ tasks: [{ ...row, updatedAt: "8999-12-31T23:59:59.999Z" }] })
+    await syncDevice(ana)
+    await updateTask(ana.db, (await taskNamed(ana, "Lait")).id, { title: "Lait entier" })
+    await syncAll(ana, bo)
+    expect(await titlesOf(bo)).toContain("Lait entier")
+  })
+
   test("ne laisse aucun état d’un espace quitté", async () => {
     const { bo, space } = await family()
     await leaveSpace(bo.access, bo.remote, space.id)
