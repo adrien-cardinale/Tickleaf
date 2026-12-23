@@ -69,10 +69,21 @@ export async function takeInvitationKey(
 }
 
 /** Ends an invitation. Returns the readers who took its key: asking again gives them again. */
-export async function withdrawInvitation(remote: SharingRemote, { serverUrl, secret }: InviteLink): Promise<string[]> {
+export async function withdrawInvitation(
+  remote: SharingRemote,
+  { serverUrl, secret }: InviteLink,
+  isExpired: boolean,
+): Promise<string[]> {
   const config = remoteConfig(remote, serverUrl, await ownerVault(remote, await deriveVault(secret)))
   try {
-    return (await requestJson(config, "/api/invitation", { method: "DELETE" }, readersSchema)).readers
+    return (
+      await requestJson(
+        config,
+        `/api/invitation${isExpired ? "?expired=true" : ""}`,
+        { method: "DELETE" },
+        readersSchema,
+      )
+    ).readers
   } catch (error) {
     // The relay never had it: it was refused, or the relay lost it.
     if (error instanceof SyncError && error.kind === "not-found") return []

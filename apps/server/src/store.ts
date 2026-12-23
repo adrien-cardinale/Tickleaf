@@ -41,7 +41,7 @@ export type Store = {
   canSponsor(userId: string): boolean
   takeInvitationKey(userId: string, reader: string): string | null
   /** Returns who took the key. The author can ask again: the answer to the first request may have been lost. */
-  withdrawInvitation(userId: string, ownerHash: string): Withdrawal
+  withdrawInvitation(userId: string, ownerHash: string, reason?: "deleted" | "expired"): Withdrawal
   files: FileStore
   close(): void
 }
@@ -266,12 +266,13 @@ export function openStore(
     isInvitation: (userId) => invitations.find(userId) !== null,
     canSponsor: mayVouch,
     takeInvitationKey: (userId, reader) => invitations.takeKey(userId, reader),
-    withdrawInvitation(userId, ownerHash) {
+    withdrawInvitation(userId, ownerHash, reason = "deleted") {
+      expireInvitations(userId)
       const invitation = invitations.find(userId)
       if (!invitation) return "unknown"
       if (!hashesMatch(invitation.owner_hash, ownerHash)) return "unauthorized"
       deleteUserTransaction(userId)
-      invitations.close(userId, "deleted")
+      if (invitation.state === "open") invitations.close(userId, reason)
       return { readers: invitations.readers(userId) }
     },
     files: createFileStore(db, { maxUserBytes, maxTotalBytes, occupiedBytes }),

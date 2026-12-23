@@ -21,13 +21,14 @@ const inviteNoteSchema = z.object({
   revoked: z.string().optional(),
 })
 
-export type Invite = { id: string; link: string; appLink: string; expiresAt: string }
+/** `spaceId`: the key it opens. A link dies with its key. */
+export type Invite = { id: string; spaceId: string; link: string; appLink: string; expiresAt: string }
 
 type SharedLog = Pick<Space, "id" | "serverUrl">
 
-async function describeInvite(link: InviteLink, expiresAt: string): Promise<Invite> {
+async function describeInvite(spaceId: string, link: InviteLink, expiresAt: string): Promise<Invite> {
   const { userId } = (await deriveVault(link.secret)).credentials
-  return { id: userId, link: formatInviteLink(link), appLink: formatAppInviteLink(link), expiresAt }
+  return { id: userId, spaceId, link: formatInviteLink(link), appLink: formatAppInviteLink(link), expiresAt }
 }
 
 // My invitations to a space, in a log of their own that only my devices can open: any of them can revoke one.
@@ -46,7 +47,7 @@ export async function listInvites(remote: SharingRemote, space: SharedLog): Prom
     if (revoked !== undefined) invites.delete(revoked)
     if (added === undefined) continue
     const link = { serverUrl: space.serverUrl, secret: fromBase64Url(added.secret) }
-    const invite = await describeInvite(link, added.expiresAt)
+    const invite = await describeInvite(space.id, link, added.expiresAt)
     invites.set(invite.id, invite)
   }
   return [...invites.values()]
@@ -59,7 +60,10 @@ function expiryAfter(now: Date, days: number): string {
 
 export type InviteOptions = { inviterName: string; expiresInDays?: number; listNames?: readonly string[] }
 
-/** Leaves an invitation on the relay of the space. Anyone who has the link can join until it expires or is revoked. */
+/**
+ * Leaves an invitation on the relay of the space. Anyone who has the link can join until it expires or is revoked.
+ * `space` must be the row as it is now: a link to an older key opens nothing. The screens go through inviteToSpace.
+ */
 export async function createInvite(
   remote: SharingRemote,
   space: Space,
@@ -71,7 +75,7 @@ export async function createInvite(
   const link = { serverUrl: space.serverUrl, secret }
   const lists = listNames.slice(0, MAX_LIST_NAMES)
   const preview = { invite: { id: space.id, space: space.name, from: inviterName, lists, expiresAt } }
-  const invite = await describeInvite(link, expiresAt)
+  const invite = await describeInvite(space.id, link, expiresAt)
   try {
     await createRemoteInvitation(remote, link, { preview, key: space.key, expiresAt })
   } catch (error) {
@@ -87,7 +91,8 @@ export async function forgetInvite(remote: SharingRemote, space: SharedLog, id: 
 }
 
 export async function withdraw(remote: SharingRemote, invite: Invite): Promise<string[]> {
-  return withdrawInvitation(remote, await parseInviteLink(invite.link))
+  const isExpired = Date.parse(invite.expiresAt) <= nowOf(remote).getTime()
+  return withdrawInvitation(remote, await parseInviteLink(invite.link), isExpired)
 }
 
 export async function findInvite(remote: SharingRemote, space: SharedLog, id: string): Promise<Invite | undefined> {
