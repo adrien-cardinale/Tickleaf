@@ -1,4 +1,5 @@
 import { DEFAULT_CLOCK, type FieldClocks, type ImportSource, type SettledValue, stampOf } from "@tickleaf/core"
+import { PERSONAL_FIELDS } from "@tickleaf/db"
 
 type JsonObject = Record<string, unknown>
 
@@ -91,7 +92,9 @@ function comparable(source: ImportSource | null): object {
 /** What was changed in Tickleaf and that Microsoft does not give: its clock is about to be older than the reading. */
 function settledEdits(row: ImportedRow, given: readonly string[]): Record<string, SettledValue> | undefined {
   const edits = Object.entries(row.clocks).flatMap(([field, clock]) => {
-    if (field === DEFAULT_CLOCK || field === "source" || given.includes(field)) return []
+    const isApart =
+      field === DEFAULT_CLOCK || field === "source" || (PERSONAL_FIELDS as readonly string[]).includes(field)
+    if (isApart || given.includes(field)) return []
     const { edited, at } = stampOf(row, field)
     return edited ? [[field, { clock, editedAt: new Date(at).toISOString() }] as const] : []
   })

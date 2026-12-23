@@ -107,7 +107,9 @@ function incomingTasks(lists: readonly TodoList[], placements: readonly Placemen
     return tasks.flatMap((task, rank) => {
       if (seen.has(task.id)) return []
       seen.add(task.id)
-      return [{ task, listId: list.id, listName: list.displayName ?? "", rank, placement }]
+      return [
+        { task, listId: list.id, listName: list.displayName ?? "", isShared: list.isShared === true, rank, placement },
+      ]
     })
   })
 }

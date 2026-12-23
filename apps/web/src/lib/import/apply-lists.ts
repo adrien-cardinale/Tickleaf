@@ -7,6 +7,7 @@ import { isDefaultList, nameOfList } from "./read-account"
 import { type ImportStamps, reviveRow, updateRow, wasTouchedInTickleaf } from "./reconcile"
 import type { MappedField, ReportBuilder } from "./report"
 import { rowIdFor, sourceKey } from "./source-ids"
+import { sourceForSpace } from "./source-origin"
 
 /** Where the tasks of a list go. */
 export type Placement = {
@@ -97,7 +98,8 @@ async function updateList(db: Db, ref: RowRef, list: GraphList, context: ListCon
   const [row] = await db.select().from(projects).where(eq(projects.id, ref.id))
   if (!row) return createList(db, list, context)
   const incoming = { name: nameOfList(list) }
-  const source = sourceOf(list, context)
+  const read = sourceOf(list, context)
+  const source = row.spaceId === null ? read : sourceForSpace(read, list.isShared === true)
   if (row.deletedAt !== null) {
     if (!restoreDeleted) {
       report.lists.skipped += 1

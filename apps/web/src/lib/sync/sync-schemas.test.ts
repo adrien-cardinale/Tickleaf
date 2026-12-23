@@ -35,3 +35,10 @@ describe("répétition synchronisée", () => {
     expect(taskRowSchema.safeParse({ ...ROW, recurrence }).success).toBe(false)
   })
 })
+
+test("garde la marque d’une valeur retenue, sans quoi un titre vide passerait pour lu", () => {
+  const importedAt = "2026-01-31T08:00:00.000Z"
+  const settled = { title: { clock: importedAt, withheld: true } }
+  const source = { provider: "microsoft-todo" as const, id: "AAMk", importedAt, settled }
+  expect(taskRowSchema.parse({ ...ROW, source }).source).toEqual(source)
+})

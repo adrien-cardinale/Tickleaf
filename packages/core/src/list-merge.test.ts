@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import type { CopiedTask, ListCopy } from "./list-copy"
+import { type CopiedTask, type ListCopy, stampOf, WITHHELD, withoutEdits } from "./list-copy"
 import { applyMergePlan, mergeListCopies, repairMergedList } from "./list-merge"
 import { blankProject, blankTask, runFamily, type Situation, syncedCopies } from "./test-support/todo-family"
 import type { ImportSource } from "./types"
@@ -216,6 +216,44 @@ describe("ce qui n'appartient qu'à moi", () => {
     ])
     expect(taskNamed(applyMergePlan(shared, plan), "Lait")?.sectionId).toBe("s1")
     expect(plan.create[0]?.sectionId).toBe(plan.sections[0]?.id)
+  })
+})
+
+describe("ce que j'ai sorti de la liste", () => {
+  const written = edited(day(13), { title: "Montre", description: "Chut" })
+  const movedOut = new Set(["m-Cadeau", "m-Surprise"])
+
+  test("la tâche partagée reste, sans ce que j'ai écrit après, et rien n'est créé", () => {
+    const shared = copyReadOn(day(10), "s", { Lait: {}, Cadeau: { graphId: "g" } })
+    const mine = copyReadOn(day(12), "m", { Lait: {}, Cadeau: { graphId: "g", ...written }, Surprise: {} })
+    const plan = mergeListCopies(shared, mine, { movedOut })
+    expect(plan).toMatchObject({ create: [], createDeleted: [], delete: [] })
+    expect(JSON.stringify([plan.patch, plan.project])).not.toMatch(/Montre|Chut/)
+    const result = applyMergePlan(shared, plan)
+    expect(titles(result)).toEqual(["Cadeau", "Lait"])
+    expect(repairMergedList(result)).toMatchObject({ patch: [], delete: [] })
+  })
+
+  test("ce que j'ai écrit sur une tâche avant de la supprimer ne part pas avec elle", () => {
+    const deletion = edited(day(14), { deletedAt: day(14) })
+    const clocks = { ...written.clocks, ...deletion.clocks }
+    const mine = copyReadOn(day(12), "m", {
+      Lait: {},
+      Cadeau: { graphId: "g", ...written, ...deletion, clocks },
+      Brouillon: { source: null, ...written, ...deletion, clocks },
+    })
+    const plan = mergeListCopies(copyReadOn(day(10), "s", { Lait: {} }), mine)
+    expect(plan.create).toEqual([])
+    expect(JSON.stringify(plan)).not.toMatch(/Montre|Chut/)
+  })
+
+  test("une valeur retenue cède devant toute autre, et ne cache rien de ce qui a été lu", () => {
+    const [task] = copyReadOn(day(12), "m", { Cadeau: { due: "2026-03-20", ...written } }).tasks
+    if (!task) throw new Error("Tâche absente")
+    const plain = withoutEdits(task)
+    expect(plain).toMatchObject({ title: "", description: "", due: "2026-03-20" })
+    expect(stampOf(plain, "title")).toEqual(WITHHELD)
+    expect(withoutEdits(plain)).toBe(plain)
   })
 })
 

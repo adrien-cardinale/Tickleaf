@@ -1,4 +1,4 @@
-import type { FieldClocks } from "@tickleaf/core"
+import { type FieldClocks, withoutEdits } from "@tickleaf/core"
 import {
   type AttachmentRow,
   attachments,
@@ -12,6 +12,7 @@ import {
   tasks,
 } from "@tickleaf/db"
 import { and, inArray, isNull } from "@tickleaf/db/orm"
+import { commonRows, sourceForSpace } from "../import/source-origin"
 import { newId, newIdLike, nowIso, touched } from "./clock"
 import { changesTo, hasPersonalValue, newOverlay, PERSONAL_FIELDS } from "./personal-fields"
 
@@ -101,10 +102,12 @@ function copyOfTask(
   placement: TaskPlacement,
   ids: Ids,
   spaceId: string | null,
+  isCommon: boolean,
 ): TaskCopy {
   // A member id means nothing outside of its space.
   const people = { assigneeId: placement.assigneeId ?? null, createdBy: null, completedBy: null }
-  const copy = { ...movedRow({ ...row, ...placement }, ids, spaceId), ...people }
+  const source = spaceId === null ? row.source : sourceForSpace(row.source, isCommon)
+  const copy = { ...movedRow({ ...row, ...placement }, ids, spaceId), ...people, source }
   const changed = Object.keys(changesTo(row, placement)).map((field) => [field, copy.updatedAt])
   const clocks: FieldClocks = { ...row.clocks, ...overlay?.clocks, ...Object.fromEntries(changed) }
   if (spaceId === null) return { task: { ...copy, clocks }, overlay: null }
@@ -149,16 +152,25 @@ async function copyAttachments(db: Db, taskIds: Ids, spaceId: string | null): Pr
   return pairs
 }
 
-type TaskTarget = { spaceId: string | null; placementOf: (row: TaskRow) => TaskPlacement }
+type TaskTarget = {
+  spaceId: string | null
+  placementOf: (row: TaskRow) => TaskPlacement
+  /** Tasks that the others have at Microsoft as well. */
+  common?: ReadonlySet<string>
+}
 
-async function copyTasks(db: Db, roots: readonly TaskRow[], { spaceId, placementOf }: TaskTarget): Promise<Relocation> {
+async function copyTasks(
+  db: Db,
+  roots: readonly TaskRow[],
+  { spaceId, placementOf, common }: TaskTarget,
+): Promise<Relocation> {
   const rows = await withSubtasks(db, roots, roots[0]?.spaceId ?? null)
   const pairs = pairsFor(rows)
   const ids: Ids = new Map(pairs)
   const overlays = await overlaysOf(db, idsOf(rows))
   const copies = rows.map((row) => {
     const placement = { ...placementOf(row), parentId: idIn(ids, row.parentId) }
-    return copyOfTask(row, overlays.get(row.id), placement, ids, spaceId)
+    return copyOfTask(row, overlays.get(row.id), placement, ids, spaceId, common?.has(row.id) ?? false)
   })
   await insertInChunks(copies, (chunk) => db.insert(tasks).values(chunk.map(({ task }) => task)))
   const newOverlays = copies.flatMap(({ overlay }) => overlay ?? [])
@@ -198,15 +210,22 @@ async function contentOf(db: Db, projectIds: readonly string[], spaceId: string 
   return { sectionRows: inSpace(sectionRows), taskRows: inSpace(taskRows) }
 }
 
+function rowsIn({ id }: ProjectRow, rows: readonly TaskRow[]): TaskRow[] {
+  const own = new Set(rows.filter(({ projectId }) => projectId === id).map((row) => row.id))
+  return rows.filter((row) => own.has(row.id) || own.has(row.parentId ?? ""))
+}
+
 // A list that was shared in Microsoft To Do comes back with the copies of the others: what was deleted here meanwhile has
-// to go along, still deleted, or bringing the copies together would add it again. They all had these tasks already.
-async function buriedTasksOf(db: Db, rows: readonly ProjectRow[]): Promise<TaskRow[]> {
+// to go along, still deleted, or bringing the copies together would add it again. Only the tasks that they all had, and
+// as Microsoft gave them: neither what was moved into the list, nor what was written here before deleting.
+async function commonTasksOf(db: Db, rows: readonly ProjectRow[]): Promise<TaskRow[]> {
   const lists = idsOf(rows.filter((row) => row.source?.shared))
   const listed = await selectByIds(lists, (ids) => db.select().from(tasks).where(inArray(tasks.projectId, ids)))
   // A step names its task, not its list.
   const steps = await selectByIds(idsOf(listed), (ids) => db.select().from(tasks).where(inArray(tasks.parentId, ids)))
-  const found = new Map([...listed, ...steps].map((row) => [row.id, row]))
-  return [...found.values()].filter((row) => row.deletedAt !== null && row.source !== null && row.spaceId === null)
+  const found = [...new Map([...listed, ...steps].map((row) => [row.id, row])).values()]
+  const isMine = ({ spaceId }: TaskRow) => spaceId === null
+  return rows.flatMap((list) => [...commonRows(list, rowsIn(list, found).filter(isMine))])
 }
 
 async function copyBuriedTasks(
@@ -221,7 +240,7 @@ async function copyBuriedTasks(
       sectionId: null,
       parentId: idIn(ids, row.parentId),
     }
-    const { task } = copyOfTask(row, undefined, placement, ids, spaceId)
+    const { task } = copyOfTask(row, undefined, placement, ids, spaceId, true)
     return { ...task, deletedAt: row.deletedAt, updatedAt: row.updatedAt }
   })
   await insertInChunks(copies, (chunk) => db.insert(tasks).values(chunk))
@@ -243,6 +262,7 @@ export function relocateProjects(
     const sectionIds: Ids = new Map(sectionPairs)
     const projectCopies = rows.map((row, index) => ({
       ...movedRow(row, projectIds, spaceId),
+      source: spaceId === null ? row.source : sourceForSpace(row.source, row.source?.shared === true),
       parentId: index === 0 ? parentId : idIn(projectIds, row.parentId),
     }))
     const sectionCopies = sectionRows.map((row) => ({
@@ -253,13 +273,15 @@ export function relocateProjects(
     await insertInChunks(sectionCopies, (chunk) => tx.insert(sections).values(chunk))
     const isShared = rows[0]?.spaceId === null && spaceId !== null
     // Read before copyTasks, which marks what it moves as deleted.
-    const buried = isShared ? await buriedTasksOf(tx, rows) : []
+    const common = isShared ? await commonTasksOf(tx, rows) : []
+    const buried = common.filter(({ deletedAt }) => deletedAt !== null).map(withoutEdits)
     const moved = await copyTasks(tx, taskRows, {
       spaceId,
       placementOf: (row) => ({
         projectId: idIn(projectIds, row.projectId),
         sectionId: idIn(sectionIds, row.sectionId),
       }),
+      common: new Set(idsOf(common)),
     })
     if (isShared) await copyBuriedTasks(tx, buried, { projectIds, taskIds: moved.tasks, spaceId })
     await setDeletedAt(tx, sections, idsOf(sectionRows), nowIso())
