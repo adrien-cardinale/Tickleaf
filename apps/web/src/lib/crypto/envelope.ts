@@ -41,12 +41,26 @@ export function fromBase64(text: string): Uint8Array {
   return bytes
 }
 
-function toHex(bytes: Uint8Array): string {
+export function toHex(bytes: Uint8Array): string {
   return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")
 }
 
-function toBase64Url(bytes: Uint8Array): string {
+export function toBase64Url(bytes: Uint8Array): string {
   return toBase64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+}
+
+export function fromBase64Url(text: string): Uint8Array {
+  return fromBase64(text.replace(/-/g, "+").replace(/_/g, "/"))
+}
+
+/** One more value derived from a key, for a use of its own: the label keeps it apart from every other one. */
+export function deriveBytes(
+  key: Uint8Array,
+  label: string,
+  length = AES_KEY_BYTES,
+  primitives = defaultPrimitives,
+): Promise<Uint8Array> {
+  return primitives.hkdfSha256(key, HKDF_SALT, encoder.encode(label), length)
 }
 
 export async function deriveVault(masterKey: Uint8Array, primitives = defaultPrimitives): Promise<Vault> {
