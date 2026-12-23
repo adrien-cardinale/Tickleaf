@@ -948,7 +948,6 @@ export const translation: Translation = {
     days: (count) => `${number(count)} วัน`,
     revoke: "ปิดใช้",
     revokeTitle: "ปิดใช้ลิงก์นี้ไหม",
-    revokeDescription: "จะไม่มีใครใช้ลิงก์นี้เข้าร่วมได้อีก ส่วนคนที่อยู่ในกลุ่มแล้วจะยังอยู่ต่อ",
     revoked: "ปิดใช้ลิงก์แล้ว",
     linkFailed: "เตรียมลิงก์ไม่ได้",
     retry: "ลองอีกครั้ง",

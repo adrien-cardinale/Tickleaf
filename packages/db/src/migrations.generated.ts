@@ -86,4 +86,9 @@ export const GENERATED_MIGRATIONS: readonly Migration[] = [
     when: 1798039214799,
     sql: "ALTER TABLE `members` ADD `left_from` text;",
   },
+  {
+    tag: "0017_joined-with",
+    when: 1798039812178,
+    sql: "ALTER TABLE `members` ADD `joined_with` text;",
+  },
 ]

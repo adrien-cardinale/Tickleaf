@@ -964,7 +964,6 @@ export const translation: Translation = {
     days: (count) => `${number(count)}일`,
     revoke: "사용 중지",
     revokeTitle: "이 링크의 사용을 중지할까요?",
-    revokeDescription: "더 이상 아무도 이 링크로 참여할 수 없습니다. 이미 참여한 사람은 그대로 남습니다.",
     revoked: "링크 사용을 중지했습니다",
     linkFailed: "링크를 준비하지 못했습니다",
     retry: "다시 시도",

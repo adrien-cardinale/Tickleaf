@@ -952,7 +952,6 @@ export const translation: Translation = {
     days: (count) => `${number(count)} 天`,
     revoke: "停用",
     revokeTitle: "要停用此链接吗？",
-    revokeDescription: "以后谁都无法再用此链接加入。已经加入的人不受影响。",
     revoked: "链接已停用",
     linkFailed: "无法准备链接",
     retry: "重试",

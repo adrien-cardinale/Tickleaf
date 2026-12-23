@@ -1076,7 +1076,6 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# zi", few: "# zile", other: "# de zile" }),
     revoke: "Dezactivează",
     revokeTitle: "Dezactivezi acest link?",
-    revokeDescription: "Nimeni nu va mai putea intra cu acest link. Persoanele care sunt deja în grup rămân.",
     revoked: "Link dezactivat",
     linkFailed: "Linkul nu a putut fi pregătit",
     retry: "Încearcă din nou",

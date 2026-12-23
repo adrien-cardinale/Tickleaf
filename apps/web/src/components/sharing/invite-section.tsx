@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatDateTime } from "@/lib/format"
-import { inviteToGroup, turnOffInvite } from "@/lib/groups/group-actions"
+import { inviteToGroup, turnOffGroupInvite } from "@/lib/groups/group-actions"
 import { invitesQuery, invitesQueryKey } from "@/lib/groups/group-queries"
 import { labels } from "@/lib/labels"
 import { DEFAULT_INVITE_DAYS, type Invite, MAX_INVITE_DAYS } from "@/lib/sharing"
@@ -77,7 +77,7 @@ function ActiveLinks({ spaceId, invites }: { spaceId: string; invites: readonly 
   const queryClient = useQueryClient()
   const revoke = async (id: string) => {
     try {
-      await turnOffInvite(spaceId, id)
+      await turnOffGroupInvite(queryClient, spaceId, id)
       queryClient.setQueryData<Invite[]>(invitesQueryKey(spaceId), (known = []) => known.filter((one) => one.id !== id))
       toast.success(text.revoked)
     } catch (error) {
@@ -96,7 +96,7 @@ function ActiveLinks({ spaceId, invites }: { spaceId: string; invites: readonly 
           </span>
           <ConfirmButton
             title={text.revokeTitle}
-            description={text.revokeDescription}
+            description={text.revokeEffect}
             action={text.revoke}
             onConfirm={() => void revoke(invite.id)}
           >

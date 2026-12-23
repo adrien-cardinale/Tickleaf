@@ -7,6 +7,7 @@ import { rateLimit } from "./rate-limit"
 import { createAccountRoutes } from "./routes/account"
 import { createFileRoutes } from "./routes/files"
 import { healthRoutes } from "./routes/health"
+import { createInvitationRoutes } from "./routes/invitation"
 import { createLogRoutes } from "./routes/log"
 import type { Store } from "./store"
 
@@ -55,5 +56,6 @@ export function createApi({
     .route("/health", healthRoutes)
     .route("/log", createLogRoutes({ store, waiters }))
     .route("/files", createFileRoutes(store))
+    .route("/invitation", createInvitationRoutes({ store, waiters }))
     .route("/account", createAccountRoutes({ store, waiters }))
 }

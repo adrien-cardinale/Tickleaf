@@ -1002,7 +1002,6 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# päivä", other: "# päivää" }),
     revoke: "Poista käytöstä",
     revokeTitle: "Poistetaanko linkki käytöstä?",
-    revokeDescription: "Kukaan ei voi enää liittyä tällä linkillä. Jo mukana olevat pysyvät ryhmässä.",
     revoked: "Linkki poistettu käytöstä",
     linkFailed: "Linkin valmistelu epäonnistui",
     retry: "Yritä uudelleen",

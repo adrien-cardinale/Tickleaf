@@ -836,6 +836,8 @@ export const en: Dictionary = {
       newerInvite: "This invitation needs a newer version of Tickleaf. Update the app.",
       expiredInvite: "This invitation has expired. Ask for a new link.",
       revokedInvite: "This invitation is no longer valid. Ask for a new link.",
+      oldServer:
+        "This Tickleaf server is too old to create invitations. Ask the person who looks after it to update it.",
       busy: "The group is changing on another device. Try again in a moment.",
     },
   },
@@ -940,7 +942,8 @@ export const en: Dictionary = {
     days: (count: number) => counted(count, "day", "days"),
     revoke: "Turn off",
     revokeTitle: "Turn off this link?",
-    revokeDescription: "Nobody will be able to join with this link any more. The people already here stay.",
+    revokeEffect:
+      "Nobody will be able to join with this link any more. The people already here stay. If someone used it and doesn’t appear in the group, the other links stop working too.",
     revoked: "Link turned off",
     linkFailed: "Couldn’t prepare the link",
     retry: "Try again",

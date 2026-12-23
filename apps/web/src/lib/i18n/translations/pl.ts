@@ -1043,7 +1043,6 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# dzień", few: "# dni", many: "# dni" }),
     revoke: "Wyłącz",
     revokeTitle: "Wyłączyć ten link?",
-    revokeDescription: "Nikt więcej nie dołączy za pomocą tego linku. Osoby, które już są w grupie, zostają.",
     revoked: "Link wyłączony",
     linkFailed: "Nie udało się przygotować linku",
     retry: "Spróbuj ponownie",

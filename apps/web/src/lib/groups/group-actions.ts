@@ -13,9 +13,9 @@ import {
   leaveSpace,
   listMembers,
   removeMember,
-  revokeInvite,
   shareProject,
   stopSharingProject,
+  turnOffInvite,
 } from "@/lib/sharing"
 import { sharingRemote, syncSpaceNow } from "@/lib/sync/sync-store"
 import { recordMovedList } from "./moved-lists"
@@ -77,8 +77,8 @@ export async function inviteToGroup(spaceId: string, expiresInDays?: number): Pr
   return createInvite(await sharingRemote(), space, { inviterName, expiresInDays, listNames })
 }
 
-export async function turnOffInvite(spaceId: string, inviteId: string): Promise<void> {
-  await revokeInvite(await sharingRemote(), await requireGroup(spaceId), inviteId)
+export async function turnOffGroupInvite(queryClient: QueryClient, spaceId: string, inviteId: string): Promise<void> {
+  if (await turnOffInvite(runDb, await sharingRemote(), spaceId, inviteId)) await settleLocalWrite(queryClient)
 }
 
 export async function stopSharingList(queryClient: QueryClient, id: string): Promise<string> {

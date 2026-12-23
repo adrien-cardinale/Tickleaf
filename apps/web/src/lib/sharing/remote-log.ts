@@ -11,7 +11,6 @@ import {
 } from "@/lib/sync/sync-transport"
 
 const PAGE_SIZE = 200
-const GONE_STATUS = 410
 
 export type SharingRemote = {
   fetch: FetchLike
@@ -24,7 +23,14 @@ export type SharingRemote = {
   syncSpace?: (spaceId: string) => Promise<unknown>
 }
 
-export class LogGoneError extends Error {}
+export class LogGoneError extends Error {
+  constructor(
+    /** An invitation whose time was over, rather than a log that someone deleted. */
+    readonly isExpired = false,
+  ) {
+    super()
+  }
+}
 
 /** `plain` is undefined when the entry can't be read. */
 export type RemoteEntry = { seq: number; plain: unknown }
@@ -54,35 +60,28 @@ async function openEntry(vault: Vault, data: string): Promise<unknown> {
   }
 }
 
-function configFor(remote: SharingRemote, serverUrl: string, vault: Vault, fetch: FetchLike): SyncConfig {
+export function remoteConfig(remote: SharingRemote, serverUrl: string, vault: Vault): SyncConfig {
   const sponsor = remote.personal?.serverUrl === serverUrl ? remote.personal.vault : undefined
-  const config = {
+  return {
     serverUrl,
     vault,
-    fetch,
+    fetch: remote.fetch,
     signal: remote.signal,
     sponsor,
     access: () => Promise.reject(new Error("Un journal distant n’a pas de base locale")),
   }
-  return config
+}
+
+export async function orGone<Result>(request: Promise<Result>): Promise<Result> {
+  try {
+    return await request
+  } catch (error) {
+    throw error instanceof SyncError && error.kind === "deleted" ? new LogGoneError(error.reason === "expired") : error
+  }
 }
 
 export function openRemoteLog(remote: SharingRemote, serverUrl: string, vault: Vault): RemoteLog {
-  let gone = false
-  const config = configFor(remote, serverUrl, vault, async (url, init) => {
-    const response = await remote.fetch(url, init)
-    gone = response.status === GONE_STATUS
-    return response
-  })
-
-  async function orGone<Result>(request: Promise<Result>): Promise<Result> {
-    try {
-      return await request
-    } catch (error) {
-      throw gone ? new LogGoneError() : error
-    }
-  }
-
+  const config = remoteConfig(remote, serverUrl, vault)
   return {
     async append(content, urgent = false) {
       const plain = JSON.stringify({ v: PAYLOAD_VERSION, ...content })

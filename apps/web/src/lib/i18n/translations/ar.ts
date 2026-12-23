@@ -1201,7 +1201,6 @@ export const translation: Translation = {
       }),
     revoke: "إيقاف",
     revokeTitle: "إيقاف هذا الرابط؟",
-    revokeDescription: "لن يتمكن أحد من الانضمام بهذا الرابط بعد الآن. يبقى في المجموعة من انضم إليها من قبل.",
     revoked: "أُوقف الرابط",
     linkFailed: "تعذّر تجهيز الرابط",
     retry: "إعادة المحاولة",

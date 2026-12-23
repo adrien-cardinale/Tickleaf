@@ -993,7 +993,6 @@ export const translation: Translation = {
     days: (count) => `${number(count)}日間`,
     revoke: "無効にする",
     revokeTitle: "このリンクを無効にしますか？",
-    revokeDescription: "このリンクでは、もう誰も参加できなくなります。すでに参加している人はそのまま残ります。",
     revoked: "リンクを無効にしました",
     linkFailed: "リンクを用意できませんでした",
     retry: "再試行",

@@ -992,8 +992,6 @@ export const translation: Translation = {
     days: (count) => `${number(count)} hari`,
     revoke: "Nonaktifkan",
     revokeTitle: "Nonaktifkan tautan ini?",
-    revokeDescription:
-      "Tidak ada lagi yang bisa bergabung dengan tautan ini. Orang yang sudah ada di grup tetap di dalamnya.",
     revoked: "Tautan dinonaktifkan",
     linkFailed: "Tautan tidak bisa disiapkan",
     retry: "Coba lagi",

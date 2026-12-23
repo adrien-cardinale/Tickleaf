@@ -990,8 +990,6 @@ export const translation: Translation = {
     days: (count) => `${number(count)} hari`,
     revoke: "Matikan",
     revokeTitle: "Matikan pautan ini?",
-    revokeDescription:
-      "Tiada sesiapa lagi boleh menyertai dengan pautan ini. Orang yang sudah ada dalam kumpulan kekal di dalamnya.",
     revoked: "Pautan dimatikan",
     linkFailed: "Pautan tidak dapat disediakan",
     retry: "Cuba lagi",

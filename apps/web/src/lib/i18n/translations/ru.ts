@@ -1052,7 +1052,6 @@ export const translation: Translation = {
     days,
     revoke: "Отключить",
     revokeTitle: "Отключить эту ссылку?",
-    revokeDescription: "Больше никто не сможет войти в группу по этой ссылке. Те, кто уже в группе, останутся.",
     revoked: "Ссылка отключена",
     linkFailed: "Не удалось подготовить ссылку",
     retry: "Повторить",

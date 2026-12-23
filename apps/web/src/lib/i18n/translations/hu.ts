@@ -976,7 +976,6 @@ export const translation: Translation = {
     days: (count) => counted(count, "nap"),
     revoke: "Kikapcsolás",
     revokeTitle: "Kikapcsolod ezt a linket?",
-    revokeDescription: "Ezzel a linkkel többé senki sem csatlakozhat. Akik már a csoportban vannak, maradnak.",
     revoked: "Link kikapcsolva",
     linkFailed: "Nem sikerült előkészíteni a linket",
     retry: "Újra",

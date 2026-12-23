@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs"
 import { dirname } from "node:path"
 import type { Credentials } from "./auth"
 import { createFileStore, type FileStore } from "./file-store"
+import { createInvitationStore, type NewInvitation } from "./invitation-store"
 import { prepareSchema } from "./schema"
 
 export const MAX_PAGE_BYTES = 8 * 1024 * 1024
@@ -10,18 +11,24 @@ export const MAX_PAGE_BYTES = 8 * 1024 * 1024
 export type LogEntry = { seq: number; data: string }
 export type LogPage = { entries: LogEntry[]; cursor: number; hasMore: boolean }
 export type LogStatus = { logId: string | null; lastSeq: number; usedBytes: number; maxBytes: number }
-export type AccessRefusal = { kind: "unauthorized" } | { kind: "account-deleted" }
+export type AccessRefusal = { kind: "unauthorized" } | { kind: "deleted" } | { kind: "expired" }
 export type WriteRefusal =
   | AccessRefusal
+  | { kind: "written-once" }
   | { kind: "signup-closed" }
   | { kind: "quota-exceeded" }
   | { kind: "server-full" }
-export type AppendResult = { kind: "ok"; seq: number; logId: string } | WriteRefusal
+export type AppendResult = { kind: "ok"; seq: number; logId: string; expiresAt?: string } | WriteRefusal
 export type CompactResult = { kind: "ok" } | { kind: "out-of-range" }
-export type AccessResult = "ok" | "unauthorized" | "unknown" | "deleted"
+/** `expired`: an invitation whose time is over. */
+export type AccessResult = "ok" | "unauthorized" | "unknown" | "deleted" | "expired"
+export type Withdrawal = { readers: string[] } | "unauthorized" | "unknown"
 
-/** `sponsor`: an existing account that opens this log while signups are closed. */
-export type AppendOptions = { snapshot?: boolean; sponsor?: Credentials | null }
+/**
+ * `sponsor`: an existing account that opens this log while signups are closed. `invitation`: this entry is the only
+ * one the log will ever have.
+ */
+export type AppendOptions = { snapshot?: boolean; sponsor?: Credentials | null; invitation?: NewInvitation }
 
 export type Store = {
   append(userId: string, secretHash: string, data: string, options?: AppendOptions): AppendResult
@@ -30,11 +37,21 @@ export type Store = {
   status(userId: string): LogStatus
   deleteThrough(userId: string, through: number): CompactResult
   deleteUser(userId: string): void
+  isInvitation(userId: string): boolean
+  canSponsor(userId: string): boolean
+  takeInvitationKey(userId: string, reader: string): string | null
+  /** Returns who took the key. The author can ask again: the answer to the first request may have been lost. */
+  withdrawInvitation(userId: string, ownerHash: string): Withdrawal
   files: FileStore
   close(): void
 }
 
-export type StoreOptions = { allowSignup?: boolean; maxUserBytes?: number; maxTotalBytes?: number }
+export type StoreOptions = {
+  allowSignup?: boolean
+  maxUserBytes?: number
+  maxTotalBytes?: number
+  now?: () => Date
+}
 
 // Assez large pour des années de journal chiffré, assez étroit pour protéger le disque.
 export const DEFAULT_MAX_USER_BYTES = 512 * 1024 * 1024
@@ -81,10 +98,12 @@ export function openStore(
     allowSignup = true,
     maxUserBytes = DEFAULT_MAX_USER_BYTES,
     maxTotalBytes = DEFAULT_MAX_TOTAL_BYTES,
+    now: currentTime = () => new Date(),
   }: StoreOptions = {},
 ): Store {
   const db = openDatabase(path)
   const occupiedBytes = createDiskGauge(db)
+  const invitations = createInvitationStore(db, currentTime)
   // Un compte existant peut encore se compacter sur un relais plein : le journal garde l'ancien et le nouveau à la fois.
   const snapshotHeadroom = maxUserBytes > 0 ? Math.min(maxUserBytes, maxTotalBytes) : maxTotalBytes
 
@@ -123,23 +142,37 @@ export function openStore(
   }
 
   function check(userId: string, secretHash: string): AccessResult {
+    expireInvitations(userId)
     const user = findUser.get(userId)
     if (user) return hashesMatch(user.secret_hash, secretHash) ? "ok" : "unauthorized"
     const deleted = findDeleted.get(userId)
     if (!deleted) return "unknown"
-    return hashesMatch(deleted.secret_hash, secretHash) ? "deleted" : "unauthorized"
+    if (!hashesMatch(deleted.secret_hash, secretHash)) return "unauthorized"
+    return invitations.find(userId)?.state === "expired" ? "expired" : "deleted"
+  }
+
+  /** What the link opened is erased; the invitation only remembers why. */
+  function expireInvitations(userId?: string): void {
+    for (const id of invitations.expired(userId)) {
+      deleteUserTransaction(id)
+      invitations.close(id, "expired")
+    }
   }
 
   // A sponsored log cannot sponsor: whoever receives the key of a shared list gains no right to open logs.
   function canSponsor(sponsor: Credentials | null): boolean {
     if (!sponsor || check(sponsor.userId, sponsor.secretHash) !== "ok") return false
-    return findSponsorship.get(sponsor.userId)?.sponsored === 0
+    return mayVouch(sponsor.userId)
+  }
+
+  function mayVouch(userId: string): boolean {
+    return findSponsorship.get(userId)?.sponsored === 0 && invitations.find(userId) === null
   }
 
   function refuseAccess(userId: string, secretHash: string, sponsor: Credentials | null): WriteRefusal | null {
     const access = check(userId, secretHash)
     if (access === "unauthorized") return { kind: "unauthorized" }
-    if (access === "deleted") return { kind: "account-deleted" }
+    if (access === "deleted" || access === "expired") return { kind: access }
     if (access === "unknown" && !allowSignup && !canSponsor(sponsor)) return { kind: "signup-closed" }
     return null
   }
@@ -168,17 +201,20 @@ export function openStore(
       userId: string,
       secretHash: string,
       data: string,
-      { snapshot = false, sponsor = null }: AppendOptions,
+      { snapshot = false, sponsor = null, invitation }: AppendOptions,
     ): AppendResult => {
+      if (invitation) expireInvitations()
       const user = findUser.get(userId)
       const refusal = refuseAccess(userId, secretHash, sponsor) ?? refuseSize(user, data.length, snapshot)
       if (refusal) return refusal
+      if (user && (invitation || invitations.find(userId))) return { kind: "written-once" }
       const now = new Date().toISOString()
       const logId = user?.log_id ?? createUser(userId, secretHash, now)
       const seq = lastSeqOf(userId) + 1
       insertEntry.run(userId, seq, data, now)
       addUsedBytes.run(data.length, userId)
-      return { kind: "ok", seq, logId }
+      const expiresAt = invitation && invitations.create(userId, invitation)
+      return { kind: "ok", seq, logId, expiresAt }
     },
   )
 
@@ -227,6 +263,17 @@ export function openStore(
     },
     deleteThrough: (userId, through) => compactTransaction(userId, through),
     deleteUser: (userId) => deleteUserTransaction(userId),
+    isInvitation: (userId) => invitations.find(userId) !== null,
+    canSponsor: mayVouch,
+    takeInvitationKey: (userId, reader) => invitations.takeKey(userId, reader),
+    withdrawInvitation(userId, ownerHash) {
+      const invitation = invitations.find(userId)
+      if (!invitation) return "unknown"
+      if (!hashesMatch(invitation.owner_hash, ownerHash)) return "unauthorized"
+      deleteUserTransaction(userId)
+      invitations.close(userId, "deleted")
+      return { readers: invitations.readers(userId) }
+    },
     files: createFileStore(db, { maxUserBytes, maxTotalBytes, occupiedBytes }),
     close: () => db.close(),
   }

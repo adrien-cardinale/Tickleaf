@@ -860,6 +860,8 @@ export const fr = {
       newerInvite: "Cette invitation demande une version plus récente de Tickleaf. Mettez l’application à jour.",
       expiredInvite: "Cette invitation a expiré. Demandez un nouveau lien.",
       revokedInvite: "Cette invitation n’est plus valable. Demandez un nouveau lien.",
+      oldServer:
+        "Ce serveur Tickleaf est trop ancien pour créer des invitations. Demandez à la personne qui s’en occupe de le mettre à jour.",
       busy: "Le groupe change en ce moment sur un autre appareil. Réessayez dans un instant.",
     },
   },
@@ -973,7 +975,8 @@ export const fr = {
     days: (count: number) => counted(count, "jour", "jours"),
     revoke: "Désactiver",
     revokeTitle: "Désactiver ce lien ?",
-    revokeDescription: "Plus personne ne pourra rejoindre avec ce lien. Les personnes déjà là restent.",
+    revokeEffect:
+      "Plus personne ne pourra rejoindre avec ce lien. Les personnes déjà là restent. Si quelqu’un l’a utilisé sans apparaître dans le groupe, les autres liens cessent aussi de marcher.",
     revoked: "Lien désactivé",
     linkFailed: "Le lien n’a pas pu être préparé",
     retry: "Réessayer",

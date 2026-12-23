@@ -1006,7 +1006,6 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# gün", other: "# gün" }),
     revoke: "Devre dışı bırak",
     revokeTitle: "Bu bağlantı devre dışı bırakılsın mı?",
-    revokeDescription: "Artık kimse bu bağlantıyla katılamaz. Grupta olan kişiler kalır.",
     revoked: "Bağlantı devre dışı bırakıldı",
     linkFailed: "Bağlantı hazırlanamadı",
     retry: "Tekrar dene",

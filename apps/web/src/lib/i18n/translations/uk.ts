@@ -1045,7 +1045,6 @@ export const translation: Translation = {
     days,
     revoke: "Вимкнути",
     revokeTitle: "Вимкнути це посилання?",
-    revokeDescription: "Більше ніхто не зможе приєднатися за цим посиланням. Ті, хто вже в групі, залишаться.",
     revoked: "Посилання вимкнено",
     linkFailed: "Не вдалося підготувати посилання",
     retry: "Спробувати ще раз",

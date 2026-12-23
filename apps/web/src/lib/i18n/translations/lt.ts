@@ -1091,7 +1091,6 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# diena", few: "# dienos", other: "# dienų" }),
     revoke: "Išjungti",
     revokeTitle: "Išjungti šią nuorodą?",
-    revokeDescription: "Su šia nuoroda niekas nebegalės prisijungti. Žmonės, kurie jau yra grupėje, liks.",
     revoked: "Nuoroda išjungta",
     linkFailed: "Nepavyko paruošti nuorodos",
     retry: "Bandyti dar kartą",

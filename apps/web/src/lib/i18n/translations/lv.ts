@@ -1083,7 +1083,6 @@ export const translation: Translation = {
     days: (count) => plural(count, { zero: "# dienu", one: "# diena", other: "# dienas" }),
     revoke: "Izslēgt",
     revokeTitle: "Vai izslēgt šo saiti?",
-    revokeDescription: "Ar šo saiti vairs neviens nevarēs pievienoties. Tie, kas jau ir grupā, paliks.",
     revoked: "Saite izslēgta",
     linkFailed: "Neizdevās sagatavot saiti",
     retry: "Mēģināt vēlreiz",

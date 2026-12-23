@@ -1044,7 +1044,6 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# den", few: "# dny", other: "# dní" }),
     revoke: "Vypnout",
     revokeTitle: "Vypnout tento odkaz?",
-    revokeDescription: "Přes tento odkaz se už nikdo nepřipojí. Lidé, kteří ve skupině už jsou, v ní zůstanou.",
     revoked: "Odkaz vypnut",
     linkFailed: "Odkaz se nepodařilo připravit",
     retry: "Zkusit znovu",
