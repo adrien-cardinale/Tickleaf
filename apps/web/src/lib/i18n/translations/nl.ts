@@ -883,6 +883,8 @@ export const translation: Translation = {
       newerInvite: "Voor deze uitnodiging is een nieuwere versie van Tickleaf nodig. Werk de app bij.",
       expiredInvite: "Deze uitnodiging is verlopen. Vraag om een nieuwe link.",
       revokedInvite: "Deze uitnodiging is niet meer geldig. Vraag om een nieuwe link.",
+      oldServer:
+        "Deze Tickleaf-server is te oud om uitnodigingen te maken. Vraag degene die hem beheert om hem bij te werken.",
       busy: "De groep wordt op een ander apparaat gewijzigd. Probeer het zo meteen opnieuw.",
     },
   },
@@ -995,6 +997,8 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# dag", other: "# dagen" }),
     revoke: "Uitschakelen",
     revokeTitle: "Deze link uitschakelen?",
+    revokeEffect:
+      "Niemand kan dan nog met deze link lid worden. Wie al in de groep zit, blijft. Heeft iemand hem gebruikt zonder in de groep te staan, dan werken de andere links ook niet meer.",
     revoked: "Link uitgeschakeld",
     linkFailed: "Kan de link niet klaarzetten",
     retry: "Opnieuw proberen",
@@ -1019,6 +1023,8 @@ export const translation: Translation = {
     leaveDescription: "Alle lijsten van deze groep verdwijnen van je apparaten. De anderen houden ze.",
     leaveAlone:
       "Je bent de enige in deze groep: de lijsten gaan verloren. Wil je ze houden, stop dan eerst met het delen ervan.",
+    leaveUnsent: "Je laatste wijzigingen konden niet worden verstuurd. Als je de groep nu verlaat, gaan ze verloren.",
+    leaveAnyway: "Toch verlaten",
     left: "Je hebt de groep verlaten",
     cancel: "Annuleren",
     failed: "Dat is niet gelukt",
@@ -1043,6 +1049,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `Voltooid door ${name}, ${when}`,
     joined: (name, group) => `${name} zit nu in “${group}”`,
     taskGone: "Iemand anders heeft deze taak verwijderd",
+  },
+  leftGroup: {
+    title: (group) => `Je hoort niet meer bij “${group}”`,
+    description: "De lijsten van de groep staan nog op dit apparaat. Bewaar een kopie voor jezelf of wis ze.",
+    keep: "Kopie bewaren",
+    kept: "Deze lijsten zijn nu alleen van jou",
+    erase: "Wissen",
+    eraseTitle: "Deze lijsten wissen?",
+    eraseDescription: "Je kunt ze niet terughalen. De anderen in de groep houden die van hen.",
   },
   join: {
     title: "Uitnodiging",
@@ -1072,6 +1087,11 @@ export const translation: Translation = {
     pasteSubmit: "Uitnodiging openen",
     otherServer: "Deze uitnodiging komt van een andere Tickleaf-server en opent op het adres daarvan.",
     openThere: "Link openen",
+    localTitle: "Contact maken met dit apparaat?",
+    localQuestion: (address) =>
+      `Deze uitnodiging leidt naar een apparaat in je netwerk: ${address}. Ga alleen door als je weet dat het een Tickleaf-server is.`,
+    localRefused: (address) =>
+      `Ze leidt naar een apparaat in je netwerk: ${address}. Deze site maakt er geen verbinding mee. Vraag op welk adres je Tickleaf moet openen.`,
   },
   merge: {
     title: (list) => `Je hebt “${list}” twee keer`,

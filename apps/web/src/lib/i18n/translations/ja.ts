@@ -887,6 +887,7 @@ export const translation: Translation = {
       newerInvite: "この招待には、より新しいバージョンのTickleafが必要です。アプリをアップデートしてください。",
       expiredInvite: "この招待は期限が切れています。新しいリンクを送ってもらってください。",
       revokedInvite: "この招待はもう使えません。新しいリンクを送ってもらってください。",
+      oldServer: "このTickleafサーバーは古いため、招待を作成できません。サーバーの管理者に更新を依頼してください。",
       busy: "別のデバイスがグループを変更しています。しばらくしてからもう一度お試しください。",
     },
   },
@@ -993,6 +994,8 @@ export const translation: Translation = {
     days: (count) => `${number(count)}日間`,
     revoke: "無効にする",
     revokeTitle: "このリンクを無効にしますか？",
+    revokeEffect:
+      "このリンクでは、もう誰も参加できなくなります。すでに参加している人はそのまま残ります。リンクを使ったのにグループに表示されていない人がいる場合は、ほかのリンクも使えなくなります。",
     revoked: "リンクを無効にしました",
     linkFailed: "リンクを用意できませんでした",
     retry: "再試行",
@@ -1018,6 +1021,8 @@ export const translation: Translation = {
       "このグループのリストは、あなたのすべてのデバイスから消えます。ほかの人のところにはそのまま残ります。",
     leaveAlone:
       "このグループにいるのはあなただけです。退出すると、グループのリストは失われます。残したいリストは、先に共有を停止してください。",
+    leaveUnsent: "最新の変更を送信できませんでした。今グループを退出すると、その変更は失われます。",
+    leaveAnyway: "それでも退出",
     left: "グループを退出しました",
     cancel: "キャンセル",
     failed: "操作を完了できませんでした",
@@ -1042,6 +1047,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `完了：${name}さん、${when}`,
     joined: (name, group) => `${name}さんが「${group}」に参加しました`,
     taskGone: "ほかの人がこのタスクを削除しました",
+  },
+  leftGroup: {
+    title: (group) => `「${group}」のメンバーではなくなりました`,
+    description: "グループのリストは、まだこのデバイスにあります。自分用にコピーを残すか、消去してください。",
+    keep: "コピーを残す",
+    kept: "これらのリストはあなただけのものになりました",
+    erase: "消去",
+    eraseTitle: "これらのリストを消去しますか？",
+    eraseDescription: "元に戻すことはできません。グループのほかの人のリストはそのまま残ります。",
   },
   join: {
     title: "招待",
@@ -1071,6 +1085,11 @@ export const translation: Translation = {
     pasteSubmit: "招待を開く",
     otherServer: "この招待は別のTickleafサーバーのものです。そのサーバーのアドレスで開きます。",
     openThere: "リンクを開く",
+    localTitle: "このデバイスに接続しますか？",
+    localQuestion: (address) =>
+      `この招待は、あなたのネットワーク上のデバイスにつながります：${address}。Tickleafサーバーだとわかっている場合だけ続けてください。`,
+    localRefused: (address) =>
+      `この招待は、あなたのネットワーク上のデバイスにつながります：${address}。このサイトからは接続しません。Tickleafをどのアドレスで開くか確認してください。`,
   },
   merge: {
     title: (list) => `「${list}」が2つあります`,

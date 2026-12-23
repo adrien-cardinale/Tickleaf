@@ -910,6 +910,7 @@ export const translation: Translation = {
       newerInvite: "ההזמנה הזו דורשת גרסה חדשה יותר של Tickleaf. יש לעדכן את האפליקציה.",
       expiredInvite: "תוקף ההזמנה הזו פג. צריך לבקש קישור חדש.",
       revokedInvite: "ההזמנה הזו כבר לא תקפה. צריך לבקש קישור חדש.",
+      oldServer: "שרת Tickleaf הזה ישן מדי ליצירת הזמנות. צריך לבקש ממי שמטפל בו לעדכן אותו.",
       busy: "הקבוצה משתנה כרגע במכשיר אחר. אפשר לנסות שוב בעוד רגע.",
     },
   },
@@ -1021,6 +1022,8 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "יום אחד", two: "יומיים", other: "# ימים" }),
     revoke: "ביטול הקישור",
     revokeTitle: "לבטל את הקישור הזה?",
+    revokeEffect:
+      "אף אחד לא יוכל יותר להצטרף עם הקישור הזה. מי שכבר בקבוצה נשאר בה. אם מישהו השתמש בו ולא מופיע בקבוצה, גם הקישורים האחרים יפסיקו לפעול.",
     revoked: "הקישור בוטל",
     linkFailed: "לא ניתן היה להכין את הקישור",
     retry: "ניסיון נוסף",
@@ -1044,6 +1047,8 @@ export const translation: Translation = {
     leaveTitle: (group) => `לצאת מהקבוצה ״${group}״?`,
     leaveDescription: "כל הרשימות של הקבוצה הזו ייעלמו מהמכשירים שלך. אצל האחרים הן יישארו.",
     leaveAlone: "אין בקבוצה הזו אף אחד חוץ ממך: הרשימות שלה יאבדו. כדי לשמור אותן, קודם יש להפסיק לשתף אותן.",
+    leaveUnsent: "לא היה אפשר לשלוח את השינויים האחרונים שלך. יציאה מהקבוצה עכשיו תגרום לאובדן שלהם.",
+    leaveAnyway: "יציאה בכל זאת",
     left: "יצאת מהקבוצה",
     cancel: "ביטול",
     failed: "זה לא הצליח",
@@ -1073,6 +1078,15 @@ export const translation: Translation = {
     joined: (name, group) => `${name} עכשיו בקבוצה ״${group}״`,
     taskGone: "מישהו אחר הסיר את המשימה הזו",
   },
+  leftGroup: {
+    title: (group) => `הקבוצה ״${group}״ כבר לא כוללת אותך`,
+    description: "הרשימות שלה עדיין במכשיר הזה. אפשר לשמור עותק או למחוק אותן.",
+    keep: "שמירת עותק",
+    kept: "הרשימות האלה עכשיו רק שלך",
+    erase: "מחיקה",
+    eraseTitle: "למחוק את הרשימות האלה?",
+    eraseDescription: "לא יהיה אפשר לשחזר אותן. אצל האחרים בקבוצה הן יישארו.",
+  },
   join: {
     title: "הזמנה",
     invites: (from) => `קיבלת הזמנה מאת ${from}`,
@@ -1101,6 +1115,11 @@ export const translation: Translation = {
     pasteSubmit: "פתיחת ההזמנה",
     otherServer: "ההזמנה הזו מגיעה משרת Tickleaf אחר: היא נפתחת בכתובת שלו.",
     openThere: "פתיחת הקישור",
+    localTitle: "ליצור קשר עם המכשיר הזה?",
+    localQuestion: (address) =>
+      `ההזמנה הזו מובילה למכשיר ברשת שלך: ${address}. כדאי להמשיך רק אם ידוע לך שזה שרת Tickleaf.`,
+    localRefused: (address) =>
+      `היא מובילה למכשיר ברשת שלך: ${address}. האתר הזה לא פונה אליו. צריך לברר באיזו כתובת לפתוח את Tickleaf.`,
   },
   merge: {
     title: (list) => `הרשימה ״${list}״ מופיעה פעמיים`,

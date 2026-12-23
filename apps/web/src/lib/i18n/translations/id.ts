@@ -888,6 +888,8 @@ export const translation: Translation = {
       newerInvite: "Undangan ini memerlukan versi Tickleaf yang lebih baru. Perbarui aplikasi.",
       expiredInvite: "Undangan ini sudah kedaluwarsa. Minta tautan baru.",
       revokedInvite: "Undangan ini tidak berlaku lagi. Minta tautan baru.",
+      oldServer:
+        "Server Tickleaf ini terlalu lama untuk membuat undangan. Minta orang yang mengurusnya untuk memperbaruinya.",
       busy: "Grup sedang diubah di perangkat lain. Coba lagi sebentar lagi.",
     },
   },
@@ -992,6 +994,8 @@ export const translation: Translation = {
     days: (count) => `${number(count)} hari`,
     revoke: "Nonaktifkan",
     revokeTitle: "Nonaktifkan tautan ini?",
+    revokeEffect:
+      "Tidak ada lagi yang bisa bergabung dengan tautan ini. Orang yang sudah ada di grup tetap di dalamnya. Jika ada yang memakainya tetapi tidak terlihat di grup, tautan lain juga tidak berfungsi lagi.",
     revoked: "Tautan dinonaktifkan",
     linkFailed: "Tautan tidak bisa disiapkan",
     retry: "Coba lagi",
@@ -1016,6 +1020,9 @@ export const translation: Translation = {
     leaveDescription: "Semua daftar grup ini hilang dari semua perangkat Anda. Yang lain tetap memilikinya.",
     leaveAlone:
       "Anda satu-satunya orang di grup ini: daftar-daftarnya akan hilang. Untuk menyimpannya, berhenti membagikannya dulu.",
+    leaveUnsent:
+      "Perubahan terakhir Anda tidak dapat dikirim. Jika Anda keluar dari grup sekarang, perubahan itu akan hilang.",
+    leaveAnyway: "Tetap keluar",
     left: "Anda sudah keluar dari grup",
     cancel: "Batal",
     failed: "Tidak berhasil",
@@ -1040,6 +1047,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `Diselesaikan oleh ${name}, ${when}`,
     joined: (name, group) => `${name} bergabung ke “${group}”`,
     taskGone: "Orang lain sudah menghapus tugas ini",
+  },
+  leftGroup: {
+    title: (group) => `Anda tidak lagi berada di “${group}”`,
+    description: "Daftarnya masih ada di perangkat ini. Simpan salinan untuk Anda sendiri, atau hapus.",
+    keep: "Simpan salinan",
+    kept: "Daftar ini sekarang hanya milik Anda",
+    erase: "Hapus",
+    eraseTitle: "Hapus daftar ini?",
+    eraseDescription: "Anda tidak akan bisa mengembalikannya. Orang lain di grup tetap memiliki daftar mereka.",
   },
   join: {
     title: "Undangan",
@@ -1069,6 +1085,11 @@ export const translation: Translation = {
     pasteSubmit: "Buka undangan",
     otherServer: "Undangan ini berasal dari server Tickleaf lain: undangan dibuka di alamat server itu.",
     openThere: "Buka tautan",
+    localTitle: "Hubungi perangkat ini?",
+    localQuestion: (address) =>
+      `Undangan ini mengarah ke perangkat di jaringan Anda: ${address}. Lanjutkan hanya jika Anda tahu bahwa itu server Tickleaf.`,
+    localRefused: (address) =>
+      `Undangan ini mengarah ke perangkat di jaringan Anda: ${address}. Situs ini tidak menghubunginya. Tanyakan di alamat mana Tickleaf harus dibuka.`,
   },
   merge: {
     title: (list) => `Anda punya dua “${list}”`,

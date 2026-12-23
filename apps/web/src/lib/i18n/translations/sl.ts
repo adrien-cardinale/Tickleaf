@@ -985,6 +985,8 @@ export const translation: Translation = {
       newerInvite: "To povabilo zahteva novejšo različico Tickleafa. Posodobite aplikacijo.",
       expiredInvite: "To povabilo je poteklo. Prosite za novo povezavo.",
       revokedInvite: "To povabilo ne velja več. Prosite za novo povezavo.",
+      oldServer:
+        "Ta strežnik Tickleaf je prestar za ustvarjanje povabil. Prosite osebo, ki skrbi zanj, naj ga posodobi.",
       busy: "Skupina se pravkar spreminja v drugi napravi. Čez trenutek poskusite znova.",
     },
   },
@@ -1098,6 +1100,8 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# dan", two: "# dneva", few: "# dni", other: "# dni" }),
     revoke: "Izklopi",
     revokeTitle: "Želite izklopiti to povezavo?",
+    revokeEffect:
+      "S to povezavo se ne bo mogel pridružiti nihče več. Osebe, ki so že v skupini, ostanejo. Če jo je kdo uporabil, a ga v skupini ni videti, prenehajo delovati tudi druge povezave.",
     revoked: "Povezava izklopljena",
     linkFailed: "Povezave ni bilo mogoče pripraviti",
     retry: "Poskusi znova",
@@ -1122,6 +1126,8 @@ export const translation: Translation = {
     leaveDescription: "Vsi seznami te skupine izginejo iz vaših naprav. Drugi jih obdržijo.",
     leaveAlone:
       "V tej skupini ste samo vi: njeni seznami bodo izgubljeni. Če jih želite obdržati, jih najprej prenehajte deliti.",
+    leaveUnsent: "Vaših zadnjih sprememb ni bilo mogoče poslati. Če skupino zapustite zdaj, bodo izgubljene.",
+    leaveAnyway: "Vseeno zapusti",
     left: "Niste več v skupini",
     cancel: "Prekliči",
     failed: "Ni uspelo",
@@ -1145,6 +1151,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `Dokončano: ${name}, ${when}`,
     joined: (name, group) => `${name} je zdaj v skupini »${group}«`,
     taskGone: "To opravilo je odstranil nekdo drug",
+  },
+  leftGroup: {
+    title: (group) => `Niste več v skupini »${group}«`,
+    description: "Njeni seznami so še v tej napravi. Obdržite kopijo zase ali jih izbrišite.",
+    keep: "Obdrži kopijo",
+    kept: "Ti seznami so zdaj samo vaši",
+    erase: "Izbriši",
+    eraseTitle: "Želite izbrisati te sezname?",
+    eraseDescription: "Ne bo jih mogoče povrniti. Druge osebe v skupini obdržijo svoje.",
   },
   join: {
     title: "Povabilo",
@@ -1174,6 +1189,11 @@ export const translation: Translation = {
     pasteSubmit: "Odpri povabilo",
     otherServer: "To povabilo prihaja z drugega strežnika Tickleaf: odpre se na njegovem naslovu.",
     openThere: "Odpri povezavo",
+    localTitle: "Želite vzpostaviti stik s to napravo?",
+    localQuestion: (address) =>
+      `To povabilo vodi do naprave v vašem omrežju: ${address}. Nadaljujte le, če veste, da je to strežnik Tickleaf.`,
+    localRefused: (address) =>
+      `Vodi do naprave v vašem omrežju: ${address}. To spletno mesto do nje ne dostopa. Vprašajte, na katerem naslovu odpreti Tickleaf.`,
   },
   merge: {
     title: (list) => `Seznam »${list}« imate dvakrat`,

@@ -860,6 +860,8 @@ export const translation: Translation = {
       newerInvite: "이 초대에는 더 새로운 버전의 Tickleaf가 필요합니다. 앱을 업데이트하세요.",
       expiredInvite: "이 초대는 만료되었습니다. 새 링크를 보내 달라고 하세요.",
       revokedInvite: "이 초대는 더 이상 사용할 수 없습니다. 새 링크를 보내 달라고 하세요.",
+      oldServer:
+        "이 Tickleaf 서버는 너무 오래되어 초대를 만들 수 없습니다. 서버를 관리하는 사람에게 업데이트를 요청하세요.",
       busy: "다른 기기에서 그룹을 변경하고 있습니다. 잠시 후 다시 시도하세요.",
     },
   },
@@ -964,6 +966,8 @@ export const translation: Translation = {
     days: (count) => `${number(count)}일`,
     revoke: "사용 중지",
     revokeTitle: "이 링크의 사용을 중지할까요?",
+    revokeEffect:
+      "더 이상 아무도 이 링크로 참여할 수 없습니다. 이미 참여한 사람은 그대로 남습니다. 링크를 사용했지만 그룹에 보이지 않는 사람이 있으면 다른 링크도 더 이상 작동하지 않습니다.",
     revoked: "링크 사용을 중지했습니다",
     linkFailed: "링크를 준비하지 못했습니다",
     retry: "다시 시도",
@@ -988,6 +992,8 @@ export const translation: Translation = {
     leaveDescription: "이 그룹의 모든 목록이 내 모든 기기에서 사라집니다. 다른 사람들에게는 그대로 남습니다.",
     leaveAlone:
       "이 그룹에는 나 혼자뿐이어서, 나가면 그룹의 목록이 모두 사라집니다. 목록을 남기려면 먼저 공유를 중지하세요.",
+    leaveUnsent: "최근 변경 내용을 보내지 못했습니다. 지금 그룹에서 나가면 그 내용이 사라집니다.",
+    leaveAnyway: "그래도 나가기",
     left: "그룹에서 나왔습니다",
     cancel: "취소",
     failed: "작업을 완료하지 못했습니다",
@@ -1011,6 +1017,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `${name}님이 완료함, ${when}`,
     joined: (name, group) => `${name}님이 ‘${group}’ 그룹에 참여했습니다`,
     taskGone: "다른 사람이 이 할 일을 삭제했습니다",
+  },
+  leftGroup: {
+    title: (group) => `더 이상 ‘${group}’ 그룹에 속해 있지 않습니다`,
+    description: "그룹의 목록이 아직 이 기기에 있습니다. 나만의 사본을 보관하거나 지우세요.",
+    keep: "사본 보관",
+    kept: "이제 이 목록은 나만의 것입니다",
+    erase: "지우기",
+    eraseTitle: "이 목록을 지울까요?",
+    eraseDescription: "다시 되돌릴 수 없습니다. 그룹의 다른 사람들은 자신의 목록을 그대로 보관합니다.",
   },
   join: {
     title: "초대",
@@ -1040,6 +1055,11 @@ export const translation: Translation = {
     pasteSubmit: "초대 열기",
     otherServer: "이 초대는 다른 Tickleaf 서버에서 왔습니다. 그 서버의 주소에서 열립니다.",
     openThere: "링크 열기",
+    localTitle: "이 기기에 연결할까요?",
+    localQuestion: (address) =>
+      `이 초대는 내 네트워크의 기기로 연결됩니다: ${address}. Tickleaf 서버임을 알고 있을 때만 계속하세요.`,
+    localRefused: (address) =>
+      `이 초대는 내 네트워크의 기기로 연결됩니다: ${address}. 이 사이트는 그곳에 연결하지 않습니다. 어떤 주소에서 Tickleaf를 열어야 하는지 물어보세요.`,
   },
   merge: {
     title: (list) => `‘${list}’ 목록이 두 개 있습니다`,

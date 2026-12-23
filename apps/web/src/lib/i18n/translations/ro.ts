@@ -964,6 +964,8 @@ export const translation: Translation = {
       newerInvite: "Această invitație are nevoie de o versiune mai nouă de Tickleaf. Actualizează aplicația.",
       expiredInvite: "Această invitație a expirat. Cere un link nou.",
       revokedInvite: "Această invitație nu mai este valabilă. Cere un link nou.",
+      oldServer:
+        "Acest server Tickleaf este prea vechi ca să creeze invitații. Roagă persoana care se ocupă de el să îl actualizeze.",
       busy: "Grupul se modifică pe alt dispozitiv. Încearcă din nou peste câteva clipe.",
     },
   },
@@ -1076,6 +1078,8 @@ export const translation: Translation = {
     days: (count) => plural(count, { one: "# zi", few: "# zile", other: "# de zile" }),
     revoke: "Dezactivează",
     revokeTitle: "Dezactivezi acest link?",
+    revokeEffect:
+      "Nimeni nu va mai putea intra cu acest link. Persoanele care sunt deja în grup rămân. Dacă cineva l-a folosit și nu apare în grup, nici celelalte linkuri nu mai funcționează.",
     revoked: "Link dezactivat",
     linkFailed: "Linkul nu a putut fi pregătit",
     retry: "Încearcă din nou",
@@ -1100,6 +1104,8 @@ export const translation: Translation = {
     leaveDescription: "Toate listele din acest grup dispar de pe dispozitivele tale. Ceilalți le păstrează.",
     leaveAlone:
       "Ești singura persoană din acest grup: listele lui se vor pierde. Ca să le păstrezi, oprește mai întâi partajarea lor.",
+    leaveUnsent: "Ultimele tale modificări nu au putut fi trimise. Dacă ieși acum din grup, se vor pierde.",
+    leaveAnyway: "Ieși oricum",
     left: "Ai ieșit din grup",
     cancel: "Anulează",
     failed: "Nu a mers",
@@ -1129,6 +1135,15 @@ export const translation: Translation = {
     joined: (name, group) => `${name} a intrat în „${group}”`,
     taskGone: "Altcineva a eliminat această activitate",
   },
+  leftGroup: {
+    title: (group) => `Nu mai faci parte din „${group}”`,
+    description: "Listele grupului sunt încă pe acest dispozitiv. Păstrează o copie pentru tine sau șterge-le.",
+    keep: "Păstrează o copie",
+    kept: "Aceste liste sunt acum doar ale tale",
+    erase: "Șterge",
+    eraseTitle: "Ștergi aceste liste?",
+    eraseDescription: "Nu le vei putea recupera. Celelalte persoane din grup le păstrează pe ale lor.",
+  },
   join: {
     title: "Invitație",
     invites: (from) => `${from} te invită`,
@@ -1157,6 +1172,11 @@ export const translation: Translation = {
     pasteSubmit: "Deschide invitația",
     otherServer: "Această invitație vine de la alt server Tickleaf: se deschide la adresa acelui server.",
     openThere: "Deschide linkul",
+    localTitle: "Contactezi acest dispozitiv?",
+    localQuestion: (address) =>
+      `Această invitație duce la un dispozitiv din rețeaua ta: ${address}. Continuă doar dacă știi că este un server Tickleaf.`,
+    localRefused: (address) =>
+      `Duce la un dispozitiv din rețeaua ta: ${address}. Acest site nu se conectează la el. Întreabă la ce adresă se deschide Tickleaf.`,
   },
   merge: {
     title: (list) => `Ai „${list}” de două ori`,

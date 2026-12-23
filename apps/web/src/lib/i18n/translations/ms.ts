@@ -885,6 +885,8 @@ export const translation: Translation = {
       newerInvite: "Jemputan ini memerlukan versi Tickleaf yang lebih baharu. Kemas kini aplikasi.",
       expiredInvite: "Jemputan ini sudah tamat tempoh. Minta pautan baharu.",
       revokedInvite: "Jemputan ini tidak lagi sah. Minta pautan baharu.",
+      oldServer:
+        "Pelayan Tickleaf ini terlalu lama untuk membuat jemputan. Minta orang yang menjaganya untuk mengemas kininya.",
       busy: "Kumpulan sedang diubah pada peranti lain. Cuba lagi sebentar nanti.",
     },
   },
@@ -990,6 +992,8 @@ export const translation: Translation = {
     days: (count) => `${number(count)} hari`,
     revoke: "Matikan",
     revokeTitle: "Matikan pautan ini?",
+    revokeEffect:
+      "Tiada sesiapa lagi boleh menyertai dengan pautan ini. Orang yang sudah ada dalam kumpulan kekal di dalamnya. Jika seseorang telah menggunakannya tetapi tidak kelihatan dalam kumpulan, pautan lain juga tidak lagi berfungsi.",
     revoked: "Pautan dimatikan",
     linkFailed: "Pautan tidak dapat disediakan",
     retry: "Cuba lagi",
@@ -1015,6 +1019,9 @@ export const translation: Translation = {
     leaveDescription: "Semua senarai kumpulan ini hilang daripada semua peranti anda. Orang lain masih menyimpannya.",
     leaveAlone:
       "Hanya anda dalam kumpulan ini: senarainya akan hilang. Untuk menyimpannya, berhenti berkongsinya dahulu.",
+    leaveUnsent:
+      "Perubahan terakhir anda tidak dapat dihantar. Jika anda meninggalkan kumpulan sekarang, perubahan itu akan hilang.",
+    leaveAnyway: "Tinggalkan juga",
     left: "Anda telah meninggalkan kumpulan",
     cancel: "Batal",
     failed: "Tidak berjaya",
@@ -1039,6 +1046,16 @@ export const translation: Translation = {
     completedBy: (name, when) => `Diselesaikan oleh ${name}, ${when}`,
     joined: (name, group) => `${name} telah menyertai “${group}”`,
     taskGone: "Orang lain telah memadam tugasan ini",
+  },
+  leftGroup: {
+    title: (group) => `Anda tidak lagi berada dalam “${group}”`,
+    description: "Senarainya masih ada pada peranti ini. Simpan salinan untuk diri anda, atau padamkannya.",
+    keep: "Simpan salinan",
+    kept: "Senarai ini kini milik anda seorang",
+    erase: "Padam",
+    eraseTitle: "Padam senarai ini?",
+    eraseDescription:
+      "Anda tidak akan dapat mengembalikannya. Orang lain dalam kumpulan masih menyimpan senarai mereka.",
   },
   join: {
     title: "Jemputan",
@@ -1068,6 +1085,11 @@ export const translation: Translation = {
     pasteSubmit: "Buka jemputan",
     otherServer: "Jemputan ini datang daripada pelayan Tickleaf lain: ia dibuka di alamat pelayan itu.",
     openThere: "Buka pautan",
+    localTitle: "Hubungi peranti ini?",
+    localQuestion: (address) =>
+      `Jemputan ini menuju ke peranti dalam rangkaian anda: ${address}. Teruskan hanya jika anda tahu bahawa itu pelayan Tickleaf.`,
+    localRefused: (address) =>
+      `Jemputan ini menuju ke peranti dalam rangkaian anda: ${address}. Laman ini tidak menghubunginya. Tanya di alamat mana Tickleaf perlu dibuka.`,
   },
   merge: {
     title: (list) => `Anda ada dua “${list}”`,

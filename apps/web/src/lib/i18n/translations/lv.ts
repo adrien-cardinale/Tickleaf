@@ -966,6 +966,8 @@ export const translation: Translation = {
       newerInvite: "Šim uzaicinājumam vajadzīga jaunāka Tickleaf versija. Atjauniniet lietotni.",
       expiredInvite: "Šī uzaicinājuma termiņš ir beidzies. Palūdziet jaunu saiti.",
       revokedInvite: "Šis uzaicinājums vairs nav derīgs. Palūdziet jaunu saiti.",
+      oldServer:
+        "Šis Tickleaf serveris ir pārāk vecs, lai izveidotu uzaicinājumus. Palūdziet tam, kas par to rūpējas, to atjaunināt.",
       busy: "Grupa pašlaik mainās citā ierīcē. Pēc brīža mēģiniet vēlreiz.",
     },
   },
@@ -1083,6 +1085,8 @@ export const translation: Translation = {
     days: (count) => plural(count, { zero: "# dienu", one: "# diena", other: "# dienas" }),
     revoke: "Izslēgt",
     revokeTitle: "Vai izslēgt šo saiti?",
+    revokeEffect:
+      "Ar šo saiti vairs neviens nevarēs pievienoties. Tie, kas jau ir grupā, paliks. Ja kāds to ir izmantojis, bet grupā nav redzams, arī pārējās saites pārstās darboties.",
     revoked: "Saite izslēgta",
     linkFailed: "Neizdevās sagatavot saiti",
     retry: "Mēģināt vēlreiz",
@@ -1107,6 +1111,8 @@ export const translation: Translation = {
     leaveDescription: "Visi šīs grupas saraksti pazudīs no jūsu ierīcēm. Pārējiem tie paliks.",
     leaveAlone:
       "Šajā grupā esat tikai jūs: tās saraksti tiks zaudēti. Lai tos saglabātu, vispirms pārtrauciet tos kopīgot.",
+    leaveUnsent: "Jūsu pēdējās izmaiņas neizdevās nosūtīt. Ja tagad pametīsiet grupu, tās tiks zaudētas.",
+    leaveAnyway: "Tomēr pamest",
     left: "Jūs vairs neesat grupā",
     cancel: "Atcelt",
     failed: "Neizdevās",
@@ -1132,6 +1138,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `Pabeidza ${name}, ${when}`,
     joined: (name, group) => `${name} pievienojās grupai „${group}”`,
     taskGone: "Kāds cits šo uzdevumu noņēma",
+  },
+  leftGroup: {
+    title: (group) => `Jūs vairs neesat grupā „${group}”`,
+    description: "Tās saraksti joprojām ir šajā ierīcē. Paturiet kopiju sev vai izdzēsiet tos.",
+    keep: "Paturēt kopiju",
+    kept: "Šie saraksti tagad ir tikai jūsu",
+    erase: "Dzēst",
+    eraseTitle: "Vai dzēst šos sarakstus?",
+    eraseDescription: "Tos vairs nevarēs atgūt. Pārējiem grupas cilvēkiem viņu saraksti paliks.",
   },
   join: {
     title: "Uzaicinājums",
@@ -1161,6 +1176,11 @@ export const translation: Translation = {
     pasteSubmit: "Atvērt uzaicinājumu",
     otherServer: "Šis uzaicinājums ir no cita Tickleaf servera: tas atveras tā adresē.",
     openThere: "Atvērt saiti",
+    localTitle: "Vai sazināties ar šo ierīci?",
+    localQuestion: (address) =>
+      `Šis uzaicinājums ved uz ierīci jūsu tīklā: ${address}. Turpiniet tikai tad, ja zināt, ka tas ir Tickleaf serveris.`,
+    localRefused: (address) =>
+      `Tas ved uz ierīci jūsu tīklā: ${address}. Šī vietne ar to nesazinās. Pajautājiet, kādā adresē atvērt Tickleaf.`,
   },
   merge: {
     title: (list) => `Saraksts „${list}” jums ir divreiz`,

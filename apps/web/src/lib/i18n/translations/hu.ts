@@ -869,6 +869,8 @@ export const translation: Translation = {
       newerInvite: "Ehhez a meghívóhoz a Tickleaf újabb verziója kell. Frissítsd az alkalmazást.",
       expiredInvite: "Ez a meghívó lejárt. Kérj új linket.",
       revokedInvite: "Ez a meghívó már nem érvényes. Kérj új linket.",
+      oldServer:
+        "Ez a Tickleaf-szerver túl régi ahhoz, hogy meghívókat készítsen. Kérd meg azt, aki kezeli, hogy frissítse.",
       busy: "A csoport éppen változik egy másik eszközön. Próbáld újra egy kicsit később.",
     },
   },
@@ -976,6 +978,8 @@ export const translation: Translation = {
     days: (count) => counted(count, "nap"),
     revoke: "Kikapcsolás",
     revokeTitle: "Kikapcsolod ezt a linket?",
+    revokeEffect:
+      "Ezzel a linkkel többé senki sem csatlakozhat. Akik már a csoportban vannak, maradnak. Ha valaki használta, de nem látszik a csoportban, a többi link sem működik tovább.",
     revoked: "Link kikapcsolva",
     linkFailed: "Nem sikerült előkészíteni a linket",
     retry: "Újra",
@@ -1000,6 +1004,8 @@ export const translation: Translation = {
     leaveDescription: "A csoport összes listája eltűnik az eszközeidről. A többieknél megmaradnak.",
     leaveAlone:
       "Csak te vagy ebben a csoportban: ha kilépsz, a listái elvesznek. Ha meg szeretnéd tartani őket, előbb állítsd le a megosztásukat.",
+    leaveUnsent: "A legutóbbi módosításaidat nem sikerült elküldeni. Ha most kilépsz a csoportból, elvesznek.",
+    leaveAnyway: "Kilépés mindenképp",
     left: "Kiléptél a csoportból",
     cancel: "Mégse",
     failed: "Ez nem sikerült",
@@ -1024,6 +1030,15 @@ export const translation: Translation = {
     completedBy: (name, when) => `Elvégezte: ${name}, ${when}`,
     joined: (name, group) => `${name} csatlakozott ehhez a csoporthoz: „${group}”`,
     taskGone: "Valaki más eltávolította ezt a feladatot",
+  },
+  leftGroup: {
+    title: (group) => `Már nem vagy tagja ennek a csoportnak: „${group}”`,
+    description: "A listái még ezen az eszközön vannak. Tarts meg belőlük egy másolatot magadnak, vagy töröld őket.",
+    keep: "Másolat megtartása",
+    kept: "Ezek a listák mostantól csak a tieid",
+    erase: "Törlés",
+    eraseTitle: "Törlöd ezeket a listákat?",
+    eraseDescription: "Nem tudod majd visszaállítani őket. A csoport többi tagja megtartja a sajátját.",
   },
   join: {
     title: "Meghívó",
@@ -1053,6 +1068,11 @@ export const translation: Translation = {
     pasteSubmit: "Meghívó megnyitása",
     otherServer: "Ez a meghívó egy másik Tickleaf-szerverről jön, és annak a címén nyílik meg.",
     openThere: "Link megnyitása",
+    localTitle: "Kapcsolódsz ehhez az eszközhöz?",
+    localQuestion: (address) =>
+      `Ez a meghívó a hálózatod egyik eszközére vezet: ${address}. Csak akkor folytasd, ha tudod, hogy ez egy Tickleaf-szerver.`,
+    localRefused: (address) =>
+      `A hálózatod egyik eszközére vezet: ${address}. Ez a webhely nem kapcsolódik hozzá. Kérdezd meg, milyen címen nyisd meg a Tickleafet.`,
   },
   merge: {
     title: (list) => `Kétszer van meg ez a listád: „${list}”`,
