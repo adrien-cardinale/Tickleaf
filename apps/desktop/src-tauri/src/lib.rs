@@ -59,6 +59,23 @@ pub fn run() {
         ]);
 
     builder
-        .run(tauri::generate_context!())
-        .expect("erreur au lancement de Tickleaf");
+        .build(tauri::generate_context!())
+        .expect("erreur au lancement de Tickleaf")
+        .run(|_app, _event| {
+            #[cfg(target_os = "android")]
+            if matches!(_event, tauri::RunEvent::Exit) {
+                exit_at_once();
+            }
+        });
+}
+
+/// Une fois l'app fermée, Tauri appelle `exit`, qui détruit les verrous des bibliothèques d'Android pendant que ses
+/// fils de dessin s'en servent encore : Android compte parfois un plantage. `_exit` ne détruit rien.
+#[cfg(target_os = "android")]
+fn exit_at_once() -> ! {
+    extern "C" {
+        fn _exit(status: std::ffi::c_int) -> !;
+    }
+    // SAFETY: `_exit` vient de la libc, déjà liée, et n'a pas de condition d'appel.
+    unsafe { _exit(0) }
 }
