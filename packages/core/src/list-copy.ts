@@ -1,4 +1,5 @@
 import type { FieldClocks, Project, Section, Task } from "./types"
+import { DEFAULT_PRIORITY } from "./types"
 
 type Clocked = { clocks: FieldClocks; deletedAt: string | null }
 
@@ -36,6 +37,13 @@ export type CommonField = (typeof COMMON_FIELDS)[number]
 export type Stamp = { edited: boolean; at: number }
 
 export type StampedRow = Pick<Task, "createdAt" | "source"> & { clocks?: FieldClocks }
+
+/** A value that was left out because it was private: any other one is better. */
+export const WITHHELD: Stamp = { edited: false, at: 0 }
+
+export function isWithheld({ edited, at }: Stamp): boolean {
+  return !edited && at === 0
+}
 
 export const READING_WINDOW = 60_000
 
@@ -79,6 +87,7 @@ export function stampOf(row: StampedRow, field: string): Stamp {
   const importedAt = parseTime(source.importedAt)
   const settled = source.settled?.[field]
   if (clock !== undefined && settled?.clock === clock) {
+    if (settled.withheld) return WITHHELD
     return settled.editedAt ? { edited: true, at: timeOf(settled.editedAt) } : { edited: false, at: importedAt }
   }
   const at = timeOf(clock)
@@ -88,6 +97,47 @@ export function stampOf(row: StampedRow, field: string): Stamp {
 
 export function compareStamps(a: Stamp, b: Stamp): number {
   return Number(a.edited) - Number(b.edited) || a.at - b.at
+}
+
+/** Whether the row still has what the source gave. */
+export function isAsRead(row: StampedRow, field: string): boolean {
+  const stamp = stampOf(row, field)
+  return !stamp.edited && !isWithheld(stamp)
+}
+
+/** What a task says when nothing of it may be told. */
+export const EMPTY_CONTENT = {
+  title: "",
+  description: "",
+  due: null,
+  dueTime: null,
+  dueTimeZone: null,
+  recurrence: null,
+  priority: DEFAULT_PRIORITY,
+  sectionId: null,
+  position: 0,
+  completedAt: null,
+  labels: [],
+  links: [],
+  assigneeId: null,
+}
+
+/** An imported row with only what the source gave: what somebody wrote in Tickleaf is left out, and marked so. */
+export function withoutEdits<Row extends CopiedTask>(row: Row): Row {
+  const { source } = row
+  const edited = COMMON_FIELDS.filter((field) => stampOf(row, field).edited)
+  if (source === null || edited.length === 0) return row
+  const clock = isoOf(parseTime(source.importedAt))
+  const hidden: string[] = edited.includes("dueTime") ? [...edited, "dueTimeZone"] : edited
+  const values = Object.fromEntries(Object.entries(EMPTY_CONTENT).filter(([field]) => hidden.includes(field)))
+  const clocks = Object.fromEntries(hidden.map((field) => [field, clock]))
+  const marks = Object.fromEntries(edited.map((field) => [field, { clock, withheld: true }]))
+  return {
+    ...row,
+    ...values,
+    clocks: { ...row.clocks, ...clocks },
+    source: { ...source, settled: { ...source.settled, ...marks } },
+  }
 }
 
 /** When each copy was last read in full, or minus infinity. */

@@ -29,6 +29,12 @@ const syncFields = {
 
 const weekday = z.literal([0, 1, 2, 3, 4, 5, 6])
 
+const settledSchema = z.object({
+  clock: timestamp,
+  editedAt: timestamp.optional(),
+  withheld: z.boolean().optional(),
+})
+
 // Loose objects keep the keys added by newer versions: sending the value back must not erase them.
 const importSourceSchema = z.looseObject({
   provider: z.literal("microsoft-todo"),
@@ -40,7 +46,7 @@ const importSourceSchema = z.looseObject({
   owned: z.boolean().optional(),
   fullReadAt: timestamp.nullable().optional(),
   mergedSince: timestamp.optional(),
-  settled: z.record(z.string(), z.object({ clock: timestamp, editedAt: timestamp.optional() })).optional(),
+  settled: z.record(z.string(), settledSchema).optional(),
   extra: z.record(z.string(), z.string()).optional(),
 })
 

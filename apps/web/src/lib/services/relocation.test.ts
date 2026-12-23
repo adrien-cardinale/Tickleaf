@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test"
 import { attachments, type Db, projects, sections, spaces, taskOverlays, tasks } from "@tickleaf/db"
 import { eq, isNull } from "@tickleaf/db/orm"
 import { generateMasterKey } from "../crypto/master-key"
+import { sourceKey } from "../import/source-ids"
 import { shareProject, stopSharingProject } from "../sharing/share-project"
 import { createSpace } from "../sharing/spaces"
 import { createMemoryDb } from "../test-support/memory-db"
@@ -146,7 +147,12 @@ describe("partage d’une liste", () => {
 
   test("emmène ce que j’ai supprimé d’une liste qui était partagée dans To Do, étapes comprises", async () => {
     const importedAt = "2026-12-01T00:00:00.000Z"
-    const source = (id: string) => ({ provider: "microsoft-todo" as const, id, importedAt })
+    const source = (id: string, extra?: Record<string, string>) => ({
+      provider: "microsoft-todo" as const,
+      id,
+      importedAt,
+      extra,
+    })
     const project = await createProject(db, "Courses")
     const [kept, gone] = [await newTask(project.id, "Gâteau"), await newTask(project.id, "Lait")]
     const [step, goneStep] = [await createSubtask(db, kept.id, "Farine"), await createSubtask(db, gone.id, "Entier")]
@@ -154,10 +160,11 @@ describe("partage d’une liste", () => {
       .update(projects)
       .set({ source: { ...source("liste"), shared: true } })
       .where(eq(projects.id, project.id))
-    for (const { id } of [kept, gone, step, goneStep]) {
+    for (const { id, parentId } of [kept, gone, step, goneStep]) {
+      const extra: Record<string, string> = parentId ? { task: sourceKey(parentId) } : { list: sourceKey("liste") }
       await db
         .update(tasks)
-        .set({ source: source(id) })
+        .set({ source: source(id, extra) })
         .where(eq(tasks.id, id))
     }
     await deleteTask(db, step.id)

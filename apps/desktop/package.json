@@ -12,6 +12,8 @@
     "ios:init": "bunx tauri ios init",
     "ios:dev": "bunx tauri ios dev",
     "ios:build": "bunx tauri ios build",
+    "typecheck": "tsc -p android-tests/tsconfig.json",
+    "test": "bun test android-tests",
     "icon": "bunx tauri icon src-tauri/icons/icon.png"
   },
   "devDependencies": {

@@ -1,6 +1,8 @@
-import { doubtfulLists, type ListCopy, matchLists } from "@tickleaf/core"
+import { type CopiedTask, doubtfulLists, type ListCopy, matchLists } from "@tickleaf/core"
 import { type Db, type ProjectRow, projects, sections, type TaskRow, tasks } from "@tickleaf/db"
 import { and, eq, inArray, isNotNull, isNull } from "@tickleaf/db/orm"
+import { sourceKey } from "../import/source-ids"
+import { commonRows, listKeyOf, sourceForSpace } from "../import/source-origin"
 
 /** One of my lists that a list shared with me already holds, or may hold when `certain` is false. */
 export type OwnCopy = {
@@ -31,30 +33,98 @@ async function tasksIn(db: Db, project: ProjectRow): Promise<TaskRow[]> {
   return [...rows, ...(await subtasksOfAll(db, rows))]
 }
 
+/** With the key by which its tasks name it: the engine tells by it which ones were moved into the list. */
+function withListKey<Row extends Pick<ProjectRow, "source">>(project: Row): Row {
+  const { source } = project
+  const list = listKeyOf(project)
+  return source && list ? { ...project, source: { ...source, extra: { ...source.extra, list } } } : project
+}
+
 /** A list with everything it holds, deleted rows included: a deletion must win over an older copy. */
 export async function readListCopy(db: Db, project: ProjectRow): Promise<ListCopy> {
   const sectionRows = await db.select().from(sections).where(eq(sections.projectId, project.id))
   return {
-    project,
+    project: withListKey(project),
     tasks: await tasksIn(db, project),
     sections: sectionRows.filter(({ spaceId }) => spaceId === project.spaceId),
   }
 }
 
-/**
- * The tasks that I moved out of the list in Tickleaf. Without them they would pass for tasks deleted at Microsoft,
- * and would disappear for everyone.
- */
-export async function readMovedTasks(db: Db, mine: ListCopy): Promise<TaskRow[]> {
-  const listKeys = new Set(mine.tasks.flatMap(({ source }) => source?.extra?.list ?? []))
-  if (listKeys.size === 0) return []
+/** Imported rows out of my copy. A copy of the list that was shared or merged leaves deleted rows, which tell nothing. */
+async function importedRowsElsewhere(db: Db, mine: ListCopy, listKey: string): Promise<TaskRow[]> {
+  const removed = await db.select().from(projects).where(isNotNull(projects.deletedAt))
+  const formerCopies = new Set<string | null>(
+    removed.filter((project) => listKeyOf(project) === listKey).map(({ id }) => id),
+  )
   const known = new Set(mine.tasks.map(({ id }) => id))
-  const sourced = await db
-    .select()
-    .from(tasks)
-    .where(and(isNull(tasks.spaceId), isNull(tasks.deletedAt), isNotNull(tasks.source)))
-  const moved = sourced.filter(({ id, source }) => !known.has(id) && listKeys.has(source?.extra?.list ?? ""))
-  return [...moved, ...(await subtasksOfAll(db, moved))]
+  const rows = await db.select().from(tasks).where(isNotNull(tasks.source))
+  const tellsSomething = ({ deletedAt, projectId, parentId }: TaskRow) =>
+    deletedAt === null || (parentId === null && !formerCopies.has(projectId))
+  return rows.filter((row) => !known.has(row.id) && tellsSomething(row))
+}
+
+/** Moving a task to a shared list leaves a deleted row here, whose copy was read at the same moment. */
+function becameThat(gone: CopiedTask, row: TaskRow, target: ProjectRow): boolean {
+  const isStepOfCopy = row.source?.extra?.task !== undefined && row.parentId !== null
+  if (gone.source?.id !== row.source?.id || isStepOfCopy) return false
+  return row.spaceId !== target.spaceId || gone.source?.importedAt === row.source?.importedAt
+}
+
+// What was done to it elsewhere, deletion and steps included, says nothing about the task of the others.
+function asWitness(row: TaskRow, projectId: string): CopiedTask {
+  const { deletedAt: _, projectId: __, parentId: ___, ...clocks } = row.clocks
+  return readInPart({ ...row, projectId, parentId: null, deletedAt: null, clocks })
+}
+
+function readInPart(task: CopiedTask): CopiedTask {
+  return task.source ? { ...task, source: { ...task.source, fullReadAt: null } } : task
+}
+
+const NO_SOURCE = Symbol("born here")
+
+function sourceKeyOf({ source }: CopiedTask): string | symbol {
+  return source ? sourceKey(source.id) : NO_SOURCE
+}
+
+export type CopyToMerge = {
+  copy: ListCopy
+  /** Tasks of the copy that I moved elsewhere: see MergeChoices. */
+  movedOut: ReadonlySet<string>
+}
+
+/**
+ * My list as it has to be compared with the shared one: with the tasks that I moved out of it, which would otherwise
+ * pass for deleted at Microsoft and disappear for everyone.
+ */
+export async function readCopyToMerge(db: Db, mine: ListCopy, target: ProjectRow): Promise<CopyToMerge> {
+  const listKey = listKeyOf(mine.project)
+  if (listKey === null) {
+    const all = mine.tasks.map((task) => ({ ...task, source: sourceForSpace(task.source, false) }))
+    return { copy: { ...mine, tasks: all }, movedOut: new Set() }
+  }
+  const elsewhere = await importedRowsElsewhere(db, mine, listKey)
+  const inSpaces = elsewhere.filter(({ spaceId, deletedAt }) => spaceId !== null && deletedAt === null)
+  const relocations = new Map(
+    mine.tasks.flatMap((gone) => {
+      const row = gone.deletedAt === null ? undefined : inSpaces.find((other) => becameThat(gone, other, target))
+      return row ? [[gone.id, row] as const] : []
+    }),
+  )
+  const kept = mine.tasks.filter(({ id, parentId }) => !relocations.has(id) && !relocations.has(parentId ?? ""))
+  const left = [...elsewhere.filter(({ spaceId }) => spaceId === null), ...relocations.values()]
+
+  const keptSources = new Set(kept.map(({ source }) => source?.id))
+  const tasksOut = left.filter(({ source }) => source?.extra?.list === listKey && !keptSources.has(source.id))
+  const bySource = new Map(tasksOut.map((row) => [row.source?.id, asWitness(row, mine.project.id)]))
+  // A step moved out of a task that is still here: what its task lacks is no longer proof of anything.
+  const withoutAll = new Set<string | symbol | undefined>(left.map(({ source }) => source?.extra?.task))
+  const tasksHere = kept.map((task) => (withoutAll.has(sourceKeyOf(task)) ? readInPart(task) : task))
+  const witnesses = [...bySource.values()]
+  const compared = [...tasksHere, ...witnesses]
+  const common = commonRows(mine.project, compared)
+  const all = compared.map((task) => ({ ...task, source: sourceForSpace(task.source, common.has(task)) }))
+  const project = { ...mine.project, source: sourceForSpace(mine.project.source, mine.project.source?.shared === true) }
+  return { copy: { ...mine, project, tasks: all }, movedOut: new Set(witnesses.map(({ id }) => id)) }
 }
 
 async function holdsImportedTask(db: Db, { id }: ProjectRow): Promise<boolean> {

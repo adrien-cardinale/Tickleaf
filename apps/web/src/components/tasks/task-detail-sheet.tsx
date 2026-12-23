@@ -63,14 +63,14 @@ function SectionField({ task, sections }: SectionFieldProps) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor="task-section" className="text-xs text-muted-foreground">
+      <Label id="task-section-label" htmlFor="task-section" className="text-xs text-muted-foreground">
         {labels.detail.fieldSection}
       </Label>
       <Select
         value={current ?? NO_SECTION_VALUE}
         onValueChange={(value) => void update(task.id, { sectionId: value === NO_SECTION_VALUE ? null : value })}
       >
-        <SelectTrigger id="task-section" className="w-full">
+        <SelectTrigger id="task-section" labelId="task-section-label" className="w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -197,11 +197,11 @@ function ReminderField({ task }: { task: Task }) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor="task-reminder" className="text-xs text-muted-foreground">
+      <Label id="task-reminder-label" htmlFor="task-reminder" className="text-xs text-muted-foreground">
         {labels.detail.fieldReminder}
       </Label>
       <Select value={value} onValueChange={changeReminder}>
-        <SelectTrigger id="task-reminder" className="w-full">
+        <SelectTrigger id="task-reminder" labelId="task-reminder-label" className="w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -368,11 +368,11 @@ function TaskDetailForm({ task, projects, sections }: TaskDetailFormProps) {
           />
         </div>
         <div className="flex min-w-0 flex-col gap-1.5">
-          <Label htmlFor="task-priority" className="text-xs text-muted-foreground">
+          <Label id="task-priority-label" htmlFor="task-priority" className="text-xs text-muted-foreground">
             {labels.detail.fieldPriority}
           </Label>
           <Select value={String(task.priority)} onValueChange={changePriority}>
-            <SelectTrigger id="task-priority" className="w-full">
+            <SelectTrigger id="task-priority" labelId="task-priority-label" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -395,14 +395,14 @@ function TaskDetailForm({ task, projects, sections }: TaskDetailFormProps) {
       <FilesField task={task} />
       <PlaceField task={task} />
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="task-project" className="text-xs text-muted-foreground">
+        <Label id="task-project-label" htmlFor="task-project" className="text-xs text-muted-foreground">
           {labels.detail.fieldProject}
         </Label>
         <Select
           value={projectValue}
           onValueChange={(value) => void update(task.id, { projectId: value === INBOX_VALUE ? null : value })}
         >
-          <SelectTrigger id="task-project" className="w-full">
+          <SelectTrigger id="task-project" labelId="task-project-label" className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

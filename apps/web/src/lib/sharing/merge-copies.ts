@@ -1,11 +1,15 @@
 import {
   type CopiedTask,
   type FieldClocks,
+  type ImportSource,
   type ListCopy,
   type MergeChoices,
   type MergePlan,
   mergeListCopies,
   type RowPatch,
+  type SettledValue,
+  type Stamp,
+  stampOf,
 } from "@tickleaf/core"
 import {
   attachments,
@@ -21,11 +25,13 @@ import { and, eq, inArray, isNull } from "@tickleaf/db/orm"
 import { labels } from "@/lib/labels"
 import { newId, nowIso, observeUpdate, touched } from "@/lib/services/clock"
 import { hasPersonalValue, PERSONAL_FIELDS, type PersonalFields, saveOverlay } from "@/lib/services/personal-fields"
-import { readListCopy, readMovedTasks } from "./list-copies"
+import { rowsFromList } from "../import/source-origin"
+import { type CopyToMerge, readCopyToMerge, readListCopy } from "./list-copies"
 
 type Values = Record<string, unknown>
-type Written = { id: string; before: Values; after: Values }
-type Row = { id: string; clocks: FieldClocks }
+/** `stamps`: where each replaced value came from, an imported one or somebody's edit. */
+type Written = { id: string; before: Values; after: Values; stamps: Record<string, Stamp> }
+type Row = { id: string; clocks: FieldClocks; createdAt: string; source: ImportSource | null }
 
 /** What a merge wrote, to take it back. Later changes by other members are kept. */
 export type MergeUndo = {
@@ -96,13 +102,22 @@ async function applyPatch(
     .update(table)
     .set({ ...values, clocks: { ...row.clocks, ...clocks }, ...touched() })
     .where(eq(table.id, id))
-  return [{ id, before: pick(row, Object.keys(values)), after: { ...values } }]
+  const fields = Object.keys(values)
+  const stamps = Object.fromEntries(fields.map((field) => [field, stampOf(row, field)]))
+  return [{ id, before: pick(row, fields), after: { ...values }, stamps }]
 }
 
-/** The rows of the plan that stand for my copy, without those which only come from a task I moved elsewhere. */
-function rowsToAdd(plan: MergePlan, moved: ReadonlySet<string>): MergePlan["create"] {
-  const fromMoved = new Set([...plan.ids].flatMap(([mineId, sharedId]) => (moved.has(mineId) ? [sharedId] : [])))
-  return [...plan.create, ...plan.createDeleted].filter(({ id }) => !fromMoved.has(id))
+function originOf({ source }: Pick<CopiedTask, "source">): string {
+  return JSON.stringify([source?.extra?.task ?? null, source?.id ?? null])
+}
+
+/**
+ * The rows of the plan to add. A deleted task goes along only if the others had it at Microsoft: one that I had moved
+ * into my list, then deleted, is not theirs to read.
+ */
+function rowsToAdd(plan: MergePlan, mine: ListCopy): MergePlan["create"] {
+  const known = new Set(rowsFromList(mine.project, mine.tasks).map(originOf))
+  return [...plan.create, ...plan.createDeleted.filter((row) => known.has(originOf(row)))]
 }
 
 async function insertAdded(db: Db, plan: MergePlan, added: MergePlan["create"]): Promise<void> {
@@ -220,7 +235,7 @@ type Prepared = {
   sharedRow: ProjectRow
   mine: ListCopy
   shared: ListCopy
-  moved: ReadonlySet<string>
+  movedOut: CopyToMerge["movedOut"]
   plan: MergePlan
 }
 
@@ -229,16 +244,16 @@ async function prepareMerge(db: Db, mineId: string, sharedId: string, choices: M
   const { spaceId } = sharedRow
   if (mineRow.spaceId !== null || spaceId === null) throw new Error(labels.sharing.errors.spaceNotFound)
   const [mine, shared] = [await readListCopy(db, mineRow), await readListCopy(db, sharedRow)]
-  const movedRows = await readMovedTasks(db, mine)
-  const plan = mergeListCopies(shared, { ...mine, tasks: [...mine.tasks, ...movedRows] }, choices)
-  return { spaceId, sharedRow, mine, shared, moved: new Set(movedRows.map(({ id }) => id)), plan }
+  const { copy, movedOut } = await readCopyToMerge(db, mine, sharedRow)
+  const plan = mergeListCopies(shared, copy, { ...choices, movedOut })
+  return { spaceId, sharedRow, mine, shared, movedOut, plan }
 }
 
 export async function doubtfulTasks(db: Db, mineId: string, sharedId: string): Promise<DoubtfulTasks[]> {
-  const { plan, mine, shared, moved } = await prepareMerge(db, mineId, sharedId, {})
+  const { plan, mine, shared, movedOut } = await prepareMerge(db, mineId, sharedId, {})
   const titles = new Map([...mine.tasks, ...shared.tasks].map(({ id, title }) => [id, title]))
   return plan.ambiguous
-    .filter((pair) => !moved.has(pair.mineId))
+    .filter((pair) => !movedOut.has(pair.mineId))
     .map((pair) => ({
       ...pair,
       sharedTitle: titles.get(pair.sharedId) ?? "",
@@ -259,7 +274,7 @@ async function mergedPairs(db: Db, { plan, mine, spaceId }: Prepared): Promise<P
 async function mergeOne(tx: Db, { mineId, sharedId, same }: MergeRequest): Promise<MergeResult> {
   const prepared = await prepareMerge(tx, mineId, sharedId, { same })
   const { plan, mine, shared, spaceId } = prepared
-  const added = rowsToAdd(plan, prepared.moved)
+  const added = rowsToAdd(plan, mine)
   const patches = [...plan.patch, ...plan.delete]
   observeClocks([...patches, ...added, ...plan.sections, ...(plan.project ? [plan.project] : [])])
 
@@ -309,16 +324,36 @@ export async function mergeOwnCopy(
   return result
 }
 
+/**
+ * The source to give back with the previous values. The merged row counts its clocks from its first reading, and the
+ * values that come back have new ones: each says again whether it was read or edited.
+ */
+function sourceAfterUndo(source: ImportSource, { before, stamps }: Written, clocks: FieldClocks): ImportSource {
+  const settled: Record<string, SettledValue> = { ...source.settled }
+  for (const [field, clock] of Object.entries(clocks)) {
+    const { edited, at } = stamps[field] ?? { edited: true, at: Date.parse(clock) }
+    settled[field] = edited ? { clock, editedAt: new Date(at).toISOString() } : { clock }
+  }
+  const { mergedSince = source.mergedSince, importedAt } = (before.source as ImportSource | null | undefined) ?? source
+  return { ...source, mergedSince: mergedSince ?? importedAt, settled }
+}
+
 async function revertPatches(db: Db, table: PatchedTable, written: readonly Written[]): Promise<void> {
-  for (const { id, before, after } of written) {
+  for (const one of written) {
+    const { id, before, after } = one
     const [row] = await db.select().from(table).where(eq(table.id, id))
     if (!row) continue
     const current: Values = { ...row }
     const reverted = Object.keys(after).filter((field) => sameValue(current[field], after[field]))
     if (reverted.length === 0) continue
+    const stamp = touched()
+    const clocks = Object.fromEntries(reverted.map((field) => [field, stamp.updatedAt]))
+    const values: Values = pick(before, reverted)
+    const source = (reverted.includes("source") ? values.source : row.source) as ImportSource | null
+    const restored = source && sourceAfterUndo(source, one, clocks)
     await db
       .update(table)
-      .set({ ...pick(before, reverted), ...touched() })
+      .set({ ...values, source: restored, clocks: { ...row.clocks, ...clocks, source: stamp.updatedAt }, ...stamp })
       .where(eq(table.id, id))
   }
 }

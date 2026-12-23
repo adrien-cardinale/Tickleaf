@@ -60,8 +60,11 @@ export type DueTime = string
 
 export type FieldClocks = Record<string, string>
 
-/** While the field keeps this clock, it was edited in Tickleaf at editedAt, or else read from the source. */
-export type SettledValue = { clock: string; editedAt?: string }
+/**
+ * While the field keeps this clock, it was edited in Tickleaf at editedAt, or else read from the source. Withheld: the
+ * value was private and left out, so that any other one is better.
+ */
+export type SettledValue = { clock: string; editedAt?: string; withheld?: boolean }
 
 /** Where an imported row comes from: re-importing updates it, and copies brought by relatives are recognised. */
 export type ImportSource = {

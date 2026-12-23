@@ -16,14 +16,14 @@ export function AssigneeField({ task }: { task: Task }) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor="task-assignee" className="text-xs text-muted-foreground">
+      <Label id="task-assignee-label" htmlFor="task-assignee" className="text-xs text-muted-foreground">
         {labels.assignee.title}
       </Label>
       <Select
         value={assigned ?? NOBODY}
         onValueChange={(value) => void update(task.id, { assigneeId: value === NOBODY ? null : value })}
       >
-        <SelectTrigger id="task-assignee" className="w-full">
+        <SelectTrigger id="task-assignee" labelId="task-assignee-label" className="w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

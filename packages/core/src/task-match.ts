@@ -4,10 +4,10 @@ import {
   canonical,
   changedInSource,
   createdInSource,
+  isAsRead,
   normalizedText,
   type Reads,
   readOf,
-  stampOf,
   type TaskNode,
   textSimilarity,
   timeOf,
@@ -49,7 +49,7 @@ function keyBy(nodes: Iterable<TaskNode>, keyOf: (node: TaskNode) => string | nu
 }
 
 function isUntouched(task: CopiedTask, field: string): boolean {
-  return task.source !== null && !stampOf(task, field).edited
+  return task.source !== null && isAsRead(task, field)
 }
 
 /** A repeating task is in the group: the others may be its completed occurrences, created with it. */

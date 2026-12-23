@@ -8,7 +8,7 @@ import { createInvite, createSpace, shareProject } from "@/lib/sharing"
 import { parseServerUrl } from "@/lib/sync/server-url"
 import { openDevice, syncDevice } from "@/lib/test-support/space-devices"
 
-/** Shares a list on a running server and prints the link that invites the app to it, for the iOS UI tests. */
+/** Shares a list on a running server and prints the link that invites the app to it, for the UI tests. */
 async function makeInvitation(serverUrl: string): Promise<string> {
   const ana = await openDevice(fetch, undefined, false)
   const { db, masterKey, remote } = ana

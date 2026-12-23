@@ -1,3 +1,4 @@
+import type { ImportSource } from "@tickleaf/core"
 import { attachments, type Db, type NewTaskRow, projects, type TaskRow, taskOverlays, tasks } from "@tickleaf/db"
 import { and, eq, inArray, isNull } from "@tickleaf/db/orm"
 import { newIdLike } from "@/lib/services/clock"
@@ -15,6 +16,7 @@ import {
 } from "./reconcile"
 import type { KeptChange, MappedField, ReportBuilder } from "./report"
 import { isImportedId, rowIdFor, sourceKey } from "./source-ids"
+import { sourceForSpace } from "./source-origin"
 
 /** 27 columns a row: SQLite takes 32,766 values in one statement. */
 const INSERT_SIZE = 400
@@ -24,6 +26,8 @@ export type IncomingTask = {
   task: TodoTask
   listId: string
   listName: string
+  /** Shared at Microsoft: other people have its tasks there. */
+  isShared: boolean
   /** Rank in its list at Microsoft. */
   rank: number
   placement: Placement
@@ -291,6 +295,12 @@ function createTask({ incoming, mapped, context, writes }: Applying, rowId: stri
   return { rowId, spaceId, revived: false, incoming }
 }
 
+/** The members of a space only receive what they may read. */
+function readableByAll(source: ImportSource, { isShared, placement }: IncomingTask, row: TaskRow | undefined) {
+  const { projectId, spaceId } = row?.deletedAt === null ? row : placement
+  return spaceId === null ? source : sourceForSpace(source, isShared && projectId === placement.projectId)
+}
+
 /** What becomes of one task. Null when it was deleted in Tickleaf and stays so. */
 function applyTask(applying: Applying, row: TaskRow | undefined, steps: readonly TaskRow[], rowId: string) {
   const { incoming, mapped, context } = applying
@@ -318,8 +328,9 @@ export async function applyTasks(db: Db, chunk: readonly IncomingTask[], context
   const applied: AppliedTask[] = []
   for (const [position, incoming] of chunk.entries()) {
     const { task, listId, placement } = incoming
-    const { values: mapped, fields } = mapTask(task, listId, mapping)
+    const { values, fields } = mapTask(task, listId, mapping)
     const row = rows.get(refs[position]?.id ?? "")
+    const mapped = { ...values, source: readableByAll(values.source, incoming, row) }
     const newRowId = rowIdFor("task", placement.spaceId, task.id)
     const isElsewhere = row !== undefined && row.deletedAt !== null && row.spaceId !== placement.spaceId
     const rowId = isElsewhere ? newIdLike(newRowId) : newRowId
