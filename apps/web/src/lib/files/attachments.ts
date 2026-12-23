@@ -5,7 +5,7 @@ import { toHex } from "@/lib/crypto/envelope"
 import { sha256 } from "@/lib/crypto/primitives"
 import { labels } from "@/lib/labels"
 import { createSerialQueue } from "@/lib/local-db/serial-queue"
-import { newId, nowIso, touched } from "@/lib/services/clock"
+import { newId, newIdLike, nowIso, touched } from "@/lib/services/clock"
 import type { DbAccess } from "@/lib/sync/sync-transport"
 import { FileError, MAX_FILE_BYTES } from "./file-error"
 import type { FileStore } from "./file-store"
@@ -108,6 +108,7 @@ async function insertOrRestore(db: Db, { taskId, file, ...origin }: StoredFile):
     .from(attachments)
     .where(eq(attachments.id, origin.id ?? ""))
   if (!existing) return insertAttachment(db, taskId, file, origin)
+  if (existing.taskId !== taskId) return insertAttachment(db, taskId, file, { ...origin, id: newIdLike(existing.id) })
   await setDeletedAt(db, existing.id, null)
   return existing
 }

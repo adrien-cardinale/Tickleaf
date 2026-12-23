@@ -158,7 +158,8 @@ function instantIn(today: Date, days: number): GraphDateTime {
   return { dateTime: new Date(today.getTime() + days * DAY_MS).toISOString().replace("Z", "0000"), timeZone: "UTC" }
 }
 
-type Writer = { owner: string; listKey: string; options: FamilyOptions }
+/** circle: who sees the list. A shared task was created once, so every member gets the same creation time. */
+type Writer = { owner: string; circle: string; listKey: string; options: FamilyOptions }
 
 function repeatOf({ repeat, dueIn = 0 }: SampleTask, today: Date): GraphRecurrence | null {
   if (!repeat) return null
@@ -178,11 +179,17 @@ function repeatOf({ repeat, dueIn = 0 }: SampleTask, today: Date): GraphRecurren
   return { pattern, range }
 }
 
-function writeTask(sample: SampleTask, position: number, { owner, listKey, options }: Writer): FakeTask {
+/** Up to a day, different from one list to another: no two real tasks are created at the same millisecond. */
+function creationDelay(circle: string, listKey: string): number {
+  const seed = [...`${circle}/${listKey}`].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % DAY_MS, 7)
+  return DAY_MS - seed
+}
+
+function writeTask(sample: SampleTask, position: number, { owner, circle, listKey, options }: Writer): FakeTask {
   const { language, today } = options
   const say = (text: readonly [string, string]) => text[language === "fr" ? 0 : 1]
   const id = idFor(owner, listKey, sample.key)
-  const created = new Date(today.getTime() - (30 - position) * DAY_MS).toISOString()
+  const created = new Date(today.getTime() - (30 - position) * DAY_MS - creationDelay(circle, listKey)).toISOString()
   const modified = new Date(today.getTime() - 2 * DAY_MS).toISOString()
   const recurrence = repeatOf(sample, today)
   return {
@@ -227,6 +234,7 @@ function writeTask(sample: SampleTask, position: number, { owner, listKey, optio
 
 function writeList(sample: SampleList, member: FamilyMember, isShared: boolean, options: FamilyOptions): FakeList {
   const owner = isShared && options.sameIds ? "family" : member
+  const circle = isShared ? "family" : member
   const wellknown = { default: "defaultList", flagged: "flaggedEmails" } as const
   return {
     list: {
@@ -236,7 +244,9 @@ function writeList(sample: SampleList, member: FamilyMember, isShared: boolean, 
       isShared,
       wellknownListName: sample.kind ? wellknown[sample.kind] : "none",
     },
-    tasks: sample.tasks.map((task, position) => writeTask(task, position, { owner, listKey: sample.key, options })),
+    tasks: sample.tasks.map((task, position) =>
+      writeTask(task, position, { owner, circle, listKey: sample.key, options }),
+    ),
   }
 }
 

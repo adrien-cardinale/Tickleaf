@@ -14,11 +14,12 @@ export function sourceKey(graphId: string): string {
 }
 
 /**
- * Same source, same row: two devices of one person that import before they sync end up with one copy.
+ * Same source, same row: two devices of one person that import before they sync end up with one copy. The space is part
+ * of it, as an id belongs to one log: a member may hold a personal copy of what another one shares.
  * Laid out as a version 8 UUID, the one meant for custom content.
  */
-export function rowIdFor(kind: "list" | "task" | "step" | "file", ...keys: string[]): string {
-  const hex = digest([kind, ...keys])
+export function rowIdFor(kind: "list" | "task" | "step" | "file", spaceId: string | null, ...keys: string[]): string {
+  const hex = digest([kind, ...(spaceId === null ? [] : [spaceId]), ...keys])
   const variant = ((Number.parseInt(hex.charAt(16), 16) & 0x3) | 0x8).toString(16)
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`
 }

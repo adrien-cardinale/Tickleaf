@@ -1,6 +1,7 @@
 import { type AttachmentRow, attachments, type Db } from "@tickleaf/db"
 import { inArray } from "@tickleaf/db/orm"
 import { type AttachmentToAdd, addAttachments, type FileStore, isFileError, removeAttachment } from "@/lib/files"
+import { labels } from "@/lib/labels"
 import type { DbAccess } from "@/lib/sync/sync-client"
 import { type AppliedTask, chunksOf } from "./apply-tasks"
 import { type GraphClient, GraphRefusal } from "./graph-client"
@@ -99,9 +100,9 @@ async function readRows(access: DbAccess, taskIds: readonly string[]): Promise<M
   return byTask
 }
 
-/** The same file under another identifier, which happens when its task changes list. */
+/** The same file under another identifier: its task has changed list, or its list is now shared. */
 function isSameFile(row: AttachmentRow, { name, lastModifiedDateTime }: GraphAttachment): boolean {
-  return row.name === name?.trim() && row.createdAt === parseTimestamp(lastModifiedDateTime)
+  return row.name === (name?.trim() || labels.files.unnamed) && row.createdAt === parseTimestamp(lastModifiedDateTime)
 }
 
 /** Sorts the files of a task: already here, to be copied, and those that Microsoft no longer has. */
@@ -111,10 +112,10 @@ async function planTask(
   { files, restoreDeleted }: FileContext,
 ): Promise<FilePlan> {
   const plan: FilePlan = { known: [], missing: [], removedIds: [] }
-  const unmatched = new Map(rows.filter(({ id }) => isImportedId(id)).map((row) => [row.id, row]))
+  const unmatched = new Map(rows.map((row) => [row.id, row]))
   const { task } = applied.incoming
   const found = (task.attachments ?? []).map((attachment) => {
-    const file: FoundFile = { id: rowIdFor("file", task.id, attachment.id), attachment, applied }
+    const file: FoundFile = { id: rowIdFor("file", applied.spaceId, task.id, attachment.id), attachment, applied }
     const row = unmatched.get(file.id)
     unmatched.delete(file.id)
     return { file, row }
@@ -128,7 +129,9 @@ async function planTask(
     if (isKnown) plan.known.push(file)
     else plan.missing.push(row ? { ...file, id: row.id } : file)
   }
-  for (const row of unmatched.values()) if (row.deletedAt === null) plan.removedIds.push(row.id)
+  for (const { id, deletedAt } of unmatched.values()) {
+    if (deletedAt === null && isImportedId(id)) plan.removedIds.push(id)
+  }
   return plan
 }
 

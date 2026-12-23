@@ -1,3 +1,4 @@
+import { labels } from "@/lib/labels"
 import { type GraphClient, type GraphPage, GraphRefusal } from "./graph-client"
 import type {
   GraphAttachment,
@@ -21,7 +22,15 @@ export type ReadProgress = {
   total: number | null
 }
 
-export type ReadOptions = { client: GraphClient; onProgress?: (progress: ReadProgress) => void }
+/** A list as the person sees it come in. done: all its tasks are read. */
+export type ListProgress = { id: string; name: string; tasks: number; done: boolean; shared: boolean }
+
+export type ReadOptions = {
+  client: GraphClient
+  onProgress?: (progress: ReadProgress) => void
+  /** Called with every list, once their names are known, then each time one of them moves on. */
+  onLists?: (lists: ListProgress[]) => void
+}
 
 type Collection<Item> = { items: Item[]; complete: boolean }
 
@@ -183,10 +192,29 @@ export type AccountReader = {
   readDetails(lists: readonly TodoList[]): Promise<void>
 }
 
-export function createAccountReader({ client, onProgress }: ReadOptions): AccountReader {
+export function nameOfList(list: GraphList): string {
+  return list.displayName?.trim() ? list.displayName : labels.import.untitledList
+}
+
+export function createAccountReader({ client, onProgress, onLists }: ReadOptions): AccountReader {
+  const listProgress = new Map<string, ListProgress>()
   const pages = createPageReader(client)
   let expands = true
   let tasksRead = 0
+
+  const showList = (list: GraphList, tasks: number, done: boolean): void => {
+    const { id, isShared } = list
+    listProgress.set(id, { id, name: nameOfList(list), tasks, done, shared: isShared === true })
+  }
+
+  const announceLists = (): void => onLists?.([...listProgress.values()])
+
+  const readNamedLists = async (): Promise<GraphList[]> => {
+    const lists = await readLists(pages)
+    for (const list of lists) showList(list, 0, false)
+    announceLists()
+    return lists
+  }
 
   const readFirstPage = async (path: string): Promise<GraphPage | GraphRefusal> => {
     const plain = withQuery(path, `$top=${PAGE_SIZE}`)
@@ -217,14 +245,23 @@ export function createAccountReader({ client, onProgress }: ReadOptions): Accoun
   }
 
   const readTasks = async (list: GraphList): Promise<TodoList> => {
+    const show = (tasks: number, done: boolean) => {
+      showList(list, tasks, done)
+      announceLists()
+    }
     const first = await readFirstPage(`${listPath(list.id)}/tasks`)
-    if (first instanceof GraphRefusal) return { list, tasks: [], complete: false }
-    const { items, complete } = await pages.readFrom<TodoTask>(first, (page) => {
+    if (first instanceof GraphRefusal) {
+      show(0, true)
+      return { list, tasks: [], complete: false }
+    }
+    const { items, complete } = await pages.readFrom<TodoTask>(first, (page, total) => {
       settleExpanded(page)
       tasksRead += page.length
       onProgress?.({ phase: "tasks", done: tasksRead, total: null })
+      show(total, false)
     })
     for (const task of items) await followInnerPages(task)
+    show(items.length, true)
     return { list, tasks: items, complete }
   }
 
@@ -243,16 +280,5 @@ export function createAccountReader({ client, onProgress }: ReadOptions): Accoun
     )
   }
 
-  return { readLists: () => readLists(pages), readTasks, readDetails }
-}
-
-export async function readAccount(options: ReadOptions): Promise<{ readAt: string; lists: TodoList[] }> {
-  const readAt = new Date().toISOString()
-  const reader = createAccountReader(options)
-  options.onProgress?.({ phase: "lists", done: 0, total: null })
-  const found = await reader.readLists()
-  options.onProgress?.({ phase: "lists", done: found.length, total: found.length })
-  const lists = await Promise.all(found.map((list) => reader.readTasks(list)))
-  await reader.readDetails(lists)
-  return { readAt, lists }
+  return { readLists: readNamedLists, readTasks, readDetails }
 }

@@ -10,14 +10,16 @@ import type { TodoList } from "./graph-types"
 import { throwIfCancelled } from "./import-error"
 import { importFiles } from "./import-files"
 import { accountKeyOf, type ImportIndex, loadImportIndex, type RowRef } from "./import-index"
-import { createAccountReader } from "./read-account"
+import { createAccountReader, type ListProgress } from "./read-account"
 import type { ImportStamps } from "./reconcile"
 import { createReportBuilder, type ImportReport, type ReportBuilder } from "./report"
 
 export type { GetAccessToken } from "./graph-client"
 export type * from "./graph-types"
 export { ImportError, type ImportErrorKind } from "./import-error"
+export type { ListProgress } from "./read-account"
 export type * from "./report"
+export { keptText, notSharedText, reasonText } from "./report-text"
 
 export const GRAPH_URL = "https://graph.microsoft.com/v1.0"
 
@@ -36,6 +38,7 @@ export type ImportOptions = {
   files: FileStore
   now?: Date | (() => Date)
   onProgress?: (progress: ImportProgress) => void
+  onLists?: (lists: ListProgress[]) => void
   signal?: AbortSignal
   /** Tells which day a due date given in UTC stands for. The zone of the device by default. */
   timeZone?: string
@@ -47,12 +50,12 @@ export type ImportOptions = {
 type Reading = { client: GraphClient; lists: TodoList[]; index: ImportIndex; disappeared: Disappeared }
 
 async function readEverything(options: ImportOptions): Promise<Reading> {
-  const { onProgress, signal, access } = options
+  const { onProgress, onLists, signal, access } = options
   const client = createGraphClient({
     ...options,
     onWait: (ms) => onProgress?.({ phase: "waiting", seconds: Math.ceil(ms / 1000) }),
   })
-  const reader = createAccountReader({ client, onProgress })
+  const reader = createAccountReader({ client, onProgress, onLists })
   onProgress?.({ phase: "lists", done: 0, total: null })
   const found = await reader.readLists()
   onProgress?.({ phase: "lists", done: found.length, total: found.length })
@@ -73,19 +76,24 @@ function groupBy<Item>(items: readonly Item[], keyOf: (item: Item) => string | n
   return groups
 }
 
+function birthKey(createdAt: string | null | undefined, title: string): string | null {
+  return createdAt ? `${createdAt} ${title}` : null
+}
+
 /**
- * Microsoft gives a task another identifier when it changes list. The one task created at the same millisecond is taken
- * for the same task, so that what was changed in Tickleaf follows it. Gives back what has really disappeared.
+ * Microsoft gives a task another identifier when it changes list. The one task with the same title, created at the same
+ * millisecond, is taken for the same, so that what was changed in Tickleaf follows it. Gives back what has really gone.
  */
 function followMovedTasks({ lists, index, disappeared }: Reading): RowRef[] {
   if (disappeared.tasks.length === 0) return []
   const unknown = lists.flatMap(({ tasks }) => tasks).filter((task) => !index.tasks.has(task.id))
-  const byCreation = groupBy(unknown, (task) => parseTimestamp(task.createdDateTime))
-  const goneByCreation = groupBy(disappeared.tasks, (ref) => ref.source.createdAt ?? null)
+  const newcomers = groupBy(unknown, (task) => birthKey(parseTimestamp(task.createdDateTime), task.title ?? ""))
+  const keyOf = ({ source, title }: RowRef) => birthKey(source.createdAt, title)
+  const gone = groupBy(disappeared.tasks, keyOf)
   return disappeared.tasks.filter((ref) => {
-    const createdAt = ref.source.createdAt ?? ""
-    const [task, ...others] = byCreation.get(createdAt) ?? []
-    if (!task || others.length > 0 || goneByCreation.get(createdAt)?.length !== 1) return true
+    const key = keyOf(ref) ?? ""
+    const [task, ...others] = newcomers.get(key) ?? []
+    if (!task || others.length > 0 || gone.get(key)?.length !== 1) return true
     index.tasks.set(task.id, ref)
     return false
   })

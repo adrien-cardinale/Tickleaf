@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, test } from "bun:test"
 import type { Task } from "@tickleaf/core"
-import { attachments, type Db, projects, tasks } from "@tickleaf/db"
-import { asc, eq, isNull } from "@tickleaf/db/orm"
+import { attachments, type Db, projects, taskOverlays, tasks } from "@tickleaf/db"
+import { and, asc, eq, isNull } from "@tickleaf/db/orm"
+import { generateMasterKey } from "../crypto/master-key"
 import {
   addAttachment,
   createMemoryFileStore,
@@ -13,6 +14,7 @@ import {
 import { seedUpdateClock } from "../services/clock"
 import { removeProject, renameProject } from "../services/projects"
 import { deleteTask, updateTask } from "../services/tasks"
+import { createSpace, shareProject } from "../sharing"
 import type { DbAccess } from "../sync/sync-client"
 import { createMemoryDb, directAccess } from "../test-support/memory-db"
 import {
@@ -25,7 +27,7 @@ import {
   fakeFile,
   fakeTask,
 } from "./fake-graph"
-import { type ImportOptions, importMicrosoftAccount } from "./index"
+import { type ImportOptions, importMicrosoftAccount, type ListProgress } from "./index"
 
 const INBOX_ID = "AAMk/inbox+1=="
 const HOME_ID = "AAMkHome=="
@@ -595,7 +597,148 @@ describe("fichiers", () => {
   })
 })
 
+describe("liste partagée après l'import", () => {
+  const DATED = { lastModifiedDateTime: "2026-01-04T10:00:00Z" }
+  const REMINDER = { isReminderOn: true, reminderDateTime: { dateTime: "2026-05-01T08:00:00", timeZone: "UTC" } }
+
+  async function share(): Promise<string> {
+    const [project] = await db.select().from(projects).where(isNull(projects.deletedAt))
+    const space = await createSpace(db, {
+      masterKey: generateMasterKey(),
+      name: "Famille",
+      memberName: "Anna",
+      serverUrl: "https://relais.test",
+    })
+    return (await shareProject(db, project?.id ?? "", space.id)).id
+  }
+
+  function sharedAccount() {
+    const steps = ["Œufs", "Farine"].map((displayName) => ({ id: displayName, displayName, isChecked: false }))
+    const cake = {
+      title: "Gâteau",
+      checklistItems: steps,
+      attachments: [{ ...fakeFile("f", "r.txt", "un"), ...DATED }],
+    }
+    return graphOf(
+      account(
+        [fakeTask("t0", { title: "reste" })],
+        [fakeTask("t1", { ...cake, ...REMINDER }), fakeTask("t2", { title: "Lait" })],
+      ),
+    )
+  }
+
+  async function sharedTitles() {
+    const rows = await db.select().from(tasks).where(isNull(tasks.deletedAt)).orderBy(asc(tasks.position))
+    return rows.filter(({ spaceId }) => spaceId !== null).map(({ title }) => title)
+  }
+
+  test("ne double ni les tâches, ni les étapes, ni les fichiers", async () => {
+    const graph = sharedAccount()
+    await run(graph)
+    await share()
+    const before = [await db.select().from(tasks), await db.select().from(attachments)]
+    const report = await run(graph)
+    expect([await db.select().from(tasks), await db.select().from(attachments)]).toEqual(before)
+    expect(report).toMatchObject({ tasks: { created: 0 }, steps: { created: 0 }, files: { created: 0, deleted: 0 } })
+  })
+
+  test("suit encore Microsoft : ajouts, changements et suppressions", async () => {
+    const graph = sharedAccount()
+    await run(graph)
+    const projectId = await share()
+    changeAtMicrosoft(homeTasks(graph)[0], { title: "Tarte", attachments: [] })
+    homeTasks(graph).splice(1, 1, fakeTask("t3", { title: "Beurre" }))
+    const report = await run(graph)
+    expect((await sharedTitles()).sort()).toEqual(["Beurre", "Farine", "Tarte", "Œufs"])
+    expect(await titled("Beurre")).toMatchObject({ projectId, spaceId: expect.any(String) })
+    expect(report).toMatchObject({ tasks: { created: 1, updated: 1, deleted: 1 }, files: { deleted: 1 }, kept: [] })
+  })
+
+  test("garde ce qui a changé après le partage, rappel personnel compris", async () => {
+    const graph = sharedAccount()
+    await run(graph)
+    await share()
+    const { id } = await db
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.title, "Gâteau"), isNull(tasks.deletedAt)))
+      .then(([row]) => row ?? { id: "" })
+    await updateTask(db, id, { title: "À nous" })
+    await updateTask(db, id, { reminderAt: "2026-06-01T08:00:00.000Z" })
+    for (const [title, hour] of [
+      ["Chez eux", "10"],
+      ["Chez eux 2", "11"],
+    ]) {
+      const reminderDateTime = { dateTime: `2026-05-01T${hour}:00:00`, timeZone: "UTC" }
+      changeAtMicrosoft(homeTasks(graph)[0], { title, reminderDateTime })
+      await run(graph)
+      const [row] = await db.select().from(tasks).where(eq(tasks.id, id))
+      expect(row).toMatchObject({ title: "À nous", reminderAt: "2026-06-01T08:00:00.000Z" })
+    }
+  })
+
+  test("range à part le rappel d'une tâche ajoutée à une liste partagée", async () => {
+    const graph = sharedAccount()
+    await run(graph)
+    await share()
+    homeTasks(graph).push(fakeTask("t9", { title: "Avec rappel", ...REMINDER }))
+    await run(graph)
+    const row = await titled("Avec rappel")
+    const [overlay] = await db.select().from(taskOverlays).where(eq(taskOverlays.id, row.id))
+    expect(overlay).toMatchObject({ reminderAt: "2026-05-01T08:00:00.000Z", syncVersion: null })
+  })
+
+  test("ramène dans la liste partagée une tâche supprimée avant le partage", async () => {
+    const graph = sharedAccount()
+    await run(graph)
+    await deleteTask(db, (await titled("Lait")).id)
+    const projectId = await share()
+    changeAtMicrosoft(homeTasks(graph)[1], { title: "Lait entier" })
+    await run(graph)
+    expect(await titled("Lait entier")).toMatchObject({ projectId, deletedAt: null, spaceId: expect.any(String) })
+    expect((await run(graph)).tasks).toMatchObject({ created: 0, updated: 0 })
+  })
+})
+
+test("annonce les listes et leur nombre de tâches au fil de la lecture", async () => {
+  const many = Array.from({ length: 25 }, (_, index) => fakeTask(`t${index}`, { title: `${index}` }))
+  const seen: ListProgress[][] = []
+  const graph = graphOf(account([], many), { maxPageSize: 10 })
+  await run(graph, { onLists: (lists) => seen.push(lists) })
+  expect(seen[0]?.map(({ name, tasks: count, done }) => [name, count, done])).toEqual([
+    ["Tasks", 0, false],
+    ["Home 🏠", 0, false],
+  ])
+  const counts = seen.map((lists) => lists[1]?.tasks)
+  expect(counts).toEqual([...counts].sort((a, b) => (a ?? 0) - (b ?? 0)))
+  expect(new Set(counts)).toEqual(new Set([0, 10, 20, 25]))
+  expect(seen.at(-1)).toEqual([
+    { id: INBOX_ID, name: "Tasks", tasks: 0, done: true, shared: false },
+    { id: HOME_ID, name: "Home 🏠", tasks: 25, done: true, shared: true },
+  ])
+})
+
 describe("famille", () => {
+  test.each([true, false])(
+    "chaque tâche a sa date de création, la même pour tous (mêmes identifiants : %p)",
+    (sameIds) => {
+      const born = createFamily({ sameIds }).map(({ lists }) =>
+        lists.map(
+          ({ list, tasks: found }) => [list.isShared, found.map((task) => task.createdDateTime).join()] as const,
+        ),
+      )
+      const shared = born.map((lists) => lists.filter(([isShared]) => isShared).map(([, dates]) => dates))
+      expect(shared[1]).toEqual(shared[0] ?? [])
+      const dates = [...born.flatMap((lists) => lists.filter(([isShared]) => !isShared)), ...(born[0] ?? [])]
+      const each = new Set(dates.flatMap(([, joined]) => joined.split(",")))
+      expect(each.size).toBe(
+        createFamily().flatMap(({ lists }, index) =>
+          lists.filter(({ list }) => index === 0 || !list.isShared).flatMap(({ tasks: found }) => found),
+        ).length,
+      )
+    },
+  )
+
   test.each([true, false])(
     "chaque membre reçoit ses listes et les listes communes (mêmes identifiants : %p)",
     async (sameIds) => {

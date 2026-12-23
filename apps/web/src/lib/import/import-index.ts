@@ -7,6 +7,7 @@ import { sourceKey } from "./source-ids"
 
 export type RowRef = {
   id: string
+  title: string
   parentId: string | null
   spaceId: string | null
   deletedAt: string | null
@@ -17,17 +18,24 @@ export type RowRef = {
 export type ImportIndex = {
   lists: Map<string, RowRef>
   tasks: Map<string, RowRef>
-  /** Every imported row, steps and deleted ones included. */
-  rowIds: Set<string>
+  /** Every imported step, deleted ones included, as given by stepKey. */
+  steps: Set<string>
   nextProjectPosition: number
   nextTaskPosition: number
 }
 
-/** A list copied into a shared space leaves a deleted row behind: the living one wins, then the personal one. */
+/** Sharing a list leaves a deleted copy of each row behind: the living one wins, then the last one that lived. */
 function isBetter(candidate: RowRef, current: RowRef | undefined): boolean {
-  if (!current) return true
-  if ((candidate.deletedAt === null) !== (current.deletedAt === null)) return candidate.deletedAt === null
-  return candidate.spaceId === null && current.spaceId !== null
+  if (!current || current.deletedAt === null) return !current || (candidate.deletedAt === null && isPersonal(candidate))
+  return candidate.deletedAt === null || candidate.deletedAt > current.deletedAt
+}
+
+function isPersonal({ spaceId }: RowRef): boolean {
+  return spaceId === null
+}
+
+export function stepKey(taskKey: string, stepGraphId: string): string {
+  return `${taskKey} ${stepGraphId}`
 }
 
 function indexBySource(refs: readonly RowRef[]): Map<string, RowRef> {
@@ -46,6 +54,7 @@ export async function loadImportIndex(db: Db): Promise<ImportIndex> {
   const projectRows = await db
     .select({
       id: projects.id,
+      title: projects.name,
       parentId: projects.parentId,
       spaceId: projects.spaceId,
       deletedAt: projects.deletedAt,
@@ -56,6 +65,7 @@ export async function loadImportIndex(db: Db): Promise<ImportIndex> {
   const taskRows = await db
     .select({
       id: tasks.id,
+      title: tasks.title,
       parentId: tasks.parentId,
       spaceId: tasks.spaceId,
       deletedAt: tasks.deletedAt,
@@ -68,9 +78,11 @@ export async function loadImportIndex(db: Db): Promise<ImportIndex> {
   const sourcedTasks = fromMicrosoft(taskRows)
   return {
     lists: indexBySource(fromMicrosoft(projectRows)),
-    // Steps are found from their task. A task nested under another one in Tickleaf still has the key of its list.
-    tasks: indexBySource(sourcedTasks.filter((ref) => ref.parentId === null || ref.source.extra?.list !== undefined)),
-    rowIds: new Set(taskRows.map((row) => row.id)),
+    // Steps have the key of their task instead.
+    tasks: indexBySource(sourcedTasks.filter((ref) => ref.source.extra?.list !== undefined)),
+    steps: new Set(
+      sourcedTasks.flatMap(({ source }) => (source.extra?.task ? [stepKey(source.extra.task, source.id)] : [])),
+    ),
     nextProjectPosition: (lastProject?.value ?? -1) + 1,
     nextTaskPosition: (lastTask?.value ?? -1) + 1,
   }

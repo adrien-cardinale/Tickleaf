@@ -750,19 +750,19 @@ export const fr = {
   import: {
     untitledList: "Liste sans nom",
     errors: {
-      network: "Microsoft est injoignable. Relance l’importation : elle reprendra ce qui manque.",
-      unauthorized: "Microsoft a refusé l’accès. Reconnecte-toi, puis relance l’importation.",
+      network: "Microsoft est injoignable. Relancez l’importation : elle reprendra ce qui manque.",
+      unauthorized: "Microsoft a refusé l’accès. Reconnectez-vous, puis relancez l’importation.",
       forbidden: "Ce compte Microsoft ne donne pas accès à ses tâches.",
-      server: "Microsoft To Do a répondu par une erreur. Réessaie dans quelques minutes.",
+      server: "Microsoft To Do a répondu par une erreur. Réessayez dans quelques minutes.",
       cancelled: "Importation arrêtée. Ce qui est déjà copié reste dans Tickleaf.",
     },
     signInErrors: {
       notConfigured: "La connexion à Microsoft n’est pas configurée dans cette version de Tickleaf.",
       popupBlocked:
-        "Le navigateur a bloqué la fenêtre de Microsoft. Autorise les fenêtres surgissantes, puis réessaie.",
+        "Le navigateur a bloqué la fenêtre de Microsoft. Autorisez les fenêtres surgissantes, puis réessayez.",
       declined: "Connexion refusée ou annulée chez Microsoft.",
-      expired: "Le délai de connexion est dépassé. Recommence.",
-      network: "Microsoft est injoignable. Vérifie la connexion à Internet.",
+      expired: "Le délai de connexion est dépassé. Recommencez.",
+      network: "Microsoft est injoignable. Vérifiez la connexion à Internet.",
       cancelled: "Connexion annulée.",
       failed: "La connexion à Microsoft a échoué.",
     },
@@ -794,7 +794,7 @@ export const fr = {
       listUnreadable: "Microsoft n’a pas donné toutes les tâches de cette liste.",
     },
     kept: {
-      changedInTickleaf: "Modifié dans Tickleaf : ta version est gardée.",
+      changedInTickleaf: "Modifié dans Tickleaf : votre version est gardée.",
       deletedInTickleaf: "Supprimée dans Tickleaf : elle n’est pas recréée.",
       listRemovedInTickleaf: "Sa liste a été supprimée dans Tickleaf : elle n’est pas recréée.",
       accountLooksEmpty: "Le compte Microsoft paraît vide : rien n’est supprimé dans Tickleaf.",

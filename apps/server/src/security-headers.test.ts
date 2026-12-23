@@ -18,4 +18,10 @@ describe("Content-Security-Policy", () => {
     expect(await policyOf("img-src")).toContain("https://tile.openstreetmap.org")
     expect(await policyOf("connect-src")).toContain("https://nominatim.openstreetmap.org")
   })
+
+  test("autorise l'import depuis Microsoft To Do", async () => {
+    const allowed = await policyOf("connect-src")
+    expect(allowed).toContain("https://login.microsoftonline.com")
+    expect(allowed).toContain("https://graph.microsoft.com")
+  })
 })

@@ -1,10 +1,9 @@
 import { type ImportSource, PROJECT_COLORS, type ProjectColor } from "@tickleaf/core"
 import { type Db, type NewProjectRow, projects, sections, tasks } from "@tickleaf/db"
 import { and, eq, inArray, isNull } from "@tickleaf/db/orm"
-import { labels } from "@/lib/labels"
 import type { GraphList, TodoList } from "./graph-types"
 import type { ImportIndex, RowRef } from "./import-index"
-import { isDefaultList } from "./read-account"
+import { isDefaultList, nameOfList } from "./read-account"
 import { type ImportStamps, reviveRow, updateRow, wasTouchedInTickleaf } from "./reconcile"
 import type { MappedField, ReportBuilder } from "./report"
 import { rowIdFor } from "./source-ids"
@@ -40,10 +39,6 @@ function colorAt(position: number): ProjectColor {
   return colors[position % colors.length] ?? "blue"
 }
 
-function nameOf(list: GraphList): string {
-  return list.displayName?.trim() ? list.displayName : labels.import.untitledList
-}
-
 function unknownFields(list: GraphList): [string, string][] {
   return Object.entries(list).flatMap(([field, value]) => {
     if (HANDLED_FIELDS.has(field) || field.includes("@odata.") || value === null || value === undefined) return []
@@ -70,7 +65,7 @@ function recordList({ list, complete }: TodoList, { report }: ListContext): void
     fields.push({ field, outcome: "lost", reason: "unknownField", value: value.slice(0, 200) })
   }
   if (complete === false) fields.push({ field: "tasks", outcome: "lost", reason: "listUnreadable" })
-  report.record("list", fields, { list: nameOf(list), title: nameOf(list), taskId: null })
+  report.record("list", fields, { list: nameOfList(list), title: nameOfList(list), taskId: null })
 }
 
 async function createList(db: Db, list: GraphList, context: ListContext): Promise<Placement> {
@@ -78,8 +73,8 @@ async function createList(db: Db, list: GraphList, context: ListContext): Promis
   const position = index.nextProjectPosition
   index.nextProjectPosition += 1
   const row: NewProjectRow = {
-    id: rowIdFor("list", list.id),
-    name: nameOf(list),
+    id: rowIdFor("list", null, list.id),
+    name: nameOfList(list),
     color: colorAt(position),
     position,
     createdAt: stamps.imported,
@@ -95,7 +90,7 @@ async function updateList(db: Db, ref: RowRef, list: GraphList, context: ListCon
   const { stamps, report, restoreDeleted } = context
   const [row] = await db.select().from(projects).where(eq(projects.id, ref.id))
   if (!row) return createList(db, list, context)
-  const incoming = { name: nameOf(list) }
+  const incoming = { name: nameOfList(list) }
   const source = sourceOf(list, context)
   if (row.deletedAt !== null) {
     if (!restoreDeleted) {

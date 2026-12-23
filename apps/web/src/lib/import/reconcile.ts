@@ -27,13 +27,15 @@ export type ImportStamps = { imported: string; kept: string }
 /** Fields that only make sense together: changing one in Tickleaf keeps them all. */
 const FIELD_GROUPS: readonly (readonly string[])[] = [["due", "dueTime", "dueTimeZone"]]
 
+/** Later than every clock: something was changed without saying which field, so all of them count. */
+function hasUnnamedChange(row: ImportedRow, importedAt: string): boolean {
+  return row.updatedAt > Object.values(row.clocks).reduce(latest, importedAt)
+}
+
 function changedSinceImport(row: ImportedRow, field: string): boolean {
   const importedAt = row.source?.importedAt
-  if (importedAt === undefined) return true
-  const clock = row.clocks[field]
-  if (clock !== undefined) return clock > importedAt
-  // Written by a version that keeps no clocks: which field changed is unknown, so all of them count.
-  return row.updatedAt > importedAt && !Object.values(row.clocks).some((value) => value > importedAt)
+  if (importedAt === undefined || hasUnnamedChange(row, importedAt)) return true
+  return (row.clocks[field] ?? importedAt) > importedAt
 }
 
 export function wasChangedInTickleaf(row: ImportedRow, field: string): boolean {
@@ -41,12 +43,16 @@ export function wasChangedInTickleaf(row: ImportedRow, field: string): boolean {
   return group.some((name) => changedSinceImport(row, name))
 }
 
-/** Its place among the others does not count: moving one row rewrites its neighbours. */
-export function wasTouchedInTickleaf(row: ImportedRow): boolean {
+/**
+ * Its position does not count, as moving one row rewrites its neighbours. Neither does the parent of a row that is still
+ * where it was imported: sharing a list copies its rows under new ids, which changes the parent of each.
+ */
+export function wasTouchedInTickleaf(row: ImportedRow, parentField?: "projectId" | "parentId"): boolean {
   const importedAt = row.source?.importedAt
-  if (importedAt === undefined) return true
-  const changed = Object.entries(row.clocks).filter(([, clock]) => clock > importedAt)
-  return changed.length === 0 ? row.updatedAt > importedAt : changed.some(([field]) => field !== "position")
+  if (importedAt === undefined || hasUnnamedChange(row, importedAt)) return true
+  return Object.entries(row.clocks).some(
+    ([field, clock]) => clock > importedAt && field !== "position" && field !== parentField,
+  )
 }
 
 export type RowUpdate<Values> = {
@@ -79,6 +85,8 @@ export type UpdateOptions = {
   stamps: ImportStamps
   /** Writes the new reading date even if nothing else changed. */
   alwaysStamp?: boolean
+  /** Fields known to be changed in Tickleaf by other means than their clock. */
+  changedApart?: readonly string[]
 }
 
 /**
@@ -89,10 +97,10 @@ export function updateRow<Values extends JsonObject>(
   row: ImportedRow & Values,
   incoming: Values,
   source: ImportSource,
-  { stamps, alwaysStamp = false }: UpdateOptions,
+  { stamps, alwaysStamp = false, changedApart = [] }: UpdateOptions,
 ): RowUpdate<Values> {
   const differing = Object.keys(incoming).filter((field) => !sameValue(row[field], incoming[field]))
-  const kept = differing.filter((field) => wasChangedInTickleaf(row, field))
+  const kept = differing.filter((field) => changedApart.includes(field) || wasChangedInTickleaf(row, field))
   const changed = differing.filter((field) => !kept.includes(field))
   if (changed.length === 0 && !alwaysStamp && sameSource(row.source, source)) return { changes: null, kept }
   const keptClocks = Object.fromEntries(kept.map((field) => [field, latest(stamps.kept, row.clocks[field])]))

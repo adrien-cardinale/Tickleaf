@@ -276,6 +276,7 @@ export function mapTask(task: TodoTask, listId: string, context: MappingContext)
 export function mapStep(item: GraphChecklistItem, task: GraphTask, context: MappingContext): Mapped<MappedStep> {
   const ledger = new Ledger()
   const source = sourceOf(item.id, context, item.createdDateTime)
+  source.extra = { task: sourceKey(task.id) }
   ledger.moved("displayName")
   if (source.createdAt) ledger.moved("createdDateTime")
   const checkedAt = parseTimestamp(item.checkedDateTime)
