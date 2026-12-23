@@ -96,4 +96,9 @@ export const GENERATED_MIGRATIONS: readonly Migration[] = [
     when: 1798040391921,
     sql: "CREATE TABLE `file_grants` (\n\t`space_id` text NOT NULL,\n\t`sha256` text NOT NULL,\n\tPRIMARY KEY(`space_id`, `sha256`)\n);\n--> statement-breakpoint\nCREATE TABLE `file_origins` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`sha256` text NOT NULL,\n\t`from_id` text NOT NULL,\n\t`from_space_id` text\n);\n--> statement-breakpoint\nALTER TABLE `attachments` ADD `moved_to` text;--> statement-breakpoint\nINSERT OR IGNORE INTO `file_grants` (`space_id`, `sha256`) SELECT `space_id`, `sha256` FROM `attachments` WHERE `space_id` IS NOT NULL;\n",
   },
+  {
+    tag: "0019_left-spaces",
+    when: 1798040624095,
+    sql: "CREATE TABLE `left_spaces` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`name` text NOT NULL,\n\t`content` text NOT NULL,\n\t`created_at` text NOT NULL\n);\n--> statement-breakpoint\nALTER TABLE `spaces` ADD `left_out` text;",
+  },
 ]

@@ -993,6 +993,15 @@ export const en: Dictionary = {
     joined: (name: string, group: string) => `${name} has joined “${group}”`,
     taskGone: "Someone else removed this task",
   },
+  leftGroup: {
+    title: (group: string) => `You are no longer part of “${group}”`,
+    description: "Its lists are still on this device. Keep a copy for yourself, or erase them.",
+    keep: "Keep a copy",
+    kept: "These lists are now yours alone",
+    erase: "Erase",
+    eraseTitle: "Erase these lists?",
+    eraseDescription: "You won’t be able to get them back. The other people in the group keep theirs.",
+  },
   join: {
     title: "Invitation",
     invites: (from: string) => `${from} invites you`,

@@ -4,9 +4,10 @@ import { deriveBytes, fromBase64, toBase64 } from "@/lib/crypto/envelope"
 import { generateMasterKey } from "@/lib/crypto/master-key"
 import { nowIso, touched } from "@/lib/services/clock"
 import { noteLeaversWithKey } from "./departures"
+import { endSpace, leaveOut } from "./left-spaces"
 import { isGenuineMember, type MemberKeys, memberIdOf, pairVault } from "./member-keys"
 import type { Rotation } from "./rotation-notice"
-import { purgeSpace, relabelSpace } from "./space-rows"
+import { relabelSpace } from "./space-rows"
 import { listMembers, spaceIdOf } from "./spaces"
 
 type SealTarget = { id: string; publicKey: string }
@@ -73,7 +74,7 @@ async function dropMembersWithoutSeal(db: Db, spaceId: string, { from, seals }: 
     .where(and(eq(members.spaceId, spaceId), isNull(members.deletedAt), notInArray(members.id, kept)))
 }
 
-/** Gives the space its new key and id. Returns null when I already left the new space from another device. */
+/** Gives the space its new key and id. Returns null when another of my devices already saw the new space end. */
 export async function adoptKey(db: Db, space: SpaceRow, { key, rotation }: RotationPlan): Promise<string | null> {
   const id = rotation.spaceId
   const timestamp = nowIso()
@@ -85,7 +86,7 @@ export async function adoptKey(db: Db, space: SpaceRow, { key, rotation }: Rotat
     .onConflictDoNothing()
   const [successor] = await db.select().from(spaces).where(eq(spaces.id, id))
   if (successor?.deletedAt) {
-    await purgeSpace(db, space.id)
+    await endSpace(db, space)
     return null
   }
   await relabelSpace(db, space.id, id)
@@ -94,7 +95,7 @@ export async function adoptKey(db: Db, space: SpaceRow, { key, rotation }: Rotat
   return id
 }
 
-/** Follows a change of key announced by another member, or drops the space when it leaves me out. */
+/** Follows a change of key announced by another member, or sets the space aside when it leaves me out. */
 export async function followRotation(
   db: Db,
   space: SpaceRow,
@@ -108,6 +109,6 @@ export async function followRotation(
     const key = await openSeal(space.id, rotation, keys)
     if (key) return adoptKey(db, space, { key, rotation })
   }
-  await purgeSpace(db, space.id)
+  await leaveOut(db, space)
   return null
 }

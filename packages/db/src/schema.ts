@@ -139,6 +139,8 @@ export const spaces = sqliteTable("spaces", {
   key: text("key").notNull(),
   serverUrl: text("server_url").notNull(),
   memberId: text("member_id").notNull(),
+  // A change of key left me out: whether I said, on any of my devices, what to do with what was kept aside.
+  leftOut: text("left_out").$type<"unanswered" | "answered">(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
   deletedAt: text("deleted_at"),
@@ -194,6 +196,21 @@ export const fileOrigins = sqliteTable("file_origins", {
   sha256: text("sha256").notNull(),
   fromId: text("from_id").notNull(),
   fromSpaceId: text("from_space_id"),
+})
+
+export type LeftSpaceContent = {
+  projects: (typeof projects.$inferSelect)[]
+  sections: (typeof sections.$inferSelect)[]
+  tasks: (typeof tasks.$inferSelect)[]
+  attachments: (typeof attachments.$inferSelect)[]
+}
+
+// What this device held of a space that I am no longer part of, until I say what to do with it. Never synchronized.
+export const leftSpaces = sqliteTable("left_spaces", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  content: text("content", { mode: "json" }).$type<LeftSpaceContent>().notNull(),
+  createdAt: text("created_at").notNull(),
 })
 
 export const syncState = sqliteTable("sync_state", {

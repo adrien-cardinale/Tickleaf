@@ -12,6 +12,7 @@ import { listMembers } from "@/lib/services/members"
 import { listProjects } from "@/lib/services/projects"
 import { listSections } from "@/lib/services/sections"
 import { listAllTasks } from "@/lib/services/tasks"
+import { listLeftSpaces } from "@/lib/sharing/left-spaces"
 import { listSpaces } from "@/lib/sharing/spaces"
 
 export const queryKeys = {
@@ -22,6 +23,7 @@ export const queryKeys = {
   attachments: ["attachments"] as const,
   members: ["members"] as const,
   spaces: ["spaces"] as const,
+  leftSpaces: ["left-spaces"] as const,
 }
 
 const localWriteListeners = new Set<() => void>()
@@ -44,6 +46,7 @@ export async function invalidateData(queryClient: QueryClient): Promise<void> {
     queryClient.invalidateQueries({ queryKey: queryKeys.attachments }),
     queryClient.invalidateQueries({ queryKey: queryKeys.members }),
     queryClient.invalidateQueries({ queryKey: queryKeys.spaces }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.leftSpaces }),
   ])
 }
 
@@ -100,6 +103,12 @@ export const membersQuery = queryOptions({
 export const spacesQuery = queryOptions({
   queryKey: queryKeys.spaces,
   queryFn: () => runDb(listSpaces),
+})
+
+/** Groups that I am no longer part of, whose lists wait for my answer. */
+export const leftSpacesQuery = queryOptions({
+  queryKey: queryKeys.leftSpaces,
+  queryFn: () => runDb(listLeftSpaces),
 })
 
 export function useTasks(): { data: Task[] | undefined } {

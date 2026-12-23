@@ -11,6 +11,7 @@ export {
   revokeInvite,
 } from "./invites"
 export { leaveSpace, UnsentChangesError } from "./leave-space"
+export { answerLeftSpace, type LeftSpace, listLeftSpaces } from "./left-spaces"
 export { findOwnCopies, type OwnCopy } from "./list-copies"
 export {
   type DoubtfulTasks,

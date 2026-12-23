@@ -1030,6 +1030,15 @@ export const fr = {
     joined: (name: string, group: string) => `${name} a rejoint « ${group} »`,
     taskGone: "Une autre personne a retiré cette tâche",
   },
+  leftGroup: {
+    title: (group: string) => `Vous ne faites plus partie de « ${group} »`,
+    description: "Ses listes sont encore sur cet appareil. Gardez-en une copie pour vous, ou effacez-les.",
+    keep: "Garder une copie",
+    kept: "Ces listes sont maintenant à vous seul",
+    erase: "Effacer",
+    eraseTitle: "Effacer ces listes ?",
+    eraseDescription: "Vous ne pourrez plus les retrouver. Les autres personnes du groupe gardent les leurs.",
+  },
   join: {
     title: "Invitation",
     invites: (from: string) => `${from} vous invite`,

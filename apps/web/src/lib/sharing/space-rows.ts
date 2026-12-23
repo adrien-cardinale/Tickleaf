@@ -52,16 +52,21 @@ export async function relabelSpace(db: Db, from: string, to: string): Promise<vo
   await retireSpace(db, from)
 }
 
-/** Erases a space from this device only: rows are dropped, not tombstoned, so the other members lose nothing. */
+/** Rows are dropped, not tombstoned, so the other members lose nothing. */
+export async function dropRows(db: Db, spaceId: string): Promise<void> {
+  for (const table of SPACE_TABLES) await db.delete(table).where(eq(table.spaceId, spaceId))
+  await forgetLog(db, spaceId)
+}
+
+/** Erases a space from this device only. */
 export async function purgeSpace(db: Db, spaceId: string): Promise<void> {
   const spaceTasks = db.select({ id: tasks.id }).from(tasks).where(eq(tasks.spaceId, spaceId))
   await db
     .update(taskOverlays)
     .set({ deletedAt: nowIso(), ...touched() })
     .where(and(inArray(taskOverlays.id, spaceTasks), isNull(taskOverlays.deletedAt)))
-  for (const table of SPACE_TABLES) await db.delete(table).where(eq(table.spaceId, spaceId))
+  await dropRows(db, spaceId)
   await db.delete(fileGrants).where(eq(fileGrants.spaceId, spaceId))
-  await forgetLog(db, spaceId)
   await retireSpace(db, spaceId)
 }
 

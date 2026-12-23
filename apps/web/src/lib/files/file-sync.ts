@@ -1,3 +1,4 @@
+import { filesSetAside } from "@/lib/sharing/left-spaces"
 import { contentQueue } from "./attachments"
 import { type FileLog, holdsWhole } from "./file-logs"
 import {
@@ -133,7 +134,8 @@ function cleanDevice(run: FileSyncRun): Promise<void> {
   return contentQueue(async () => {
     const rows = await access(readFileRows)
     const kept = rows.filter((row) => !isRemovedFor(run, row, REMOVED_FILE_RETENTION_MS))
-    await files.retainOnly?.([...new Set(kept.map(({ sha256 }) => sha256))])
+    const setAside = await access(filesSetAside)
+    await files.retainOnly?.([...new Set([...kept.map(({ sha256 }) => sha256), ...setAside])])
   })
 }
 

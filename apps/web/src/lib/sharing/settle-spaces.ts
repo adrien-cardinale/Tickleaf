@@ -1,10 +1,11 @@
 import { type Db, members, type SpaceRow, spaces, tasks } from "@tickleaf/db"
 import { and, eq, inArray } from "@tickleaf/db/orm"
 import { nowIso, touched } from "@/lib/services/clock"
+import { endSpace, forgetAnswered } from "./left-spaces"
 import { type MemberKeys, ownMemberKeys } from "./member-keys"
 import { followRotation } from "./rotation"
 import { isCut, rotationOf } from "./rotation-notice"
-import { hasRows, purgeSpace, relabelSpace, successorOf } from "./space-rows"
+import { hasRows, relabelSpace, successorOf } from "./space-rows"
 import { listMembers } from "./spaces"
 
 type OwnKeys = ReadonlyMap<string, MemberKeys>
@@ -14,7 +15,7 @@ async function settleRetiredSpace(db: Db, space: SpaceRow): Promise<string | nul
   if (!(await hasRows(db, space.id))) return null
   const successor = await successorOf(db, space)
   if (!successor) {
-    await purgeSpace(db, space.id)
+    await endSpace(db, space)
     return null
   }
   await relabelSpace(db, space.id, successor.id)
@@ -87,6 +88,7 @@ async function settleSpace(db: Db, space: SpaceRow, ownKeys: OwnKeys): Promise<s
 export async function settleSpaces(db: Db, masterKey: Uint8Array): Promise<string[]> {
   const known = await db.select().from(spaces)
   if (known.length === 0) return []
+  await forgetAnswered(db)
   const ownKeys = await ownMemberKeys(db, masterKey)
   const toSync = new Set<string>()
   for (const space of known) {

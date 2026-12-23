@@ -4,6 +4,7 @@ import { nowIso, touched } from "@/lib/services/clock"
 import { countPendingRows } from "@/lib/sync/sync-tables"
 import type { DbAccess } from "@/lib/sync/sync-transport"
 import { revokeAllInvites } from "./invites"
+import { dropLeftSpace } from "./left-spaces"
 import { isFull, LogGoneError, openRemoteLog, type RemoteLog, type SharingRemote } from "./remote-log"
 import { ownMemberRow } from "./remote-members"
 import { settleSpaces } from "./settle-spaces"
@@ -70,8 +71,9 @@ export async function leaveSpace(
   spaceId: string,
   { losingChanges = false } = {},
 ): Promise<void> {
-  const space = await sendLastChanges(access, remote, await access((db) => requireSpace(db, spaceId)))
-  if (!space) return
+  const known = await access((db) => requireSpace(db, spaceId))
+  const space = await sendLastChanges(access, remote, known)
+  if (!space) return access((db) => dropLeftSpace(db, known.memberId))
   const unsent = await access((db) => countPendingRows(db, space.id))
   if (unsent > 0 && !losingChanges) throw new UnsentChangesError(labels.share.leaveUnsent)
   const farewell = await access((db) => tombstoneOf(db, space))
