@@ -1,0 +1,23 @@
+name: TickleafUITests
+options:
+  deploymentTarget:
+    iOS: "16.4"
+targets:
+  # No host app: the tests drive the installed Tickleaf by its bundle identifier.
+  TickleafUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ch.tickleaf.uitests
+        GENERATE_INFOPLIST_FILE: true
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+schemes:
+  TickleafUITests:
+    build:
+      targets:
+        TickleafUITests: [test]
+    test:
+      targets: [TickleafUITests]
