@@ -3,6 +3,7 @@ import { subtasksOf, type Task } from "@tickleaf/core"
 import type { Db } from "@tickleaf/db"
 import { useCallback } from "react"
 import { toast } from "sonner"
+import { displayedTasks } from "@/lib/displayed-tasks"
 import { labels } from "@/lib/labels"
 import { getLocalDatabase } from "@/lib/local-db/current-database"
 import { listFavoritePlaces } from "@/lib/services/favorite-places"
@@ -30,8 +31,8 @@ function notifyLocalWrite(): void {
 
 export async function invalidateData(queryClient: QueryClient): Promise<void> {
   await Promise.all([
-    queryClient.invalidateQueries({ queryKey: queryKeys.tasks }),
     queryClient.invalidateQueries({ queryKey: queryKeys.projects }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.tasks }),
     queryClient.invalidateQueries({ queryKey: queryKeys.sections }),
     queryClient.invalidateQueries({ queryKey: queryKeys.favoritePlaces }),
   ])
@@ -77,8 +78,10 @@ export const favoritePlacesQuery = queryOptions({
   queryFn: () => runDb(listFavoritePlaces),
 })
 
-export function useTasks() {
-  return useQuery(tasksQuery)
+export function useTasks(): { data: Task[] | undefined } {
+  const { data: tasks } = useQuery(tasksQuery)
+  const { data: projects } = useQuery(projectsQuery)
+  return { data: displayedTasks(tasks, projects) }
 }
 
 export function useSubtasks(parentId: string) {

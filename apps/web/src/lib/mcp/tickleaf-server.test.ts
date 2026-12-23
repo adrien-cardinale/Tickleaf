@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test"
 import type { Db } from "@tickleaf/db"
 import { createProject } from "../services/projects"
 import { createSection } from "../services/sections"
+import { createTask } from "../services/tasks"
 import { createMemoryDb } from "../test-support/memory-db"
 import type { McpDataAccess } from "./data-access"
 import { handleMcpMessage, type McpServer } from "./protocol"
@@ -64,6 +65,12 @@ describe("outils Tickleaf", () => {
     expect(today.data.tasks[0].id).toBe(created.data.id)
     const inbox = await call("list_tasks", { view: "inbox" })
     expect(inbox.data.tasks[0].project_id).toBeNull()
+  })
+
+  test("montre dans la boîte de réception une tâche dont le projet est supprimé", async () => {
+    await createTask(db, { title: "Appel", due: null, projectId: "supprimé" })
+    const inbox = await call("list_tasks", { view: "inbox" })
+    expect(inbox.data.tasks).toMatchObject([{ title: "Appel", project_id: null }])
   })
 
   test("range la tâche dans le projet de sa section", async () => {

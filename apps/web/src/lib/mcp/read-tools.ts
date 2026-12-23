@@ -11,10 +11,12 @@ import {
   type Task,
   todayIso,
 } from "@tickleaf/core"
+import type { Db } from "@tickleaf/db"
 import { z } from "zod"
+import { withOrphansInInbox } from "@/lib/displayed-tasks"
 import { listProjects } from "@/lib/services/projects"
 import { listSections } from "@/lib/services/sections"
-import { getTask, listAllTasks } from "@/lib/services/tasks"
+import { listAllTasks } from "@/lib/services/tasks"
 import type { McpDataAccess } from "./data-access"
 import { projectOutput, taskOutput } from "./output"
 import { DESCRIPTIONS, idField } from "./schemas"
@@ -29,6 +31,10 @@ const DEFAULT_LIMIT = 100
 const MAX_LIMIT = 500
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const
+
+async function listDisplayedTasks(db: Db): Promise<Task[]> {
+  return withOrphansInInbox(await listAllTasks(db), await listProjects(db))
+}
 
 function openFirst(tasks: readonly Task[], sortOpen: (open: Task[]) => Task[]): Task[] {
   const completed = tasks.filter((task) => !isOpen(task)).sort(compareCompleted)
@@ -88,7 +94,7 @@ const listTasksInput = z.object({
     .enum(TASK_VIEWS)
     .default("all")
     .describe(
-      '"all": every task, sorted by priority then due date. "inbox": tasks without a project, in manual order. "today": overdue tasks, then tasks due today. "upcoming": tasks due after today, by date.',
+      '"all": every task, sorted by priority then due date. "inbox": tasks without an active project, in manual order. "today": overdue tasks, then tasks due today. "upcoming": tasks due after today, by date.',
     ),
   project_id: idField.optional().describe("Only tasks of this project (subprojects are not included)."),
   search: z.string().optional().describe("Case-insensitive text to find in the title or the description."),
@@ -109,7 +115,7 @@ function listTasksTool(access: McpDataAccess): McpTool {
     input: listTasksInput,
     run: async ({ view, project_id, search, include_completed, limit }) => {
       const now = access.now()
-      const tasks = await access.read(listAllTasks)
+      const tasks = await access.read(listDisplayedTasks)
       const counts = subtaskCounts(tasks)
       const matching = tasks.filter(
         (task) =>
@@ -137,10 +143,8 @@ function getTaskTool(access: McpDataAccess): McpTool {
     input: z.object({ id: idField.describe(DESCRIPTIONS.taskId) }),
     run: async ({ id }) => {
       const now = access.now()
-      const { task, tasks } = await access.read(async (db) => ({
-        task: await getTask(db, id),
-        tasks: await listAllTasks(db),
-      }))
+      const tasks = await access.read(listDisplayedTasks)
+      const task = tasks.find((candidate) => candidate.id === id)
       if (!task) throw new Error(`Task not found: ${id}`)
       return { ...taskOutput(task, now), subtasks: subtasksOf(tasks, id).map((subtask) => taskOutput(subtask, now)) }
     },
