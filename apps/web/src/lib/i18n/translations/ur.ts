@@ -572,8 +572,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "آپ کے کام اسی ڈیوائس پر رہتے ہیں اور ایسی کلید سے انکرپٹ ہوتے ہیں جو صرف آپ کے پاس ہے۔",
-    createKey: "کلید بنائیں",
-    haveKey: "موجودہ کلید درج کریں",
+    start: "Tickleaf استعمال کرنا شروع کریں",
+    alreadyHaveKey: "میرے پاس پہلے سے کلید ہے",
     warningTitle: "یہ کلید ابھی لکھ لیں",
     warningDescription: "کسی اور ڈیوائس پر آپ کے کام صرف اسی سے کھلتے ہیں۔ کوئی اسے آپ کے لیے واپس نہیں لا سکتا۔",
     copy: "کاپی کریں",
@@ -591,7 +591,6 @@ export const translation: Translation = {
     invalidServer: "سرور کا پتہ درست نہیں: اسے http:// یا https:// سے شروع کریں",
     saveFailed: "کلید محفوظ نہیں ہو سکی",
     keyGenerationFailed: "اس براؤزر میں کلید نہیں بن سکتی",
-    enterKeyManually: "کلید خود ٹائپ کریں",
     scan: {
       action: "QR کوڈ اسکین کریں",
       scanning: "اسکین جاری ہے…",
@@ -1073,11 +1072,17 @@ export const translation: Translation = {
     maybeDescription: "کیا یہ ایک ہی فہرست ہے؟ اگر ہاں تو انہیں ملا دیں تاکہ ایک ہی رہے۔",
     submit: "دونوں کو ملا دیں",
     keep: "دونوں رکھیں",
+    allTitle: (count: number) =>
+      plural(count, { one: "# فہرست آپ کے پاس دو بار ہے", other: "# فہرستیں آپ کے پاس دو بار ہیں" }),
+    allDescription:
+      "انہیں ایک ساتھ شیئر شدہ فہرستوں کے ساتھ ملا دیں: نہ کچھ ضائع ہوگا، نہ دو بار آئے گا، اور آپ کی یاد دہانیاں باقی رہیں گی۔",
+    all: "سب کو ملا دیں",
     done: "فہرستیں ملا دی گئیں",
     doneAdded: (count) =>
       plural(count, { one: "شیئر شدہ فہرست میں # کام شامل ہوا", other: "شیئر شدہ فہرست میں # کام شامل ہوئے" }),
     undo: "کالعدم کریں",
     undone: "آپ کی فہرست واپس آ گئی",
+    undoneAll: "آپ کی فہرستیں واپس آ گئیں",
     questionTitle: "کیا یہ ایک ہی کام ہے؟",
     questionDescription: "یہ کام ملتے جلتے ہیں۔ جو اصل میں ایک ہی ہیں ان پر نشان لگائیں۔",
     mine: "آپ کا",

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tickleaf</title>
+    <script>
+      document.documentElement.classList.toggle("dark", window.parent.trial?.drawer("lea").local.get("theme") === "dark")
+    </script>
+    <style>
+      html {
+        background: #f3f4f1;
+        color: #5b6170;
+      }
+      html.dark {
+        background: #101210;
+        color: #9ba093;
+      }
+      .starting {
+        box-sizing: border-box;
+        min-height: 100vh;
+        margin: 0;
+        padding-top: 45vh;
+        background: #f3f4f1;
+        font-family: system-ui, sans-serif;
+        text-align: center;
+      }
+      .dark .starting {
+        background: #101210;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"><p class="starting">Tickleaf démarre…</p></div>
+    <script type="module" src="./phone/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Essai de Tickleaf en famille</title>
+    <meta
+      name="claude:search"
+      content="An interactive trial, in French, of a family leaving Microsoft To Do for the task app Tickleaf. Two working phones sit side by side: one imports invented To Do lists and sends a family link, the other opens it and merges its own copy, then changes on one show on the other. Below are a field by field import report, what the encrypted relay stores, and what is simulated. Also known as a live demo or product walkthrough."
+    />
+  </head>
+  <body>
+    <header class="band top">
+      <p class="brand">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z" /><path d="M3 13l5-5" /></svg>
+        tickleaf
+      </p>
+      <button type="button" id="restart">Recommencer</button>
+    </header>
+
+    <main>
+      <section class="band trial" aria-label="Essai">
+        <div class="intro">
+          <h1>Quitte Microsoft To&nbsp;Do en&nbsp;famille</h1>
+          <p>Deux minutes, deux téléphones, la vraie application. Joue Léa, puis Marc.</p>
+        </div>
+
+        <div class="guide" aria-live="polite">
+          <p id="step-count"></p>
+          <p id="step">Les deux téléphones démarrent.</p>
+          <p id="step-note"></p>
+          <ol id="milestones"></ol>
+        </div>
+
+        <div id="stage" data-shown="lea">
+          <fieldset class="switch" aria-label="Téléphone affiché">
+            <button type="button" id="switch-lea" aria-pressed="true">Chez Léa</button>
+            <button type="button" id="switch-marc" aria-pressed="false">Chez Marc</button>
+          </fieldset>
+          <div class="phone" id="phone-lea">
+            <p class="owner"><strong>Léa</strong> quitte To Do aujourd’hui</p>
+            <div class="case">
+              <div class="screen">
+                <div class="banner" hidden></div>
+                <p class="notice" role="status" hidden></p>
+              </div>
+            </div>
+          </div>
+          <div class="phone" id="phone-marc">
+            <p class="owner"><strong>Marc</strong> a importé ses listes hier, seul</p>
+            <div class="case">
+              <div class="screen">
+                <div class="banner" hidden></div>
+                <p class="notice" role="status" hidden></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band">
+        <h2>Ce qui est arrivé de To Do</h2>
+        <p class="lead">Champ par champ, d’après le rapport que l’import vient d’écrire.</p>
+        <div id="import-report">
+          <p class="empty">Le tableau se remplit dès que Léa a importé son compte, tout en haut.</p>
+        </div>
+        <template id="no-report">
+          <p class="empty">Le tableau se remplit dès que Léa a importé son compte, tout en haut.</p>
+        </template>
+      </section>
+
+      <section class="band dark" id="relay">
+        <h2>Ce que le relais a vu</h2>
+        <p class="lead">Le relais fait passer les listes d’un téléphone à l’autre. Voici tout ce qu’il possède en ce moment.</p>
+        <ul class="figures">
+          <li id="relay-logs"></li>
+          <li id="relay-messages"></li>
+          <li id="relay-files"></li>
+          <li id="relay-bytes"></li>
+        </ul>
+        <h3>Le dernier message reçu, tel qu’il est enregistré</h3>
+        <p class="cipher" id="relay-latest">Rien pour l’instant.</p>
+        <p id="relay-search">Dès qu’il recevra quelque chose, je chercherai dedans les titres des tâches.</p>
+      </section>
+
+      <section class="band" id="results" hidden>
+        <h2>Ce que j’ai mesuré</h2>
+      </section>
+
+      <section class="band">
+        <h2>Ce qui est vrai, ce qui est simulé</h2>
+        <div class="columns">
+          <div>
+            <h3>Vrai</h3>
+            <ul>
+              <li>L’application, écran par écran : c’est le code du dépôt, lancé deux fois.</li>
+              <li>L’import, la réunion des deux copies et la synchronisation.</li>
+              <li>Le chiffrement, avec des clés différentes sur chaque téléphone.</li>
+              <li>Le relais : c’est le code du serveur, qui tourne ici dans la page.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Simulé</h3>
+            <ul>
+              <li>Microsoft : une famille inventée répond à sa place, dans le format décrit par sa documentation.</li>
+              <li>La connexion à Microsoft, remplacée par un écran de démo.</li>
+              <li>Le réseau : rien ne sort de cette page. En vrai, compte ta connexion en plus.</li>
+              <li>L’envoi du lien, qui passera par ta messagerie.</li>
+              <li>Le stockage : tout reste en mémoire et disparaît quand tu fermes la page.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Absent d’ici</h3>
+            <ul>
+              <li>Les rappels et les notifications.</li>
+              <li>Les cartes et les lieux, qui ont besoin d’Internet.</li>
+              <li>L’enregistrement de fichiers sur ton appareil.</li>
+              <li>L’application pour iPhone : ici, c’est la version web.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="needs" hidden>
+        <h2>Ce qu’il me faut de toi</h2>
+      </section>
+    </main>
+
+    <script type="module" src="./page/main.ts"></script>
+  </body>
+</html>

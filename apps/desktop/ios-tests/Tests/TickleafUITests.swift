@@ -17,7 +17,7 @@ final class TickleafUITests: XCTestCase {
   func test1FollowsTheSystemLanguage() {
     app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_CH"]
     app.launch()
-    expect(element("Créer une clé"), timeout: 60)
+    expect(element("Commencer avec Tickleaf"), timeout: 60)
     capture("1-welcome-fr")
   }
 
@@ -33,13 +33,10 @@ final class TickleafUITests: XCTestCase {
   func test3AddsATaskAboveTheKeyboard() {
     launchOnToday()
     openQuickAdd()
-    let field = quickAddField
-    field.tap()
-    let keyboard = app.keyboards.firstMatch
-    expect(keyboard)
     capture("3-quick-add")
-    XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY, "The keyboard hides the quick add field")
-    field.typeText("Read a chapter\n")
+    XCTAssertLessThanOrEqual(
+      quickAddField.frame.maxY, app.keyboards.firstMatch.frame.minY, "The keyboard hides the quick add field")
+    quickAddField.typeText("Read a chapter\n")
     expect(taskRow("Read a chapter"))
   }
 
@@ -48,7 +45,6 @@ final class TickleafUITests: XCTestCase {
     let firstTry = !taskRow("Water the plants").exists
     let taskTitle = firstTry ? "Water the plants" : "Water the plants again"
     openQuickAdd()
-    quickAddField.tap()
     let due = Date().addingTimeInterval(4 * 60)
     quickAddField.typeText("\(taskTitle) \(clockTime(due))\n")
     closeQuickAdd()
@@ -60,7 +56,7 @@ final class TickleafUITests: XCTestCase {
       capture("4-notification-permission")
       allow.tap()
     }
-    expect(element("At the due time"))
+    expect(choice("At the due time"))
     capture("4-task-detail")
 
     XCUIDevice.shared.press(.home)
@@ -117,17 +113,23 @@ final class TickleafUITests: XCTestCase {
     app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
   }
 
+  /// The closed list is read out with its field name as the label and the choice as the value.
+  private func choice(_ value: String) -> XCUIElement {
+    app.descendants(matching: .any)
+      .matching(NSPredicate(format: "label == %@ OR value == %@", value, value)).firstMatch
+  }
+
   private func taskRow(_ title: String) -> XCUIElement {
     app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
   }
 
-  private func expect(_ element: XCUIElement, timeout: TimeInterval = 15) {
-    XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing: \(element)")
+  private func expect(_ element: XCUIElement, timeout: TimeInterval = 15, line: UInt = #line) {
+    XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing: \(element)", line: line)
   }
 
-  private func tap(_ label: String) {
+  private func tap(_ label: String, line: UInt = #line) {
     let target = element(label)
-    expect(target, timeout: 60)
+    expect(target, timeout: 60, line: line)
     for _ in 0..<5 where !target.isHittable { app.swipeUp() }
     target.tap()
   }
@@ -135,11 +137,11 @@ final class TickleafUITests: XCTestCase {
   /// Creates the account when a test before this one did not get that far.
   private func launchOnToday() {
     app.launch()
-    let createKey = element("Create a key")
+    let startUsing = element("Start using Tickleaf")
     let start = Date()
-    while !todayLink.exists && !createKey.exists && Date().timeIntervalSince(start) < 60 { sleep(1) }
-    if createKey.exists {
-      createKey.tap()
+    while !todayLink.exists && !startUsing.exists && Date().timeIntervalSince(start) < 60 { sleep(1) }
+    if startUsing.exists {
+      startUsing.tap()
       tap("I wrote down my key")
       tap("Continue")
     }
@@ -159,14 +161,20 @@ final class TickleafUITests: XCTestCase {
 
   /// iPhone shows the field in a sheet, iPad at the top of the page.
   private func openQuickAdd() {
-    if !quickAddField.waitForExistence(timeout: 3) { app.buttons["Add a task"].firstMatch.tap() }
+    if !quickAddField.waitForExistence(timeout: 3) { tap("Add a task") }
     expect(quickAddField)
+    let keyboard = app.keyboards.firstMatch
+    for _ in 0..<3 where !keyboard.exists {
+      quickAddField.tap()
+      _ = keyboard.waitForExistence(timeout: 5)
+    }
+    expect(keyboard)
   }
 
   private func closeQuickAdd() {
     if UIDevice.current.userInterfaceIdiom == .pad { return }
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
-    expect(app.buttons["Add a task"].firstMatch)
+    XCTAssertTrue(quickAddField.waitForNonExistence(timeout: 15), "The quick add sheet stays open")
   }
 
   private func clockTime(_ date: Date) -> String {

@@ -25,6 +25,7 @@ type Mode = "choose" | "create" | "restore"
 type StepProps = { onDone: () => void; onBack: () => void }
 
 const FOOTER_CLASS = "flex-col-reverse gap-2 sm:flex-row sm:justify-end"
+const START_BUTTON_CLASS = "h-auto min-h-12 whitespace-normal text-base pointer-coarse:h-auto"
 const FOOTER_BUTTON_CLASS = "w-full sm:w-auto"
 
 function ServerField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
@@ -183,29 +184,30 @@ function RestoreKeyStep({ onDone, onBack }: StepProps) {
 type ChooseStepProps = { onChoose: (mode: Mode) => void; onDone: () => void; onImport?: () => void }
 
 function ChooseStep({ onChoose, onDone, onImport }: ChooseStepProps) {
-  const mobile = isMobileApp()
   return (
-    <CardContent className="flex flex-col gap-2">
-      {mobile && (
-        <>
-          <p className="text-sm text-muted-foreground">{labels.onboarding.scan.hint}</p>
-          <ScanLinkButton onDone={onDone} />
-        </>
-      )}
-      <Button variant={mobile ? "outline" : "default"} onClick={() => onChoose("create")}>
+    <CardContent className="flex flex-col gap-3">
+      <Button className={START_BUTTON_CLASS} onClick={() => onChoose("create")}>
         <Plus />
-        {labels.onboarding.createKey}
+        {labels.onboarding.start}
       </Button>
       {onImport && (
-        <Button variant="outline" onClick={onImport}>
+        <Button className={START_BUTTON_CLASS} onClick={onImport}>
           <Import />
           {labels.importScreen.onboarding}
         </Button>
       )}
-      <Button variant="outline" onClick={() => onChoose("restore")}>
-        <KeyRound />
-        {mobile ? labels.onboarding.enterKeyManually : labels.onboarding.haveKey}
-      </Button>
+      <div className="mt-1 flex flex-col gap-2 border-t border-border-inner pt-4">
+        <Button variant="outline" onClick={() => onChoose("restore")}>
+          <KeyRound />
+          {labels.onboarding.alreadyHaveKey}
+        </Button>
+        {isMobileApp() && (
+          <>
+            <ScanLinkButton onDone={onDone} />
+            <p className="text-sm text-muted-foreground">{labels.onboarding.scan.hint}</p>
+          </>
+        )}
+      </div>
     </CardContent>
   )
 }

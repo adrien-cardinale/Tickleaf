@@ -562,8 +562,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Deine Aufgaben bleiben auf diesem Gerät und werden mit einem Schlüssel verschlüsselt, den nur du besitzt.",
-    createKey: "Schlüssel erstellen",
-    haveKey: "Vorhandenen Schlüssel eingeben",
+    start: "Mit Tickleaf starten",
+    alreadyHaveKey: "Ich habe schon einen Schlüssel",
     warningTitle: "Schreib diesen Schlüssel jetzt auf",
     warningDescription:
       "Nur mit ihm öffnest du deine Aufgaben auf einem anderen Gerät. Niemand kann ihn für dich wiederherstellen.",
@@ -582,7 +582,6 @@ export const translation: Translation = {
     invalidServer: "Ungültige Serveradresse: Beginne mit http:// oder https://",
     saveFailed: "Der Schlüssel lässt sich nicht speichern",
     keyGenerationFailed: "In diesem Browser lässt sich kein Schlüssel erstellen",
-    enterKeyManually: "Schlüssel von Hand eingeben",
     scan: {
       action: "QR-Code scannen",
       scanning: "Scan läuft…",
@@ -1080,10 +1079,15 @@ export const translation: Translation = {
     maybeDescription: "Ist das dieselbe Liste? Dann führe beide zusammen, damit nur eine bleibt.",
     submit: "Zusammenführen",
     keep: "Beide behalten",
+    allTitle: (count: number) => plural(count, { one: "Du hast # Liste zweimal", other: "Du hast # Listen zweimal" }),
+    allDescription:
+      "Führe sie auf einmal mit den geteilten Listen zusammen: Nichts geht verloren, nichts wird doppelt angelegt, und deine Erinnerungen bleiben.",
+    all: "Alle zusammenführen",
     done: "Listen zusammengeführt",
     doneAdded: (count) => `${tasks(count)} zur geteilten Liste hinzugefügt`,
     undo: "Rückgängig",
     undone: "Deine Liste ist wieder da",
+    undoneAll: "Deine Listen sind wieder da",
     questionTitle: "Ist das dieselbe Aufgabe?",
     questionDescription: "Diese Aufgaben ähneln sich. Hake die an, die in Wirklichkeit eine einzige sind.",
     mine: "Deine",

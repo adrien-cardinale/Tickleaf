@@ -587,8 +587,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Le tue attività restano su questo dispositivo e sono cifrate con una chiave che hai solo tu.",
-    createKey: "Crea una chiave",
-    haveKey: "Inserisci una chiave che hai già",
+    start: "Inizia a usare Tickleaf",
+    alreadyHaveKey: "Ho già una chiave",
     warningTitle: "Annota subito questa chiave",
     warningDescription:
       "È l’unico modo per aprire le tue attività su un altro dispositivo. Nessuno può recuperarla al posto tuo.",
@@ -607,7 +607,6 @@ export const translation: Translation = {
     invalidServer: "Indirizzo del server non valido: deve iniziare con http:// o https://",
     saveFailed: "Impossibile salvare la chiave",
     keyGenerationFailed: "Impossibile creare una chiave in questo browser",
-    enterKeyManually: "Scrivi la chiave a mano",
     scan: {
       action: "Scansiona un codice QR",
       scanning: "Scansione in corso…",
@@ -1096,11 +1095,16 @@ export const translation: Translation = {
     maybeDescription: "È la stessa lista? Se sì, uniscile per tenerne una sola.",
     submit: "Uniscile",
     keep: "Tienile entrambe",
+    allTitle: (count: number) => plural(count, { one: "Hai # lista due volte", other: "Hai # liste due volte" }),
+    allDescription:
+      "Uniscile in un colpo solo alle liste condivise: niente va perso né viene duplicato, e i tuoi promemoria restano.",
+    all: "Uniscile tutte",
     done: "Liste unite",
     doneAdded: (count) =>
       `${plural(count, { one: "# attività aggiunta", other: "# attività aggiunte" })} alla lista condivisa`,
     undo: "Annulla",
     undone: "La tua lista è tornata",
+    undoneAll: "Le tue liste sono tornate",
     questionTitle: "È la stessa attività?",
     questionDescription: "Queste attività si somigliano. Spunta quelle che in realtà sono una sola.",
     mine: "La tua",

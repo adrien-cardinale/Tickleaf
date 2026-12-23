@@ -575,8 +575,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Tehtäväsi pysyvät tässä laitteessa, ja ne salataan avaimella, joka on vain sinulla.",
-    createKey: "Luo avain",
-    haveKey: "Anna olemassa oleva avain",
+    start: "Aloita Tickleafin käyttö",
+    alreadyHaveKey: "Minulla on jo avain",
     warningTitle: "Kirjoita avain muistiin nyt",
     warningDescription: "Vain sillä voit avata tehtäväsi toisella laitteella. Kukaan ei voi palauttaa sitä puolestasi.",
     copy: "Kopioi",
@@ -594,7 +594,6 @@ export const translation: Translation = {
     invalidServer: "Virheellinen palvelimen osoite: alussa pitää olla http:// tai https://",
     saveFailed: "Avainta ei voi tallentaa",
     keyGenerationFailed: "Avainta ei voi luoda tässä selaimessa",
-    enterKeyManually: "Kirjoita avain käsin",
     scan: {
       action: "Skannaa QR-koodi",
       scanning: "Skannataan…",
@@ -1081,10 +1080,16 @@ export const translation: Translation = {
     maybeDescription: "Onko se sama lista? Jos on, yhdistä ne, niin jäljelle jää vain yksi.",
     submit: "Yhdistä ne",
     keep: "Pidä molemmat",
+    allTitle: (count: number) =>
+      plural(count, { one: "# lista on sinulla kahdesti", other: "# listaa on sinulla kahdesti" }),
+    allDescription:
+      "Yhdistä ne kerralla jaettuihin listoihin: mitään ei katoa eikä tule kahteen kertaan, ja muistutuksesi säilyvät.",
+    all: "Yhdistä kaikki",
     done: "Listat yhdistetty",
     doneAdded: (count) => `${tasks(count)} lisätty jaettuun listaan`,
     undo: "Kumoa",
     undone: "Listasi on taas ennallaan",
+    undoneAll: "Listasi ovat taas ennallaan",
     questionTitle: "Onko se sama tehtävä?",
     questionDescription: "Nämä tehtävät muistuttavat toisiaan. Merkitse ne, jotka ovat oikeasti sama tehtävä.",
     mine: "Sinun",

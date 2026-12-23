@@ -13,7 +13,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# 2.13 : avant, iOS perd le lien qui lance l'app (tao 0.37).
+tauri = { version = "2.13", features = [] }
 # unsafe-headers : la connexion à Microsoft refuse l’en-tête Origin que le plugin ajoute, il faut pouvoir l’enlever.
 tauri-plugin-http = { version = "2", features = ["unsafe-headers"] }
 tauri-plugin-os = "2"

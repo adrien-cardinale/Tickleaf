@@ -15,6 +15,6 @@
     "icon": "bunx tauri icon src-tauri/icons/icon.png"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2"
+    "@tauri-apps/cli": "^2.13.1"
   }
 }

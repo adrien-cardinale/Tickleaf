@@ -563,8 +563,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Dine opgaver bliver på denne enhed og krypteres med en nøgle, som kun du har.",
-    createKey: "Opret en nøgle",
-    haveKey: "Indtast en eksisterende nøgle",
+    start: "Kom i gang med Tickleaf",
+    alreadyHaveKey: "Jeg har allerede en nøgle",
     warningTitle: "Skriv nøglen ned nu",
     warningDescription:
       "Kun med den kan du åbne dine opgaver på en anden enhed. Ingen kan finde den frem for dig igen.",
@@ -583,7 +583,6 @@ export const translation: Translation = {
     invalidServer: "Ugyldig serveradresse: begynd med http:// eller https://",
     saveFailed: "Nøglen kan ikke gemmes",
     keyGenerationFailed: "Der kan ikke oprettes en nøgle i denne browser",
-    enterKeyManually: "Indtast nøglen manuelt",
     scan: {
       action: "Scan en QR-kode",
       scanning: "Scanner…",
@@ -1072,10 +1071,15 @@ export const translation: Translation = {
     maybeDescription: "Er det den samme liste? Så saml dem, så der kun er én.",
     submit: "Saml dem",
     keep: "Behold begge",
+    allTitle: (count: number) => plural(count, { one: "Du har # liste to gange", other: "Du har # lister to gange" }),
+    allDescription:
+      "Saml dem på én gang med de delte lister: intet går tabt eller kommer dobbelt, og dine påmindelser bliver.",
+    all: "Saml alle",
     done: "Listerne er samlet",
     doneAdded: (count) => `${tasks(count)} føjet til den delte liste`,
     undo: "Fortryd",
     undone: "Din liste er tilbage",
+    undoneAll: "Dine lister er tilbage",
     questionTitle: "Er det den samme opgave?",
     questionDescription: "Disse opgaver ligner hinanden. Sæt kryds ved dem, der i virkeligheden er samme opgave.",
     mine: "Din",

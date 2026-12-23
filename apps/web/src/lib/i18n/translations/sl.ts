@@ -656,8 +656,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Vaša opravila ostanejo v tej napravi in so šifrirana s ključem, ki ga imate samo vi.",
-    createKey: "Ustvari ključ",
-    haveKey: "Vnesi obstoječi ključ",
+    start: "Začni uporabljati Tickleaf",
+    alreadyHaveKey: "Ključ že imam",
     warningTitle: "Ta ključ si zapišite zdaj",
     warningDescription: "Samo z njim lahko odprete svoja opravila v drugi napravi. Nihče vam ga ne more obnoviti.",
     copy: "Kopiraj",
@@ -675,7 +675,6 @@ export const translation: Translation = {
     invalidServer: "Neveljaven naslov strežnika: začeti se mora s http:// ali https://",
     saveFailed: "Ključa ni mogoče shraniti",
     keyGenerationFailed: "V tem brskalniku ni mogoče ustvariti ključa",
-    enterKeyManually: "Vpiši ključ ročno",
     scan: {
       action: "Optično preberi kodo QR",
       scanning: "Branje kode…",
@@ -1176,10 +1175,21 @@ export const translation: Translation = {
     maybeDescription: "Je to isti seznam? Če je, ju združite, da ostane samo eden.",
     submit: "Združi ju",
     keep: "Obdrži oba",
+    allTitle: (count: number) =>
+      plural(count, {
+        one: "# seznam imate dvakrat",
+        two: "# seznama imate dvakrat",
+        few: "# sezname imate dvakrat",
+        other: "# seznamov imate dvakrat",
+      }),
+    allDescription:
+      "Združite jih naenkrat s skupnimi seznami: nič se ne izgubi ali podvoji, vaši opomniki pa ostanejo.",
+    all: "Združi vse",
     done: "Seznama združena",
     doneAdded: (count) => `Dodano na skupni seznam: ${tasks(count)}`,
     undo: "Razveljavi",
     undone: "Vaš seznam je spet tukaj",
+    undoneAll: "Vaši seznami so spet tukaj",
     questionTitle: "Je to isto opravilo?",
     questionDescription: "Ta opravila so si podobna. Označite tista, ki so v resnici eno in isto.",
     mine: "Vaše",

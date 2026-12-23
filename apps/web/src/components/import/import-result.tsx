@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router"
 import { ancestorsOf, type Project } from "@tickleaf/core"
 import { ChevronRight, CircleCheck } from "lucide-react"
-import type { ReactNode } from "react"
+import { type ReactNode, useState } from "react"
+import { ListLinks } from "@/components/sharing/list-links"
 import { MergeOffers } from "@/components/sharing/merge-offer"
 import { ShareForm } from "@/components/sharing/share-form"
 import { Button } from "@/components/ui/button"
@@ -125,6 +126,29 @@ function ShareAgain({ lists }: { lists: readonly Project[] }) {
   )
 }
 
+const SHOWN_LISTS = 6
+
+/** The imported lists, those of the family first. */
+function ImportedLists() {
+  const { data: projects = [] } = useProjects()
+  const [showsAll, setShowsAll] = useState(false)
+  const imported = projects.filter(({ source, parentId, archivedAt }) => source && !parentId && !archivedAt)
+  const lists = [...imported.filter(({ spaceId }) => spaceId), ...imported.filter(({ spaceId }) => !spaceId)]
+  const shown = showsAll ? lists : lists.slice(0, SHOWN_LISTS)
+  if (lists.length === 0) return null
+  return (
+    <section aria-label={labels.join.listsReady} className="space-y-3">
+      <p className="font-medium">{labels.join.listsReady}</p>
+      <ListLinks lists={shown} />
+      {shown.length < lists.length && (
+        <Button variant="ghost" onClick={() => setShowsAll(true)}>
+          {text.more(lists.length - shown.length)}
+        </Button>
+      )}
+    </section>
+  )
+}
+
 function summaryOf({ lists, tasks }: ImportReport): string {
   const isFirst = tasks.updated + tasks.unchanged + tasks.deleted + tasks.skipped === 0
   return isFirst ? text.moved(tasks.created, lists.read) : text.changes(tasks.created, tasks.updated, tasks.deleted)
@@ -162,6 +186,7 @@ export function ImportResult({ report, onAgain, onOtherAccount }: ImportResultPr
       {!report.complete && <p className="rounded-2xl border border-border bg-section p-4 text-sm">{text.incomplete}</p>}
       <MergeOffers />
       {listsToShare.length > 0 && <ShareAgain lists={listsToShare} />}
+      <ImportedLists />
       <Card className="py-3">
         <CardContent>
           <ReportDetails report={report} />

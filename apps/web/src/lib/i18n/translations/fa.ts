@@ -569,8 +569,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "کارهای شما روی همین دستگاه می‌مانند و با کلیدی رمزگذاری می‌شوند که فقط شما دارید.",
-    createKey: "ساختن کلید",
-    haveKey: "وارد کردن کلید موجود",
+    start: "شروع کار با Tickleaf",
+    alreadyHaveKey: "از قبل کلید دارم",
     warningTitle: "همین حالا این کلید را یادداشت کنید",
     warningDescription:
       "این کلید تنها راه باز کردن کارهایتان در دستگاهی دیگر است. هیچ‌کس نمی‌تواند آن را برای شما بازیابی کند.",
@@ -589,7 +589,6 @@ export const translation: Translation = {
     invalidServer: "نشانی سرور درست نیست: باید با http:// یا https:// شروع شود",
     saveFailed: "کلید ذخیره نشد",
     keyGenerationFailed: "ساختن کلید در این مرورگر ممکن نیست",
-    enterKeyManually: "نوشتن کلید با دست",
     scan: {
       action: "اسکن کد QR",
       scanning: "در حال اسکن…",
@@ -1071,11 +1070,15 @@ export const translation: Translation = {
     maybeDescription: "آیا این‌ها یک فهرست‌اند؟ اگر بله، یکی‌شان کنید تا فقط یکی بماند.",
     submit: "یکی کردن فهرست‌ها",
     keep: "نگه داشتن هر دو",
+    allTitle: (count: number) => plural(count, { one: "# فهرست را دو بار دارید", other: "# فهرست را دو بار دارید" }),
+    allDescription: "همه را یک‌جا با فهرست‌های مشترک یکی کنید: چیزی گم یا دوتا نمی‌شود و یادآورهایتان می‌مانند.",
+    all: "یکی کردن همه",
     done: "فهرست‌ها یکی شدند",
     doneAdded: (count) =>
       plural(count, { one: "# کار به فهرست مشترک اضافه شد", other: "# کار به فهرست مشترک اضافه شد" }),
     undo: "واگرد",
     undone: "فهرست شما برگشت",
+    undoneAll: "فهرست‌های شما برگشتند",
     questionTitle: "آیا این‌ها یک کارند؟",
     questionDescription: "این کارها شبیه هم‌اند. آن‌هایی را که در واقع یکی هستند علامت بزنید.",
     mine: "مال شما",

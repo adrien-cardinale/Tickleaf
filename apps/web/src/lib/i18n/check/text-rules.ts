@@ -30,6 +30,24 @@ const FORBIDDEN: readonly [RegExp, string][] = [
   [/undefined|NaN|\[object/, "value missing in the text"],
 ]
 
+const FRENCH_SPACES: readonly [RegExp, string][] = [
+  [/«(?!\u00a0)|(?<!\u00a0)»/, "« and » need a no-break space (U+00A0) inside"],
+  [/ [?!:;]/, "ordinary space before ? ! : or ;: use a no-break space (U+00A0)"],
+  [/[\p{L}\p{N})»›][?!;]|[\p{L}\p{N})»›]:(?=\s|$)/u, "no-break space (U+00A0) missing before ? ! : or ;"],
+]
+
+// »Slovenian« opens with the other one: only the pairs that open with « are looked at.
+const OTHER_SPACES: readonly [RegExp, string][] = [
+  [/ [!:;]| \?$/, "space before ? ! : or ;"],
+  [/^[^»]*«(?: |[^»]* »)/, "ordinary space inside « »: none, or a no-break space (U+00A0)"],
+]
+
+/** Spaces around punctuation: where they go depends on the language, and none may let a line break there. */
+function spacingProblems(language: Language, text: string): string[] {
+  const rules = language === "fr" ? FRENCH_SPACES : OTHER_SPACES
+  return rules.filter(([pattern]) => pattern.test(text)).map(([, reason]) => reason)
+}
+
 const FROZEN_TERMS = new RegExp(
   String.raw`${en.app.name}|IndexedDB|iPhone|iPad|App Store|GitHub|Microsoft|To Do|Claude Code|Android|\bAPK\b|\bCSV\b|\bMCP\b|\bQR\b|\bP[1-4]\b|https?:\/\/|XXXX`,
   "g",
@@ -73,6 +91,7 @@ function lacksItsScript(language: Language, text: string, english: string): bool
 
 export function textProblems(language: Language, text: string, english: string): string[] {
   const problems = FORBIDDEN.filter(([pattern]) => pattern.test(text)).map(([, reason]) => reason)
+  problems.push(...spacingProblems(language, text))
   const terms = lost(frozenTerms(english), frozenTerms(text))
   const numbers = lost(numbersIn(english), numbersIn(text))
   if (text.trim() === "") problems.push("empty text")

@@ -15,10 +15,13 @@ export { findOwnCopies, type OwnCopy } from "./list-copies"
 export {
   type DoubtfulTasks,
   doubtfulTasks,
+  type MergeRequest,
   type MergeResult,
   type MergeUndo,
+  mergeOwnCopies,
   mergeOwnCopy,
   undoMerge,
+  undoMerges,
 } from "./merge-copies"
 export type { SharingRemote } from "./remote-log"
 export { removeMember } from "./remove-member"

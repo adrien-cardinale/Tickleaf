@@ -45,6 +45,9 @@ export type MergeResult = {
   undo: MergeUndo
 }
 
+/** One of my lists, the shared list to bring it into, and the tasks that I said are the same. */
+export type MergeRequest = { mineId: string; sharedId: string; same?: MergeChoices["same"] }
+
 /** Two tasks that may be one, to ask about before merging. */
 export type DoubtfulTasks = { sharedId: string; mineId: string; sharedTitle: string; mineTitle: string }
 
@@ -253,45 +256,57 @@ async function mergedPairs(db: Db, { plan, mine, spaceId }: Prepared): Promise<P
   })
 }
 
+async function mergeOne(tx: Db, { mineId, sharedId, same }: MergeRequest): Promise<MergeResult> {
+  const prepared = await prepareMerge(tx, mineId, sharedId, { same })
+  const { plan, mine, shared, spaceId } = prepared
+  const added = rowsToAdd(plan, prepared.moved)
+  const patches = [...plan.patch, ...plan.delete]
+  observeClocks([...patches, ...added, ...plan.sections, ...(plan.project ? [plan.project] : [])])
+
+  const patchedProjects = plan.project ? await applyPatch(tx, projects, prepared.sharedRow, plan.project) : []
+  const sharedTasks = new Map(shared.tasks.map((task) => [task.id, task]))
+  const patchedTasks: Written[] = []
+  for (const patch of patches) patchedTasks.push(...(await applyPatch(tx, tasks, sharedTasks.get(patch.id), patch)))
+  await insertAdded(tx, plan, added)
+
+  const pairs = await mergedPairs(tx, prepared)
+  const personal = await carryPersonalFields(tx, pairs)
+  const copiedFiles = await carryAttachments(tx, pairs, spaceId)
+  const removed = await removeMyCopy(tx, mineId, { sections: mine.sections ?? [], tasks: mine.tasks })
+  const visible = added.filter(({ deletedAt }) => deletedAt === null)
+  const created = {
+    sections: plan.sections.map(({ id }) => id),
+    tasks: visible.map(({ id }) => id),
+    attachments: copiedFiles,
+  }
+  return {
+    sharedId,
+    added: visible.filter(({ parentId }) => parentId === null).length,
+    undo: { spaceId, mineId, created, patchedProjects, patchedTasks, personal, removed },
+  }
+}
+
 /**
- * Brings one of my private lists into the shared list it is a copy of, then removes my copy. What I had set for myself
+ * Brings my private lists into the shared lists they are copies of, then removes my copies. What I had set for myself
  * alone follows the tasks. All of it or nothing is written.
  */
-export function mergeOwnCopy(
+export function mergeOwnCopies(db: Db, requests: readonly MergeRequest[]): Promise<MergeResult[]> {
+  return db.transaction(async (tx) => {
+    const results: MergeResult[] = []
+    for (const request of requests) results.push(await mergeOne(tx, request))
+    return results
+  })
+}
+
+export async function mergeOwnCopy(
   db: Db,
   mineId: string,
   sharedId: string,
-  choices: MergeChoices = {},
+  { same }: MergeChoices = {},
 ): Promise<MergeResult> {
-  return db.transaction(async (tx) => {
-    const prepared = await prepareMerge(tx, mineId, sharedId, choices)
-    const { plan, mine, shared, spaceId } = prepared
-    const added = rowsToAdd(plan, prepared.moved)
-    const patches = [...plan.patch, ...plan.delete]
-    observeClocks([...patches, ...added, ...plan.sections, ...(plan.project ? [plan.project] : [])])
-
-    const patchedProjects = plan.project ? await applyPatch(tx, projects, prepared.sharedRow, plan.project) : []
-    const sharedTasks = new Map(shared.tasks.map((task) => [task.id, task]))
-    const patchedTasks: Written[] = []
-    for (const patch of patches) patchedTasks.push(...(await applyPatch(tx, tasks, sharedTasks.get(patch.id), patch)))
-    await insertAdded(tx, plan, added)
-
-    const pairs = await mergedPairs(tx, prepared)
-    const personal = await carryPersonalFields(tx, pairs)
-    const copiedFiles = await carryAttachments(tx, pairs, spaceId)
-    const removed = await removeMyCopy(tx, mineId, { sections: mine.sections ?? [], tasks: mine.tasks })
-    const visible = added.filter(({ deletedAt }) => deletedAt === null)
-    const created = {
-      sections: plan.sections.map(({ id }) => id),
-      tasks: visible.map(({ id }) => id),
-      attachments: copiedFiles,
-    }
-    return {
-      sharedId,
-      added: visible.filter(({ parentId }) => parentId === null).length,
-      undo: { spaceId, mineId, created, patchedProjects, patchedTasks, personal, removed },
-    }
-  })
+  const [result] = await mergeOwnCopies(db, [{ mineId, sharedId, same }])
+  if (!result) throw new Error(labels.merge.failed)
+  return result
 }
 
 async function revertPatches(db: Db, table: PatchedTable, written: readonly Written[]): Promise<void> {
@@ -308,27 +323,35 @@ async function revertPatches(db: Db, table: PatchedTable, written: readonly Writ
   }
 }
 
-/** Gives my list back as it was. What the others changed in the shared list since is left alone. */
-export function undoMerge(db: Db, undo: MergeUndo): Promise<void> {
+async function undoOne(tx: Db, undo: MergeUndo): Promise<void> {
+  const now = nowIso()
+  await setDeleted(tx, attachments, undo.created.attachments, now)
+  await setDeleted(tx, tasks, undo.created.tasks, now)
+  await setDeleted(tx, sections, undo.created.sections, now)
+  await revertPatches(tx, tasks, undo.patchedTasks)
+  await revertPatches(tx, projects, undo.patchedProjects)
+  for (const { id, before, after } of undo.personal) {
+    const restored: Partial<PersonalFields> = pick(before, Object.keys(after))
+    await tx.update(tasks).set(restored).where(eq(tasks.id, id))
+    await tx
+      .update(taskOverlays)
+      .set({ ...restored, ...touched() })
+      .where(eq(taskOverlays.id, id))
+  }
+  await setDeleted(tx, projects, [undo.mineId], null)
+  await setParent(tx, undo.removed.subprojects, undo.mineId)
+  await setDeleted(tx, sections, undo.removed.sections, null)
+  await setDeleted(tx, tasks, undo.removed.tasks, null)
+  await setDeleted(tx, attachments, undo.removed.attachments, null)
+}
+
+/** Gives my lists back as they were. What the others changed in the shared lists since is left alone. */
+export function undoMerges(db: Db, undos: readonly MergeUndo[]): Promise<void> {
   return db.transaction(async (tx) => {
-    const now = nowIso()
-    await setDeleted(tx, attachments, undo.created.attachments, now)
-    await setDeleted(tx, tasks, undo.created.tasks, now)
-    await setDeleted(tx, sections, undo.created.sections, now)
-    await revertPatches(tx, tasks, undo.patchedTasks)
-    await revertPatches(tx, projects, undo.patchedProjects)
-    for (const { id, before, after } of undo.personal) {
-      const restored: Partial<PersonalFields> = pick(before, Object.keys(after))
-      await tx.update(tasks).set(restored).where(eq(tasks.id, id))
-      await tx
-        .update(taskOverlays)
-        .set({ ...restored, ...touched() })
-        .where(eq(taskOverlays.id, id))
-    }
-    await setDeleted(tx, projects, [undo.mineId], null)
-    await setParent(tx, undo.removed.subprojects, undo.mineId)
-    await setDeleted(tx, sections, undo.removed.sections, null)
-    await setDeleted(tx, tasks, undo.removed.tasks, null)
-    await setDeleted(tx, attachments, undo.removed.attachments, null)
+    for (const undo of [...undos].reverse()) await undoOne(tx, undo)
   })
+}
+
+export function undoMerge(db: Db, undo: MergeUndo): Promise<void> {
+  return undoMerges(db, [undo])
 }

@@ -1,0 +1,7 @@
+@import "../../src/index.css";
+@source "../../src";
+
+/* A phone shows no scroll bar. */
+* {
+  scrollbar-width: none;
+}

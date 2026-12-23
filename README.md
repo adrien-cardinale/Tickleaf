@@ -271,12 +271,12 @@ A member cannot reach your personal tasks, your master key, your reminders or yo
 
 ## Connecting a device
 
-1. On first launch the app asks for a key: **Create a key** (write down the displayed recovery key) or **Enter an existing key** to join your data.
+1. On first launch, choose **Start using Tickleaf** and write down the displayed recovery key, or **I already have a key** to join your data.
    The Android and iOS apps can also **Scan a QR code**: on a device already set up, **Settings** shows a QR code holding the recovery key and the relay address.
 2. In the browser, the server is the one that served the page: synchronization starts on its own. The static build (GitHub Pages) and the desktop and mobile apps ask for the relay address. For the static build, the relay must list its origin in `ALLOWED_ORIGINS`. Without an address, the app stays local.
 3. The **Settings** page (`/settings`) shows the synchronization status, reveals the recovery key behind a warning, exports the tasks and checks for updates.
 
-A device that already had data before this version goes through **Create a key** and keeps its data; it is then sent to the relay.
+A device that already had data before this version goes through **Start using Tickleaf** and keeps its data; it is then sent to the relay.
 
 ## Accounts
 

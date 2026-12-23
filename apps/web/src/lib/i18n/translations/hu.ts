@@ -556,8 +556,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "A feladataid ezen az eszközön maradnak, és olyan kulccsal vannak titkosítva, amely csak nálad van meg.",
-    createKey: "Kulcs létrehozása",
-    haveKey: "Meglévő kulcs megadása",
+    start: "Kezdés a Tickleaf alkalmazással",
+    alreadyHaveKey: "Már van kulcsom",
     warningTitle: "Írd le most ezt a kulcsot",
     warningDescription:
       "Csak ezzel tudod megnyitni a feladataidat egy másik eszközön. Senki sem tudja visszaszerezni neked.",
@@ -576,7 +576,6 @@ export const translation: Translation = {
     invalidServer: "Érvénytelen szervercím: az eleje http:// vagy https:// legyen",
     saveFailed: "Nem sikerült menteni a kulcsot",
     keyGenerationFailed: "Ebben a böngészőben nem hozható létre kulcs",
-    enterKeyManually: "Kulcs beírása kézzel",
     scan: {
       action: "QR-kód beolvasása",
       scanning: "Beolvasás…",
@@ -1056,10 +1055,15 @@ export const translation: Translation = {
     maybeDescription: "Ez ugyanaz a lista? Ha igen, egyesítsd őket, hogy csak egy maradjon.",
     submit: "Egyesítés",
     keep: "Mindkettő megtartása",
+    allTitle: (count: number) => plural(count, { one: "# listád kétszer van meg", other: "# listád kétszer van meg" }),
+    allDescription:
+      "Egyesítsd őket egyszerre a megosztott listákkal: semmi sem vész el és semmi sem lesz dupla, az emlékeztetőid pedig megmaradnak.",
+    all: "Összes egyesítése",
     done: "Listák egyesítve",
     doneAdded: (count) => `${tasks(count)} bekerült a megosztott listába`,
     undo: "Visszavonás",
     undone: "Visszakaptad a listádat",
+    undoneAll: "Visszakaptad a listáidat",
     questionTitle: "Ez ugyanaz a feladat?",
     questionDescription: "Ezek a feladatok hasonlítanak egymásra. Pipáld ki azokat, amelyek valójában ugyanazok.",
     mine: "A tiéd",

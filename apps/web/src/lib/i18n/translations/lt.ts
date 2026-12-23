@@ -649,8 +649,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Jūsų užduotys lieka šiame įrenginyje ir yra užšifruotos raktu, kurį turite tik jūs.",
-    createKey: "Sukurti raktą",
-    haveKey: "Įvesti turimą raktą",
+    start: "Pradėti naudoti Tickleaf",
+    alreadyHaveKey: "Jau turiu raktą",
     warningTitle: "Užsirašykite šį raktą dabar",
     warningDescription: "Tik su juo atidarysite savo užduotis kitame įrenginyje. Niekas negalės jo atkurti už jus.",
     copy: "Kopijuoti",
@@ -668,7 +668,6 @@ export const translation: Translation = {
     invalidServer: "Netinkamas serverio adresas: jis turi prasidėti http:// arba https://",
     saveFailed: "Nepavyko išsaugoti rakto",
     keyGenerationFailed: "Šioje naršyklėje rakto sukurti negalima",
-    enterKeyManually: "Įvesti raktą ranka",
     scan: {
       action: "Nuskaityti QR kodą",
       scanning: "Nuskaitoma…",
@@ -1170,6 +1169,15 @@ export const translation: Translation = {
     maybeDescription: "Ar tai tas pats sąrašas? Jei taip, sujunkite juos, kad liktų tik vienas.",
     submit: "Sujungti",
     keep: "Palikti abu",
+    allTitle: (count: number) =>
+      plural(count, {
+        one: "# sąrašą turite du kartus",
+        few: "# sąrašus turite du kartus",
+        other: "# sąrašų turite du kartus",
+      }),
+    allDescription:
+      "Sujunkite juos iš karto su bendrinamais sąrašais: niekas nedings ir nesidubliuos, o jūsų priminimai liks.",
+    all: "Sujungti visus",
     done: "Sąrašai sujungti",
     doneAdded: (count) =>
       plural(count, {
@@ -1179,6 +1187,7 @@ export const translation: Translation = {
       }),
     undo: "Anuliuoti",
     undone: "Jūsų sąrašas vėl atskiras",
+    undoneAll: "Jūsų sąrašai vėl atskiri",
     questionTitle: "Ar tai ta pati užduotis?",
     questionDescription: "Šios užduotys panašios. Pažymėkite tas, kurios iš tikrųjų yra viena užduotis.",
     mine: "Jūsų",

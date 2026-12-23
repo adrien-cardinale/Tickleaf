@@ -598,8 +598,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "המשימות שלך נשארות במכשיר הזה, מוצפנות במפתח שנמצא רק אצלך.",
-    createKey: "יצירת מפתח",
-    haveKey: "הזנת מפתח קיים",
+    start: "להתחיל להשתמש ב-Tickleaf",
+    alreadyHaveKey: "כבר יש לי מפתח",
     warningTitle: "חשוב לרשום את המפתח עכשיו",
     warningDescription: "רק באמצעותו אפשר לפתוח את המשימות שלך במכשיר אחר. איש לא יוכל לשחזר אותו עבורך.",
     copy: "העתקה",
@@ -617,7 +617,6 @@ export const translation: Translation = {
     invalidServer: "כתובת השרת שגויה: היא צריכה להתחיל ב-http:// או ב-https://",
     saveFailed: "לא ניתן לשמור את המפתח",
     keyGenerationFailed: "לא ניתן ליצור מפתח בדפדפן הזה",
-    enterKeyManually: "הקלדת המפתח ידנית",
     scan: {
       action: "סריקת קוד QR",
       scanning: "מתבצעת סריקה…",
@@ -1103,6 +1102,14 @@ export const translation: Translation = {
     maybeDescription: "האם זו אותה רשימה? אם כן, אפשר לאחד אותן ולהשאיר רק אחת.",
     submit: "איחוד הרשימות",
     keep: "להשאיר את שתיהן",
+    allTitle: (count: number) =>
+      plural(count, {
+        one: "רשימה אחת מופיעה פעמיים",
+        two: "שתי רשימות מופיעות פעמיים",
+        other: "# רשימות מופיעות פעמיים",
+      }),
+    allDescription: "אפשר לאחד אותן בבת אחת עם הרשימות המשותפות: שום דבר לא אובד ולא מוכפל, והתזכורות שלך נשארות.",
+    all: "איחוד של כולן",
     done: "הרשימות אוחדו",
     doneAdded: (count) =>
       plural(count, {
@@ -1112,6 +1119,7 @@ export const translation: Translation = {
       }),
     undo: "ביטול",
     undone: "הרשימה שלך חזרה",
+    undoneAll: "הרשימות שלך חזרו",
     questionTitle: "האם זו אותה משימה?",
     questionDescription: "המשימות האלה דומות. יש לסמן את אלה שהן בעצם אותה משימה.",
     mine: "אצלך",

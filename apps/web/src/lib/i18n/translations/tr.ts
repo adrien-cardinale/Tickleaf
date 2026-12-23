@@ -577,8 +577,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Görevleriniz bu cihazda kalır ve yalnızca sizde bulunan bir anahtarla şifrelenir.",
-    createKey: "Anahtar oluştur",
-    haveKey: "Mevcut bir anahtarı gir",
+    start: "Tickleaf’i kullanmaya başla",
+    alreadyHaveKey: "Zaten bir anahtarım var",
     warningTitle: "Bu anahtarı şimdi not edin",
     warningDescription: "Görevlerinizi başka bir cihazda açmanın tek yolu budur. Kimse onu sizin için geri getiremez.",
     copy: "Kopyala",
@@ -596,7 +596,6 @@ export const translation: Translation = {
     invalidServer: "Geçersiz sunucu adresi: http:// veya https:// ile başlamalı",
     saveFailed: "Anahtar kaydedilemedi",
     keyGenerationFailed: "Bu tarayıcıda anahtar oluşturulamıyor",
-    enterKeyManually: "Anahtarı elle gir",
     scan: {
       action: "QR kodu tara",
       scanning: "Taranıyor…",
@@ -1085,6 +1084,10 @@ export const translation: Translation = {
     maybeDescription: "Bu ikisi aynı liste mi? Öyleyse tek liste kalması için birleştirin.",
     submit: "Birleştir",
     keep: "İkisi de kalsın",
+    allTitle: (count: number) => plural(count, { one: "# listeniz iki kez var", other: "# listeniz iki kez var" }),
+    allDescription:
+      "Hepsini tek seferde paylaşılan listelerle birleştirin: hiçbir şey kaybolmaz veya iki kez eklenmez, hatırlatıcılarınız da kalır.",
+    all: "Tümünü birleştir",
     done: "Listeler birleştirildi",
     doneAdded: (count) =>
       plural(count, {
@@ -1093,6 +1096,7 @@ export const translation: Translation = {
       }),
     undo: "Geri al",
     undone: "Listeniz geri geldi",
+    undoneAll: "Listeleriniz geri geldi",
     questionTitle: "Aynı görev mi?",
     questionDescription: "Bu görevler birbirine benziyor. Aslında tek görev olanları işaretleyin.",
     mine: "Sizinki",
