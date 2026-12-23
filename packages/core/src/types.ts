@@ -60,6 +60,9 @@ export type DueTime = string
 
 export type FieldClocks = Record<string, string>
 
+/** While the field keeps this clock, it was edited in Tickleaf at editedAt, or else read from the source. */
+export type SettledValue = { clock: string; editedAt?: string }
+
 /** Where an imported row comes from: re-importing updates it, and copies brought by relatives are recognised. */
 export type ImportSource = {
   provider: "microsoft-todo"
@@ -72,6 +75,18 @@ export type ImportSource = {
   /** Lists only. */
   shared?: boolean
   owned?: boolean
+  /**
+   * When everything inside was last read: the tasks of a list, the steps of a task. Absent: at importedAt.
+   * Null: never in full, so that something missing from this copy proves nothing.
+   */
+  fullReadAt?: string | null
+  /**
+   * Set once several copies were merged into the row: when the first of them was read. From then on, a clock less than
+   * a minute after it marks a value read from the source, and a later one an edit made in Tickleaf.
+   */
+  mergedSince?: string
+  /** Merged rows: what the clock of a field does not tell by itself. */
+  settled?: Record<string, SettledValue>
   /** Source fields that Tickleaf does not show, kept so that nothing is lost. */
   extra?: Record<string, string>
 }
