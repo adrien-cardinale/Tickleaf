@@ -1,4 +1,4 @@
-import type { ImportSource } from "@tickleaf/core"
+import { type ImportSource, OTHER_LIST } from "@tickleaf/core"
 import { attachments, type Db, type NewTaskRow, projects, type TaskRow, taskOverlays, tasks } from "@tickleaf/db"
 import { and, eq, inArray, isNull } from "@tickleaf/db/orm"
 import { newIdLike } from "@/lib/services/clock"
@@ -6,6 +6,7 @@ import type { Placement } from "./apply-lists"
 import type { GraphChecklistItem, TodoTask } from "./graph-types"
 import { type ImportIndex, type RowRef, stepKey } from "./import-index"
 import { type MappedStep, type MappedTask, type MappingContext, mapLink, mapStep, mapTask } from "./map-task"
+import { recogniseSteps } from "./recognise"
 import {
   changedAfterDeletion,
   type ImportStamps,
@@ -141,6 +142,10 @@ function recordTask({ incoming, rowId }: RowForTask, fields: readonly MappedFiel
 
 type StepTarget = {
   rowId: string
+  /** Identifier under which the row knows the task. */
+  taskId: string
+  /** Rows of steps that this account knows under another identifier. */
+  recognised: ReadonlyMap<string, string>
   spaceId: string | null
   revived: boolean
   /** Imported steps still under their task. */
@@ -155,9 +160,21 @@ function stepsOf(row: TaskRow, children: readonly TaskRow[]): TaskRow[] {
   return children.filter((child) => child.source?.extra?.task === taskKey)
 }
 
-function findStep(item: GraphChecklistItem, title: string, steps: readonly TaskRow[], byTitle: boolean) {
-  const sameId = steps.find((row) => row.source?.id === item.id)
+function findStep(
+  item: GraphChecklistItem,
+  title: string,
+  steps: readonly TaskRow[],
+  { recognised, hasNewIdentifier: byTitle }: StepTarget,
+) {
+  const sameId = steps.find((row) => row.source?.id === item.id || row.id === recognised.get(item.id))
   return sameId ?? (byTitle ? steps.find((row) => row.title === title) : undefined)
+}
+
+/** A step that came in with its task keeps the identifier it has. */
+function stepSource(source: ImportSource, { taskId, recognised }: StepTarget, row?: TaskRow): ImportSource {
+  const task = sourceKey(taskId)
+  const isTheirs = row?.source?.extra?.task === task && recognised.get(source.id) === row.id
+  return { ...source, id: isTheirs && row.source ? row.source.id : source.id, extra: { ...source.extra, task } }
 }
 
 function applySteps(incoming: IncomingTask, target: StepTarget, context: TaskContext, writes: Writes): void {
@@ -174,15 +191,19 @@ function applySteps(incoming: IncomingTask, target: StepTarget, context: TaskCon
       title: `${task.title ?? ""} › ${values.title}`,
       taskId: target.rowId,
     })
-    const isKnown = index.steps.has(stepKey(sourceKey(task.id), item.id))
-    const row = findStep(item, values.title, [...unmatched], target.hasNewIdentifier)
+    const isKnown = index.steps.has(stepKey(sourceKey(target.taskId), item.id))
+    const row = findStep(item, values.title, [...unmatched], target)
     if (row) {
       unmatched.delete(row)
-      const { createdAt: _, source, ...content } = values
+      const { createdAt: _, source: read, ...content } = values
+      const source = stepSource(read, target, row)
       if (row.deletedAt === null)
         tallyUpdate(updateRow(row, content, source, { stamps }), row, incoming, context, writes)
       else if (target.revived) {
-        writes.updates.push({ id: row.id, changes: reviveRow(row, content, source, stamps) })
+        writes.updates.push({
+          id: row.id,
+          changes: reviveRow(row, { ...content, ...forgottenPlace(row) }, source, stamps),
+        })
         report.steps.created += 1
       } else report.steps.skipped += 1
     } else if (isKnown && !target.isNew) {
@@ -192,7 +213,7 @@ function applySteps(incoming: IncomingTask, target: StepTarget, context: TaskCon
       const freeId = rowIdFor("step", target.spaceId, task.id, item.id)
       const id = isKnown ? newIdLike(freeId) : freeId
       const place = { id, parentId: target.rowId, projectId: null, spaceId: target.spaceId, position }
-      writes.inserts.push(newRow(values, place, stamps.imported))
+      writes.inserts.push(newRow({ ...values, source: stepSource(values.source, target) }, place, stamps.imported))
       report.steps.created += 1
       position += 1
     }
@@ -265,19 +286,48 @@ function updateTask(
     context,
     writes,
   )
-  const hasNewIdentifier = row.source?.id !== incoming.task.id
-  const target = { rowId: row.id, spaceId: row.spaceId, revived: false, isNew: false, hasNewIdentifier }
-  applySteps(incoming, { ...target, rows: stepsOf(row, steps) }, context, writes)
+  const hasNewIdentifier = row.source?.id !== source.id
+  const target = { spaceId: row.spaceId, revived: false, isNew: false, hasNewIdentifier }
+  applySteps(incoming, { ...target, ...knownSteps(row, steps, source, incoming, context) }, context, writes)
   return { rowId: row.id, spaceId: row.spaceId, revived: false, incoming }
+}
+
+function knownSteps(
+  row: TaskRow,
+  children: readonly TaskRow[],
+  { id: taskId }: ImportSource,
+  { task }: IncomingTask,
+  { mapping }: TaskContext,
+) {
+  const recognised = recogniseSteps(task, row, children, mapping)
+  const found = new Set(recognised.values())
+  const imported = new Set(stepsOf(row, children))
+  return {
+    rowId: row.id,
+    taskId,
+    recognised,
+    rows: children.filter((step) => imported.has(step) || found.has(step.id)),
+  }
+}
+
+/** Where I had put a task goes with my deletion of it. In a shared list, nothing tells who had put it there. */
+function forgottenPlace({ spaceId, parentId, position }: TaskRow): Partial<TaskRow> {
+  return spaceId === null ? { position, ...(parentId === null ? { sectionId: null } : {}) } : {}
 }
 
 function reviveTask({ incoming, mapped, context, writes }: Applying, row: TaskRow, steps: readonly TaskRow[]) {
   const { createdAt: _, source, ...content } = mapped
-  const values = { ...content, dueTime: null, dueTimeZone: null, ...placeFor(row, incoming) }
+  const values = {
+    ...content,
+    ...forgottenPlace(row),
+    dueTime: null,
+    dueTimeZone: null,
+    ...placeFor(row, incoming),
+  }
   writes.updates.push({ id: row.id, changes: reviveRow(row, values, source, context.stamps) })
   context.report.tasks.created += 1
-  const target = { rowId: row.id, spaceId: row.spaceId, revived: true, isNew: false, hasNewIdentifier: false }
-  applySteps(incoming, { ...target, rows: stepsOf(row, steps) }, context, writes)
+  const target = { spaceId: row.spaceId, revived: true, isNew: false, hasNewIdentifier: false }
+  applySteps(incoming, { ...target, ...knownSteps(row, steps, source, incoming, context) }, context, writes)
   return { rowId: row.id, spaceId: row.spaceId, revived: true, incoming }
 }
 
@@ -290,15 +340,36 @@ function createTask({ incoming, mapped, context, writes }: Applying, rowId: stri
   const place = { id: rowId, projectId, spaceId, position }
   writes.inserts.push(newRow(mapped, place, context.stamps.imported))
   context.report.tasks.created += 1
-  const target = { rowId, spaceId, revived: false, isNew: true, hasNewIdentifier: false }
-  applySteps(incoming, { ...target, rows: [] }, context, writes)
+  const target = { rowId, taskId: incoming.task.id, spaceId, revived: false, isNew: true, hasNewIdentifier: false }
+  applySteps(incoming, { ...target, recognised: new Map(), rows: [] }, context, writes)
   return { rowId, spaceId, revived: false, incoming }
 }
 
+/** Key of the list for a row of a space, whose members must not learn from which other list a task came. */
+function listKeyFor(row: TaskRow, read: ImportSource, { placement }: IncomingTask, index: ImportIndex) {
+  const known = row.source?.extra?.list
+  // Without a place, the list is archived or was merged: the row says better where it comes from.
+  const isItsList = placement.projectId === null || row.projectId === placement.projectId
+  if (known === OTHER_LIST || !isItsList) return OTHER_LIST
+  const isAdopted = row.source?.id !== read.id && !index.foreign.has(read.id)
+  return isAdopted ? read.extra?.list : (known ?? read.extra?.list)
+}
+
 /** The members of a space only receive what they may read. */
-function readableByAll(source: ImportSource, { isShared, placement }: IncomingTask, row: TaskRow | undefined) {
+function readableByAll(
+  read: ImportSource,
+  incoming: IncomingTask,
+  row: TaskRow | undefined,
+  { index }: TaskContext,
+): ImportSource {
+  const { isShared, placement } = incoming
   const { projectId, spaceId } = row?.deletedAt === null ? row : placement
-  return spaceId === null ? source : sourceForSpace(source, isShared && projectId === placement.projectId)
+  if (spaceId === null) return read
+  const source = sourceForSpace(read, isShared && projectId === placement.projectId)
+  if (!row || row.spaceId !== spaceId) return source
+  const list = listKeyFor(row, read, incoming, index)
+  const id = index.foreign.has(read.id) && row.source ? row.source.id : read.id
+  return { ...source, id, extra: { ...source.extra, ...(list ? { list } : {}) } }
 }
 
 /** What becomes of one task. Null when it was deleted in Tickleaf and stays so. */
@@ -330,7 +401,7 @@ export async function applyTasks(db: Db, chunk: readonly IncomingTask[], context
     const { task, listId, placement } = incoming
     const { values, fields } = mapTask(task, listId, mapping)
     const row = rows.get(refs[position]?.id ?? "")
-    const mapped = { ...values, source: readableByAll(values.source, incoming, row) }
+    const mapped = { ...values, source: readableByAll(values.source, incoming, row, context) }
     const newRowId = rowIdFor("task", placement.spaceId, task.id)
     const isElsewhere = row !== undefined && row.deletedAt !== null && row.spaceId !== placement.spaceId
     const rowId = isElsewhere ? newIdLike(newRowId) : newRowId

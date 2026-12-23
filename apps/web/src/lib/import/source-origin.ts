@@ -1,4 +1,4 @@
-import type { ImportSource } from "@tickleaf/core"
+import { fromOtherList, type ImportSource } from "@tickleaf/core"
 import { PERSONAL_FIELDS } from "@tickleaf/db"
 import { sourceKey } from "./source-ids"
 
@@ -39,6 +39,12 @@ export function sourceForSpace<Source extends ImportSource | null>(source: Sourc
     ...(extra ? { extra: only(extra, mayLeave) } : {}),
     ...(settled ? { settled: only(settled, isShared) } : {}),
   }
+}
+
+/** Says that a task does not come from the list it is in, without telling which one it comes from. */
+export function sourceInList<Source extends ImportSource | null>(source: Source, homeKey: string | null): Source {
+  const key = source?.extra?.list
+  return key === undefined || key === homeKey ? source : fromOtherList(source)
 }
 
 function only<Value>(values: Record<string, Value>, isKept: (name: string) => boolean): Record<string, Value> {

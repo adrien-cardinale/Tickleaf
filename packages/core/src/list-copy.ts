@@ -1,4 +1,4 @@
-import type { FieldClocks, Project, Section, Task } from "./types"
+import type { FieldClocks, ImportSource, Project, Section, Task } from "./types"
 import { DEFAULT_PRIORITY } from "./types"
 
 type Clocked = { clocks: FieldClocks; deletedAt: string | null }
@@ -34,7 +34,7 @@ export const COMMON_FIELDS = [
 export type CommonField = (typeof COMMON_FIELDS)[number]
 
 /** Where a value comes from. An edit made in Tickleaf always wins over a value read from the source. */
-export type Stamp = { edited: boolean; at: number }
+export type Stamp = { edited: boolean; at: number; revived?: true }
 
 export type StampedRow = Pick<Task, "createdAt" | "source"> & { clocks?: FieldClocks }
 
@@ -88,7 +88,8 @@ export function stampOf(row: StampedRow, field: string): Stamp {
   const settled = source.settled?.[field]
   if (clock !== undefined && settled?.clock === clock) {
     if (settled.withheld) return WITHHELD
-    return settled.editedAt ? { edited: true, at: timeOf(settled.editedAt) } : { edited: false, at: importedAt }
+    if (!settled.editedAt) return { edited: false, at: importedAt }
+    return { edited: true, at: timeOf(settled.editedAt), ...(settled.revived ? { revived: true } : {}) }
   }
   const at = timeOf(clock)
   const isEdit = source.mergedSince ? at >= floorOf(row) + READING_WINDOW : at > importedAt
@@ -138,6 +139,16 @@ export function withoutEdits<Row extends CopiedTask>(row: Row): Row {
     clocks: { ...row.clocks, ...clocks },
     source: { ...source, settled: { ...source.settled, ...marks } },
   }
+}
+
+/**
+ * In place of the key of its list, for a task that somebody moved into a shared list: the others only learn that it does
+ * not come from there, not which of these tasks were together.
+ */
+export const OTHER_LIST = "other"
+
+export function fromOtherList<Source extends ImportSource | null>(source: Source): Source {
+  return source && { ...source, extra: { ...source.extra, list: OTHER_LIST } }
 }
 
 /** When each copy was last read in full, or minus infinity. */

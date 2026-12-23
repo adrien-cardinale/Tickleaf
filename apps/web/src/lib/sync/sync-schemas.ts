@@ -33,6 +33,7 @@ const settledSchema = z.object({
   clock: timestamp,
   editedAt: timestamp.optional(),
   withheld: z.boolean().optional(),
+  revived: z.boolean().optional(),
 })
 
 // Loose objects keep the keys added by newer versions: sending the value back must not erase them.

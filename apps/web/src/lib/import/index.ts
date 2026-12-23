@@ -11,6 +11,7 @@ import { throwIfCancelled } from "./import-error"
 import { importFiles } from "./import-files"
 import { accountKeyOf, type ImportIndex, loadImportIndex, type RowRef } from "./import-index"
 import { createAccountReader, type ListProgress } from "./read-account"
+import { recogniseSharedTasks } from "./recognise"
 import type { ImportStamps } from "./reconcile"
 import { createReportBuilder, type ImportReport, type ReportBuilder } from "./report"
 
@@ -84,13 +85,14 @@ function birthKey(createdAt: string | null | undefined, title: string): string |
  * Microsoft gives a task another identifier when it changes list. The one task with the same title, created at the same
  * millisecond, is taken for the same, so that what was changed in Tickleaf follows it. Gives back what has really gone.
  */
-function followMovedTasks({ lists, index, disappeared }: Reading): RowRef[] {
-  if (disappeared.tasks.length === 0) return []
+function followMovedTasks({ lists, index, disappeared }: Reading, recognised: ReadonlySet<string>): RowRef[] {
+  const missing = disappeared.tasks.filter(({ id }) => !recognised.has(id))
+  if (missing.length === 0) return []
   const unknown = lists.flatMap(({ tasks }) => tasks).filter((task) => !index.tasks.has(task.id))
   const newcomers = groupBy(unknown, (task) => birthKey(parseTimestamp(task.createdDateTime), task.title ?? ""))
   const keyOf = ({ source, title }: RowRef) => birthKey(source.createdAt, title)
-  const gone = groupBy(disappeared.tasks, keyOf)
-  return disappeared.tasks.filter((ref) => {
+  const gone = groupBy(missing, keyOf)
+  return missing.filter((ref) => {
     const key = keyOf(ref) ?? ""
     const [task, ...others] = newcomers.get(key) ?? []
     if (!task || others.length > 0 || gone.get(key)?.length !== 1) return true
@@ -123,9 +125,8 @@ type ImportContext = TaskContext & ListContext
 
 type Saving = { access: DbAccess; reading: Reading; context: ImportContext; options: ImportOptions }
 
-async function saveTasks({ access, reading, context, options }: Saving, placements: readonly Placement[]) {
+async function saveTasks({ access, context, options }: Saving, incoming: readonly IncomingTask[]) {
   const { onProgress, signal } = options
-  const incoming = incomingTasks(reading.lists, placements)
   const applied: AppliedTask[] = []
   let done = 0
   onProgress?.({ phase: "saving", done, total: incoming.length })
@@ -187,9 +188,11 @@ export async function importMicrosoftAccount(options: ImportOptions): Promise<Im
     report,
   }
   const saving: Saving = { access, reading, context, options }
-  const gone = followMovedTasks(reading)
   const placements = await access((db) => db.transaction((tx) => applyLists(tx, reading.lists, context)))
-  const applied = await saveTasks(saving, placements)
+  const incoming = incomingTasks(reading.lists, placements)
+  const recognised = await access((db) => recogniseSharedTasks(db, incoming, context))
+  const gone = followMovedTasks(reading, recognised)
+  const applied = await saveTasks(saving, incoming)
   await removeDisappeared(saving, gone)
   await access((db) => db.transaction((tx) => markListsRead(tx, reading.lists, placements, context)))
   await importFiles(applied, {

@@ -1,4 +1,4 @@
-import type { CopiedTask, ListCopy } from "../list-copy"
+import { type CopiedTask, type ListCopy, withoutEdits } from "../list-copy"
 import { applyMergePlan, type MergePlan, mergeListCopies, repairMergedList } from "../list-merge"
 import type { Recurrence } from "../recurrence"
 import type { FieldClocks, ImportSource, Priority, TaskLink } from "../types"
@@ -30,6 +30,8 @@ export type Situation = {
   /** Edits in Tickleaf, before and after merging. */
   edits?: number
   deletions?: boolean
+  /** Tasks brought into a copy from another list of the same person. */
+  movedIn?: boolean
 }
 
 type Values = {
@@ -48,7 +50,8 @@ type Values = {
 type Item = Omit<Values, "position"> & { uid: string; createdAt: number; changedAt: number; steps: Item[] }
 
 type Reading = { at: number; changedAt: number; full: boolean; values: Values; parent: string | null }
-type Edit = { field: keyof Values; value: unknown; at: number }
+/** `by`: the copy where it was made. */
+type Edit = { field: keyof Values; value: unknown; at: number; by: string }
 type History = {
   uid: string
   parent: string | null
@@ -56,7 +59,9 @@ type History = {
   edits: Edit[]
   deletions: number[]
   restorations: number[]
-  bornHere: { at: number; values: Values } | null
+  bornHere: { at: number; values: Values; by: string } | null
+  /** The copies whose owner deleted the task: what they had done to it goes with the deletion. */
+  leftBy: Set<string>
 }
 
 type Member = { name: string; copy: ListCopy | null; merged: boolean }
@@ -66,6 +71,7 @@ export type Failure = { kind: string; detail: string }
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
 const WORDS = ["Lait", "Pain", "Œufs", "Beurre", "Pommes", "Riz", "Café", "Savon", "Thé", "Sel"]
+const SHARED = "shared-list"
 const START = Date.parse("2026-03-01T08:00:00.000Z")
 
 const iso = (time: number) => new Date(time).toISOString()
@@ -111,7 +117,16 @@ export class Family {
   history(uid: string, parent: string | null): History {
     const known = this.histories.get(uid)
     if (known) return known
-    const created = { uid, parent, readings: [], edits: [], deletions: [], restorations: [], bornHere: null }
+    const created = {
+      uid,
+      parent,
+      readings: [],
+      edits: [],
+      deletions: [],
+      restorations: [],
+      bornHere: null,
+      leftBy: new Set<string>(),
+    }
     this.histories.set(uid, created)
     return created
   }
@@ -221,7 +236,8 @@ export class Family {
       id: this.graphId(item.uid, member),
       importedAt: iso(Math.max(item.createdAt, item.changedAt) < firstRead ? firstRead : this.now),
     }
-    const dated = { ...source, createdAt: iso(item.createdAt) }
+    const extra = this.situation.movedIn && !isStep ? { extra: { list: `home-${member.name}` } } : {}
+    const dated = { ...source, ...extra, createdAt: iso(item.createdAt) }
     return isStep ? dated : { ...dated, updatedAt: iso(item.changedAt) }
   }
 
@@ -266,6 +282,7 @@ export class Family {
       id: this.graphId("list", member),
       importedAt: iso(this.now),
       ...(full ? {} : { fullReadAt: null }),
+      ...(this.situation.movedIn ? { extra: { list: `home-${member.name}` } } : {}),
     }
     this.listReads.push({ at: this.now, full, name: this.listName })
     member.copy = { project: blankProject(`${member.name}-list`, this.listName, source, iso(this.now)), tasks }
@@ -280,7 +297,7 @@ export class Family {
     return this.now
   }
 
-  set(task: CopiedTask, at: number, changes: Partial<Values>): void {
+  set(copy: ListCopy, task: CopiedTask, at: number, changes: Partial<Values>): void {
     const uid = this.uids.get(task.id)
     if (uid === undefined) throw new Error(`tâche inconnue ${task.id}`)
     for (const [name, value] of Object.entries(changes)) {
@@ -288,51 +305,70 @@ export class Family {
       if (JSON.stringify(task[field]) === JSON.stringify(value)) continue
       Object.assign(task, { [field]: value })
       task.clocks = { ...task.clocks, [field]: iso(at) }
-      this.history(uid, null).edits.push({ field, value, at })
+      this.history(uid, null).edits.push({ field, value, at, by: copy.project.id })
     }
   }
 
-  remove(task: CopiedTask, at: number, uidLogged = true): void {
+  remove(copy: ListCopy, task: CopiedTask, at: number, uidLogged = true): void {
     task.deletedAt = iso(at)
     task.clocks = { ...task.clocks, deletedAt: iso(at) }
-    if (uidLogged) this.history(this.uids.get(task.id) ?? "", null).deletions.push(at)
+    const history = this.history(this.uids.get(task.id) ?? "", null)
+    // In the shared list, nothing tells who had written what.
+    if (copy.project.id !== SHARED) history.leftBy.add(copy.project.id)
+    if (uidLogged) history.deletions.push(at)
   }
 
-  restore(task: CopiedTask, at: number): void {
+  restore(copy: ListCopy, task: CopiedTask, at: number): void {
     task.deletedAt = null
     task.clocks = { ...task.clocks, deletedAt: iso(at) }
-    this.history(this.uids.get(task.id) ?? "", null).restorations.push(at)
+    const history = this.history(this.uids.get(task.id) ?? "", null)
+    history.leftBy.delete(copy.project.id)
+    history.restorations.push(at)
   }
 
-  addHere(copy: ListCopy, parent: CopiedTask | null): void {
+  addHere(copy: ListCopy, parent: CopiedTask | null, source: ImportSource | null = null): void {
     const at = this.tick()
     const uid = this.id("u")
     const id = this.id("t")
     const values: Values = { ...blankValues(), title: this.title(), position: 100 + this.serial }
     this.uids.set(id, uid)
-    this.history(uid, parent ? (this.uids.get(parent.id) ?? null) : null).bornHere = { at, values }
+    this.history(uid, parent ? (this.uids.get(parent.id) ?? null) : null).bornHere = { at, values, by: copy.project.id }
     copy.tasks.push({
       ...blankTask(id, iso(at)),
       ...values,
       parentId: parent?.id ?? null,
       projectId: parent ? null : copy.project.id,
+      source,
+      clocks: source ? { projectId: iso(at) } : {},
     })
+  }
+
+  /** A task imported from another list, that only its owner has. */
+  moveHere(copy: ListCopy): void {
+    const importedAt = Date.parse(copy.project.source?.importedAt ?? "")
+    const [id, extra] = [this.id("other-"), { list: `private-${copy.project.id}` }]
+    const createdAt = iso(START - this.serial * MINUTE)
+    this.addHere(copy, null, { provider: "microsoft-todo", id, importedAt: iso(importedAt), createdAt, extra })
   }
 
   completeHere(copy: ListCopy, task: CopiedTask, at: number): void {
     const steps = copy.tasks.filter((step) => step.parentId === task.id && step.deletedAt === null)
     if (task.recurrence !== null) {
-      this.set(task, at, { due: day(Date.parse(task.due ?? iso(at)) + 7 * DAY) })
-      for (const step of steps) this.set(step, at, { completedAt: null })
+      this.set(copy, task, at, { due: day(Date.parse(task.due ?? iso(at)) + 7 * DAY) })
+      for (const step of steps) this.set(copy, step, at, { completedAt: null })
       return
     }
     const completedAt = task.completedAt === null ? iso(at) : null
-    this.set(task, at, { completedAt })
-    if (completedAt) for (const step of steps) if (!step.completedAt) this.set(step, at, { completedAt })
+    this.set(copy, task, at, { completedAt })
+    if (completedAt) for (const step of steps) if (!step.completedAt) this.set(copy, step, at, { completedAt })
   }
 
   workHere(copy: ListCopy): void {
     const alive = copy.tasks.filter((task) => task.deletedAt === null)
+    if (this.situation.movedIn && copy.project.id !== SHARED && this.random.chance(0.2)) {
+      this.moveHere(copy)
+      return
+    }
     if (alive.length === 0 || this.random.chance(0.12)) {
       this.addHere(copy, null)
       return
@@ -349,24 +385,24 @@ export class Family {
     const at = this.stampFor(task)
     const action = this.random.int(10)
     if (action <= 2) this.completeHere(copy, task, at)
-    else if (action === 3) this.set(task, at, { title: this.title() })
-    else if (action === 4) this.set(task, at, { due: day(at + this.random.int(9) * DAY) })
-    else if (action === 5) this.set(task, at, { description: `ici ${this.random.int(9)}` })
-    else if (action === 6) this.set(task, at, { priority: this.random.pick([1, 2, 3, 4] as const) })
-    else if (action === 7) this.set(task, at, { labels: [this.random.pick(WORDS)] })
-    else if (action === 8) this.set(task, at, { position: this.random.int(40) })
+    else if (action === 3) this.set(copy, task, at, { title: this.title() })
+    else if (action === 4) this.set(copy, task, at, { due: day(at + this.random.int(9) * DAY) })
+    else if (action === 5) this.set(copy, task, at, { description: `ici ${this.random.int(9)}` })
+    else if (action === 6) this.set(copy, task, at, { priority: this.random.pick([1, 2, 3, 4] as const) })
+    else if (action === 7) this.set(copy, task, at, { labels: [this.random.pick(WORDS)] })
+    else if (action === 8) this.set(copy, task, at, { position: this.random.int(40) })
     else this.removeHere(copy, task, at)
   }
 
   removeHere(copy: ListCopy, task: CopiedTask, at: number): void {
     if (this.situation.deletions === false) return
     const steps = copy.tasks.filter((step) => step.parentId === task.id && step.deletedAt === null)
-    this.remove(task, at)
-    for (const step of steps) this.remove(step, at, false)
+    this.remove(copy, task, at)
+    for (const step of steps) this.remove(copy, step, at, false)
     if (!this.random.chance(0.15)) return
     const later = this.stampFor(task)
-    this.restore(task, later)
-    for (const step of steps) this.restore(step, later)
+    this.restore(copy, task, later)
+    for (const step of steps) this.restore(copy, step, later)
   }
 
   renameHere(copy: ListCopy): void {
@@ -380,12 +416,15 @@ export class Family {
 
   share(member: Member, copy: ListCopy): void {
     const ids = new Map(copy.tasks.map((task) => [task.id, this.id("s")]))
-    const project = { ...copy.project, id: "shared-list", spaceId: "space" }
-    const tasks = copy.tasks.map((task) => {
+    const project = { ...copy.project, id: SHARED, spaceId: "space" }
+    const known = copy.tasks.filter(({ source, deletedAt }) => source || !deletedAt)
+    const tasks = known.map((task) => {
       const id = ids.get(task.id) ?? ""
       this.uids.set(id, this.uids.get(task.id) ?? "")
       const parentId = task.parentId && (ids.get(task.parentId) ?? null)
-      return { ...task, id, parentId, projectId: task.projectId && project.id, spaceId: "space" }
+      // As the application does: what somebody wrote before deleting is not sent, nor what was only theirs.
+      const row = task.deletedAt === null ? task : withoutEdits(task)
+      return { ...row, id, parentId, projectId: task.projectId && project.id, spaceId: "space" }
     })
     this.shared = { project, tasks }
     member.merged = true
@@ -478,10 +517,16 @@ export class Family {
 
   // --- The right answer ---------------------------------------------------------------------------------------
 
+  /** What was done to a task, but by those who deleted it afterwards. */
+  workOn({ bornHere, edits, leftBy }: History) {
+    const isKept = ({ by }: { by: string }) => !leftBy.has(by)
+    return { bornHere: bornHere && isKept(bornHere) ? bornHere : null, edits: edits.filter(isKept) }
+  }
+
   valuesOf(history: History): Values {
     const latest = [...history.readings].sort((a, b) => b.at - a.at)[0]
     const values: Values = { ...(history.bornHere?.values ?? latest?.values ?? blankValues()) }
-    const edits = [...history.edits].sort((a, b) => a.at - b.at)
+    const edits = this.workOn(history).edits.sort((a, b) => a.at - b.at)
     for (const { field, value } of edits) Object.assign(values, { [field]: value })
     return values
   }
@@ -497,6 +542,7 @@ export class Family {
       .filter((history) => history.parent === parent)
       .flatMap((history) => {
         if (this.isDeletedHere(history)) return []
+        if (history.readings.length === 0 && !this.workOn(history).bornHere) return []
         const seenAt = Math.max(0, ...history.readings.map((reading) => reading.at))
         const steps = this.expected(history.uid, seenAt)
         const isTouched = this.isTouched(history) || this.hasWorkedSteps(history.uid)
@@ -506,7 +552,8 @@ export class Family {
       })
   }
 
-  isTouched({ bornHere, edits }: History): boolean {
+  isTouched(history: History): boolean {
+    const { bornHere, edits } = this.workOn(history)
     return bornHere !== null || edits.length > 0
   }
 

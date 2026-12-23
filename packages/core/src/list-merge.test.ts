@@ -343,6 +343,8 @@ const SITUATIONS: Record<string, Omit<Situation, "sameIds">> = {
   "tâches ajoutées ensemble": { bulk: true },
   "jumelles identiques": { identicalTwins: true },
   "répétitions de même date": { repeatsShareCreation: true },
+  "tâches venues d'autres listes": { movedIn: true },
+  "tâches venues d'autres listes, fusions au même moment": { movedIn: true, simultaneous: true, members: 4 },
 }
 
 // MERGE_CASES=2000 bun test list-merge: the full run, with the rates it finds.

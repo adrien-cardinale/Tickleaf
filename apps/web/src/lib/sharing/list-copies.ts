@@ -111,10 +111,17 @@ export async function readCopyToMerge(db: Db, mine: ListCopy, target: ProjectRow
     }),
   )
   const kept = mine.tasks.filter(({ id, parentId }) => !relocations.has(id) && !relocations.has(parentId ?? ""))
-  const left = [...elsewhere.filter(({ spaceId }) => spaceId === null), ...relocations.values()]
+  const inPrivate = elsewhere.filter(({ spaceId }) => spaceId === null)
+  const left = [...inPrivate, ...relocations.values()]
 
   const keptSources = new Set(kept.map(({ source }) => source?.id))
-  const tasksOut = left.filter(({ source }) => source?.extra?.list === listKey && !keptSources.has(source.id))
+  // In another space, a task no longer names its list.
+  const relocated = mine.tasks.flatMap((gone) => {
+    const row = relocations.get(gone.id)
+    return row && gone.source?.extra?.list === listKey ? [row] : []
+  })
+  const fromHere = [...inPrivate.filter(({ source }) => source?.extra?.list === listKey), ...relocated]
+  const tasksOut = fromHere.filter(({ source }) => !keptSources.has(source?.id))
   const bySource = new Map(tasksOut.map((row) => [row.source?.id, asWitness(row, mine.project.id)]))
   // A step moved out of a task that is still here: what its task lacks is no longer proof of anything.
   const withoutAll = new Set<string | symbol | undefined>(left.map(({ source }) => source?.extra?.task))

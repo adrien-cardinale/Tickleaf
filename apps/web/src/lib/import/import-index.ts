@@ -18,6 +18,8 @@ export type RowRef = {
 export type ImportIndex = {
   lists: Map<string, RowRef>
   tasks: Map<string, RowRef>
+  /** Tasks of a shared list known under the identifier of another member, which stays. */
+  foreign: Set<string>
   /** Every imported step, deleted ones included, as given by stepKey. */
   steps: Set<string>
   nextProjectPosition: number
@@ -85,6 +87,7 @@ export async function loadImportIndex(db: Db): Promise<ImportIndex> {
     lists: indexBySource(fromMicrosoft(projectRows)),
     // Steps have the key of their task instead.
     tasks: indexBySource(sourcedTasks.filter((ref) => ref.source.extra?.list !== undefined)),
+    foreign: new Set(),
     steps: new Set(
       sourcedTasks.flatMap(({ source }) => (source.extra?.task ? [stepKey(source.extra.task, source.id)] : [])),
     ),

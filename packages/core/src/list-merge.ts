@@ -10,12 +10,14 @@ import {
   currentClock,
   EMPTY_CONTENT,
   floorOf,
+  fromOtherList,
   fullReadOf,
   isAsRead,
   isoOf,
   isWithheld,
   type ListCopy,
   normalizedText,
+  OTHER_LIST,
   parseTime,
   READING_WINDOW,
   type Reads,
@@ -54,7 +56,15 @@ export type MergePlan = {
 
 type Deletion = { at: number; missing: boolean }
 
-type Side = { node: TaskNode; task: CopiedTask; deletion: Deletion | null; touched: boolean; touchedBelow: boolean }
+type Side = {
+  node: TaskNode
+  task: CopiedTask
+  deletion: Deletion | null
+  touched: boolean
+  touchedBelow: boolean
+  /** In my copy, deleted by me: my copy has not seen what happened to the task afterwards. */
+  isLeft: boolean
+}
 
 type Sides = { shared: Side | null; mine: Side | null }
 
@@ -132,6 +142,7 @@ function sideOf(node: TaskNode | null, parent: Side | null, movedIn: MovedIn): S
     deletion: deletionOf(node.task, parent?.task ?? null),
     touched: isTouched(node.task, movedIn),
     touchedBelow: isTouchedBelow(node, movedIn),
+    isLeft: false,
   }
 }
 
@@ -150,10 +161,11 @@ function showsAnotherContent(task: CopiedTask, deleted: CopiedTask): boolean {
 }
 
 function changedAfter(side: Side, sides: readonly Side[], deletedAt: number): boolean {
+  if (side.isLeft) return false
   const changedAt = changedInSource(side.task)
   if (changedAt !== null) return changedAt > deletedAt
   if (!stampOf(side.task, "completedAt").edited && timeOf(side.task.completedAt) > deletedAt) return true
-  if (side.deletion !== null || readOf(side.task) <= deletedAt) return false
+  if ((side.deletion !== null && !side.deletion.missing) || readOf(side.task) <= deletedAt) return false
   return sides.some((other) => other.deletion?.at === deletedAt && showsAnotherContent(side.task, other.task))
 }
 
@@ -172,22 +184,39 @@ function personalDeletion(sides: readonly Side[]): Deletion | null {
  * An importer leaves alone the rows that did not change, with the date of an older reading: they are there because the
  * last reading still had them. Those that someone worked on or deleted here may have left the source, but nothing says
  * so. A row added by a merge is different: it comes from another copy, and the last reading may not have had it, unless
- * that merge kept it on purpose.
+ * that merge kept it on purpose. So is a row that was deleted here and that the source changed after: a later reading
+ * that had it would have brought it back.
  */
-function lastSeen(side: Side | null, listReadAt: number): number {
+function lastSeen(side: Side | null, listReadAt: number, isOutdated: boolean): number {
   if (side === null) return NEVER
+  if (isBack(side.task) || (isOutdated && side.deletion !== null)) return readOf(side.task)
   const isKept = side.task.deletedAt === null && side.task.clocks.deletedAt !== undefined
   const isDoubtful = (isAddedByMerge(side.task) && !isKept) || isNobodysDeletion(side.task)
   return isDoubtful ? readOf(side.task) : Math.max(readOf(side.task), listReadAt)
 }
 
+/** Deleted by somebody, then brought back by a merge because the source had changed it. */
+function isBack(task: CopiedTask): boolean {
+  return task.deletedAt === null && stampOf(task, "deletedAt").revived === true
+}
+
+/** Whether the source changed the task after somebody deleted it. */
+function isDeletionOutdated(sides: readonly Side[]): boolean {
+  return sides.some(
+    ({ deletion }) =>
+      deletion !== null && !deletion.missing && sides.some((side) => changedAfter(side, sides, deletion.at)),
+  )
+}
+
 function deletionInSource({ shared, mine }: Sides, reads: Reads, strict: boolean): Deletion | null {
-  const seenAt = Math.max(lastSeen(shared, reads.shared), lastSeen(mine, reads.mine))
+  const isOutdated = isDeletionOutdated(sidesOf({ shared, mine }))
+  const seenAt = Math.max(lastSeen(shared, reads.shared, isOutdated), lastSeen(mine, reads.mine, isOutdated))
   const readAt = Math.max(reads.shared, reads.mine)
   const known = shared?.deletion?.missing ? shared.deletion : null
-  if (seenAt >= readAt - (strict && !known ? SAME_READING : 0)) return null
+  const isExact = known !== null || isOutdated || (shared !== null && isBack(shared.task))
+  if (seenAt >= readAt - (strict && !isExact ? SAME_READING : 0)) return null
   // Deleted with its parent: it goes on following it, whatever its own date says.
-  if (strict && !known && shared?.task.deletedAt) return null
+  if (strict && !shared?.deletion && shared?.task.deletedAt) return null
   return known ?? { at: readAt, missing: true }
 }
 
@@ -204,7 +233,7 @@ function mergePair(context: Context, pair: TaskPair, parent: Sides, reads: Reads
     sidesOf(sides).some((side) => side.touched) || children.some((child) => child.touched && child.deletion === null)
   const isKept = touched || (sides.shared !== null && context.spared.has(sides.shared.task.id))
   const deletion = personalDeletion(sidesOf(sides)) ?? (isKept ? null : deletionInSource(sides, reads, context.strict))
-  const isStale = sides.mine !== null && readOf(sides.mine.task) < lastSeen(sides.mine, reads.mine)
+  const isStale = sides.mine !== null && readOf(sides.mine.task) < lastSeen(sides.mine, reads.mine, false)
   return { ...sides, children, touched, deletion, isStale }
 }
 
@@ -227,10 +256,16 @@ function mergeSiblings(
   return pairs.map((pair) => mergePair(context, pair, parent, reads))
 }
 
-/** What I wrote on a task that I moved elsewhere stays with me. */
+/** What I wrote on a task that I moved elsewhere stays with me. What I had done to one that I deleted is undone. */
 function mySideOf({ movedOut, movedIn }: Context, node: TaskNode | null, parent: Side | null): Side | null {
   const side = sideOf(node, parent, movedIn)
-  return side && movedOut.has(side.task.id) ? { ...side, task: withoutEdits(side.task), touched: true } : side
+  if (side === null) return null
+  const task = withoutEdits(side.task)
+  if (movedOut.has(task.id)) return { ...side, task, touched: true }
+  if (task.deletedAt === null || isNobodysDeletion(task)) return side
+  // Nobody can bring back a task born here: it was only mine.
+  const deletion = side.deletion ?? (task.source ? null : { at: timeOf(task.deletedAt), missing: false })
+  return { ...side, task, deletion, touched: false, touchedBelow: false, isLeft: true }
 }
 
 type Placement = { parentId: string | null; deletion: Deletion | null; keyOf: (task: CopiedTask) => string }
@@ -300,8 +335,10 @@ function withSettled(source: ImportSource, row: Omit<Row, "source">, stamps: Map
     const clock = row.clocks?.[field] ?? row.clocks?.["*"]
     const { edited, at } = stampOf(plain, field)
     if (clock !== undefined && isWithheld(stamp)) settled[field] = { clock, withheld: true }
-    if (clock === undefined || isWithheld(stamp) || (edited === stamp.edited && (!edited || at === stamp.at))) continue
-    settled[field] = stamp.edited ? { clock, editedAt: isoOf(stamp.at) } : { clock }
+    const isPlain = edited === stamp.edited && (!edited || at === stamp.at) && !stamp.revived
+    if (clock === undefined || isWithheld(stamp) || isPlain) continue
+    const revived = stamp.revived ? { revived: true } : {}
+    settled[field] = stamp.edited ? { clock, editedAt: isoOf(stamp.at), ...revived } : { clock }
   }
   const isPlain = Object.keys(settled).length === 0
   return withoutUndefined({ ...source, settled: isPlain ? undefined : settled })
@@ -320,10 +357,15 @@ function joinedFullRead(rows: readonly Row[], importedAt: number): string | null
 // They go with the id: an importer finds the steps of a task and the tasks of a list by them.
 const IDENTITY_KEYS = ["account", "list", "task"]
 
-function joinedExtra(shared: ImportSource["extra"], latest: ImportSource["extra"]): ImportSource["extra"] {
+function joinedExtra(
+  shared: ImportSource["extra"],
+  latest: ImportSource["extra"],
+  isMovedIn: boolean,
+): ImportSource["extra"] {
   const isIdentity = ([key]: [string, string]) => IDENTITY_KEYS.includes(key)
   const others = Object.entries(latest ?? {}).filter((entry) => !isIdentity(entry))
-  const extra = Object.fromEntries([...others, ...Object.entries(shared ?? {}).filter(isIdentity)])
+  const movedIn: [string, string][] = isMovedIn ? [["list", OTHER_LIST]] : []
+  const extra = Object.fromEntries([...others, ...Object.entries(shared ?? {}).filter(isIdentity), ...movedIn])
   return latest === undefined && Object.keys(extra).length === 0 ? undefined : extra
 }
 
@@ -336,7 +378,7 @@ function joinedSource(shared: Row, mine: Row | null, draft: Draft<Row>): ImportS
   const source: ImportSource = {
     ...shared.source,
     createdAt: shared.source.createdAt ?? mine?.source?.createdAt,
-    extra: joinedExtra(shared.source.extra, latest.extra),
+    extra: joinedExtra(shared.source.extra, latest.extra, rows.some(isMarkedAsMoved)),
     importedAt: isoOf(importedAt),
     updatedAt: changedAt === NEVER ? undefined : isoOf(changedAt),
     fullReadAt: joinedFullRead(rows, importedAt),
@@ -393,7 +435,11 @@ function settleDeletion(draft: Draft<TaskValues>, merged: Merged, shared: Side, 
   draft.stamps.set("deletedAt", restoring)
   if (known !== NEVER) {
     draft.values.deletedAt = null
-    const change = { edited: true, at: Math.max(known + 1, lastChange(sidesOf(merged)), restoring.at) }
+    const change: Stamp = {
+      edited: true,
+      revived: true,
+      at: Math.max(known + 1, lastChange(sidesOf(merged)), restoring.edited ? restoring.at : NEVER),
+    }
     const isNobodys = isNobodysDeletion(shared.task)
     if (!isNobodys) draft.stamps.set("deletedAt", change)
     draft.clocks.deletedAt = isoOf(isNobodys ? base + KEPT_DELAY : clockFor(change, shared.task, "deletedAt"))
@@ -587,16 +633,29 @@ function withSharedSection(task: CopiedTask, ids: ReadonlyMap<string, string | n
   return { ...task, sectionId, clocks }
 }
 
+/** The others only learn that a task was moved into the list, not from which one. */
+function withoutOtherList({ movedIn }: Context, task: CopiedTask): CopiedTask {
+  return movedIn.has(task.id) && task.parentId === null ? { ...task, source: fromOtherList(task.source) } : task
+}
+
 function listKeyOf({ source }: Pick<CopiedTask, "source">): string | undefined {
   return source?.extra?.list
 }
 
+function isMarkedAsMoved(row: Pick<CopiedTask, "source">): boolean {
+  return listKeyOf(row) === OTHER_LIST
+}
+
 function movedIntoList({ project, tasks }: ListCopy): string[] {
   const home = listKeyOf(project)
+  const isFromElsewhere = (task: CopiedTask) => {
+    const key = listKeyOf(task)
+    if (key === undefined || task.parentId !== null) return false
+    // A list made here: whatever was imported comes from another one.
+    return home === undefined ? project.source === null : key !== home
+  }
   const isMovedIn = (task: CopiedTask) =>
-    isAddedByMerge(task)
-      ? task.clocks.projectId !== undefined
-      : home !== undefined && task.parentId === null && (listKeyOf(task) ?? home) !== home
+    isMarkedAsMoved(task) || (isAddedByMerge(task) ? task.clocks.projectId !== undefined : isFromElsewhere(task))
   return tasks.filter(isMovedIn).map((task) => task.id)
 }
 
@@ -607,7 +666,8 @@ function readWithList(nodes: readonly TaskNode[], listReadAt: number, context: C
     const { task } = node
     const { source } = task
     const isUnchanged = task.deletedAt === null && !isTouched(task, movedIn) && !isTouchedBelow(node, movedIn)
-    const isLate = isUnchanged && !movedOut.has(task.id) && readOf(task) < listReadAt && !isAddedByMerge(task)
+    const isLate =
+      isUnchanged && !movedOut.has(task.id) && readOf(task) < listReadAt && !isAddedByMerge(task) && !isBack(task)
     const current =
       isLate && source
         ? {
@@ -680,7 +740,7 @@ export function mergeListCopies(shared: ListCopy, mine: ListCopy, choices: Merge
   const context = newContext(shared, { ...choices, strict: false, mine })
   context.plan.project = mergeProject(shared, mine)
   const sectionIds = mergeSections(context, shared.sections ?? [], mine.sections ?? [])
-  const myTasks = mine.tasks.map((task) => withSharedSection(task, sectionIds))
+  const myTasks = mine.tasks.map((task) => withSharedSection(withoutOtherList(context, task), sectionIds))
   const reads = { shared: listReadAt(shared), mine: listReadAt(mine) }
   const nodes = readWithList(taskTree(shared.tasks), reads.shared, context)
   const myNodes = readWithList(taskTree(myTasks), reads.mine, context)
