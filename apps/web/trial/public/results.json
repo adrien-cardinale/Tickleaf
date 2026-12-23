@@ -21,9 +21,9 @@
       "detail": "Le chemin entier, avec 1 000 appareils simulés et la vraie fusion de l’application."
     },
     {
-      "value": "160 sur 160",
+      "value": "460 sur 460",
       "label": "cas difficiles",
-      "detail": "Rappels personnels, fichiers, annulation, tâches supprimées avant le partage. À part : 97 sur 100 quand deux proches réunissent la même liste hors ligne au même moment."
+      "detail": "Vie privée, fusions hors ligne au même moment, nouvel import après la fusion, annulation, fichiers et suppressions."
     },
     {
       "value": "40",
