@@ -116,14 +116,23 @@ async function insertMyself(db: Db, joining: Joining, others: readonly RemoteMem
     return
   }
   // Someone who left and comes back: the row is there already, and the new values must win over its tombstone.
-  const { createdAt, clocks, deletedAt, leftFrom } = known
-  const returning = { ...member, createdAt, clocks, deletedAt, leftFrom, joinedWith: known.joinedWith }
+  const { createdAt, clocks, deletedAt, leftFrom, farewell } = known
+  const returning = { ...member, createdAt, clocks, deletedAt, leftFrom, farewell, joinedWith: known.joinedWith }
   await db.insert(members).values(returning).onConflictDoNothing()
   if (!isMember) {
     const { name, color } = member
     await db
       .update(members)
-      .set({ name, color, publicKey: me.publicKey, deletedAt: null, leftFrom: null, joinedWith, ...touched() })
+      .set({
+        name,
+        color,
+        publicKey: me.publicKey,
+        deletedAt: null,
+        leftFrom: null,
+        farewell: null,
+        joinedWith,
+        ...touched(),
+      })
       .where(eq(members.id, me.id))
   }
 }

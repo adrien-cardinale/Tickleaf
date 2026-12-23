@@ -1051,6 +1051,8 @@ export const translation: Translation = {
   leftGroup: {
     title: (group) => `Anda tidak lagi berada di “${group}”`,
     description: "Daftarnya masih ada di perangkat ini. Simpan salinan untuk Anda sendiri, atau hapus.",
+    unsentDescription:
+      "Anda menghapus daftarnya di perangkat lain, tetapi perubahan yang dibuat di sini belum pernah terkirim. Simpan salinan untuk Anda sendiri, atau hapus juga di sini.",
     keep: "Simpan salinan",
     kept: "Daftar ini sekarang hanya milik Anda",
     erase: "Hapus",

@@ -140,7 +140,7 @@ export const spaces = sqliteTable("spaces", {
   serverUrl: text("server_url").notNull(),
   memberId: text("member_id").notNull(),
   // A change of key left me out: whether I said, on any of my devices, what to do with what was kept aside.
-  leftOut: text("left_out").$type<"unanswered" | "answered">(),
+  leftOut: text("left_out").$type<"unanswered" | "kept" | "erased">(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
   deletedAt: text("deleted_at"),
@@ -160,6 +160,8 @@ export const members = sqliteTable(
     leftFrom: text("left_from"),
     // What the relay was told when they took the key of an invitation. Someone it knows and nobody shows has the key.
     joinedWith: text("joined_with"),
+    // What only I can write: that I left on my own, and was not left out.
+    farewell: text("farewell"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
     deletedAt: text("deleted_at"),
@@ -210,6 +212,10 @@ export const leftSpaces = sqliteTable("left_spaces", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   content: text("content", { mode: "json" }).$type<LeftSpaceContent>().notNull(),
+  // Some of it was never sent: my other devices know nothing of it.
+  hasUnsent: integer("has_unsent", { mode: "boolean" }).notNull().default(false),
+  // Gives the ids of a copy, the same on all my devices and unknown to the others.
+  copySeed: text("copy_seed"),
   createdAt: text("created_at").notNull(),
 })
 

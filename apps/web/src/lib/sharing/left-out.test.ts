@@ -7,7 +7,7 @@ import { syncFiles } from "../files/file-sync"
 import { seedUpdateClock } from "../services/clock"
 import { archiveProject, listProjects } from "../services/projects"
 import { createSection } from "../services/sections"
-import { completeTask, createTask, listAllTasks, updateTask } from "../services/tasks"
+import { completeTask, createTask, deleteTask, listAllTasks, updateTask } from "../services/tasks"
 import {
   addTask,
   closeRelays,
@@ -28,6 +28,7 @@ import { readableIn, syncDevice } from "../test-support/space-devices"
 import { answerLeftSpace, leaveSpace, listLeftSpaces, listSpaces } from "./index"
 
 const REMINDER = "2030-01-01T08:00:00.000Z"
+const LATER = "2030-01-02T08:00:00.000Z"
 
 beforeEach(() => {
   seedUpdateClock(null)
@@ -202,5 +203,138 @@ describe("groupe dont je ne fais plus partie", () => {
     const [copy] = await bo.db.select().from(attachments)
     expect(copy).toMatchObject({ taskId: (await taskNamed(bo, "Pain")).id, spaceId: null })
     expect(copy && (await readAttachment(files, copy))).toEqual(bytes)
+  })
+
+  describe("avec plusieurs appareils", () => {
+    async function twoDevices() {
+      const group = await family()
+      const tablet = await person("Bo", { masterKey: group.bo.masterKey })
+      await syncAll(tablet)
+      return { ...group, tablet }
+    }
+
+    test("garder une copie sur les deux avant qu’ils se parlent ne la double pas", async () => {
+      const { ana, bo, tablet } = await twoDevices()
+      const { id } = await taskNamed(bo, "Pain")
+      await addAttachment(bo.access, createMemoryFileStore(), id, {
+        name: "recette.txt",
+        contentType: "text/plain",
+        bytes: new Uint8Array([1]),
+      })
+      await createTask(bo.db, { title: "Complet", due: null, projectId: null, parentId: id })
+      await syncAll(bo, tablet)
+      await remove(ana, "Bo")
+      await syncAll(bo)
+      await syncAll(tablet)
+      await answer(bo, true)
+      await answer(tablet, true)
+      await syncAll(bo, tablet)
+      for (const device of [bo, tablet]) {
+        expect(await titlesOf(device)).toEqual(["Complet", "Lait", "Pain"])
+        expect(await listProjects(device.db)).toHaveLength(1)
+        expect(await device.db.select().from(attachments)).toHaveLength(1)
+        expect((await taskNamed(device, "Complet")).parentId).toBe((await taskNamed(device, "Pain")).id)
+      }
+      expect(await listAllTasks(bo.db)).toEqual(await listAllTasks(tablet.db))
+    })
+
+    test("les identifiants d’une copie ne disent rien aux autres personnes du groupe", async () => {
+      const { ana, bo, mallory } = await family()
+      await remove(ana, "Bo")
+      await remove(ana, "Mallory")
+      await syncAll(bo, mallory)
+      const original = (await taskNamed(ana, "Pain")).id
+      await answer(bo, true)
+      await answer(mallory, true)
+      const ids = [original, (await taskNamed(bo, "Pain")).id, (await taskNamed(mallory, "Pain")).id]
+      expect(new Set(ids).size).toBe(3)
+    })
+
+    test("les changements que l’autre appareil n’avait pas envoyés rejoignent la copie, champ par champ", async () => {
+      const { ana, bo, tablet } = await twoDevices()
+      await updateTask(bo.db, (await taskNamed(bo, "Lait")).id, { reminderAt: REMINDER })
+      await syncAll(bo, tablet)
+      // Offline, the tablet changes a title, a reminder and a deletion, and adds a task.
+      const milk = await taskNamed(tablet, "Lait")
+      await updateTask(tablet.db, milk.id, { title: "Lait entier", reminderAt: LATER })
+      await deleteTask(tablet.db, (await taskNamed(tablet, "Pain")).id)
+      await addTask(tablet, "Œufs")
+      await remove(ana, "Bo")
+      await syncAll(bo)
+      await answer(bo, true)
+      await updateTask(bo.db, (await taskNamed(bo, "Lait")).id, { description: "2 litres" })
+      await syncAll(bo)
+      await syncAll(tablet)
+      await syncAll(bo, tablet)
+      for (const device of [bo, tablet]) {
+        expect(await cardsOf(device)).toEqual([])
+        expect(await titlesOf(device)).toEqual(["Lait entier", "Œufs"])
+        expect(await taskNamed(device, "Lait entier")).toMatchObject({
+          description: "2 litres",
+          reminderAt: LATER,
+          spaceId: null,
+        })
+      }
+    })
+
+    test("ce qui a été fait dans la copie depuis n’est pas défait", async () => {
+      const { ana, bo, tablet } = await twoDevices()
+      await addTask(tablet, "Œufs")
+      await remove(ana, "Bo")
+      await syncAll(bo)
+      await answer(bo, true)
+      await updateTask(bo.db, (await taskNamed(bo, "Lait")).id, { title: "Lait cru", projectId: null })
+      await deleteTask(bo.db, (await taskNamed(bo, "Pain")).id)
+      await syncAll(bo)
+      await syncAll(tablet)
+      await syncAll(bo, tablet)
+      for (const device of [bo, tablet]) {
+        expect(await titlesOf(device)).toEqual(["Lait cru", "Œufs"])
+        expect((await taskNamed(device, "Lait cru")).projectId).toBeNull()
+      }
+    })
+
+    test("une réponse déjà donnée vaut aussi pour l’appareil qui apprend la nouvelle du groupe", async () => {
+      const { ana, bo, tablet } = await twoDevices()
+      await addTask(tablet, "Œufs")
+      await remove(ana, "Bo")
+      await syncAll(bo)
+      await answer(bo, true)
+      await syncAll(bo)
+      await tablet.engine.syncLog((await onlySpace(tablet)).id)
+      expect(await cardsOf(tablet)).toEqual(["Famille"])
+      await syncAll(tablet, bo)
+      expect(await cardsOf(tablet)).toEqual([])
+      expect(await titlesOf(bo)).toEqual(["Lait", "Pain", "Œufs"])
+    })
+
+    test("effacé ailleurs, l’appareil qui a des changements jamais envoyés le dit et demande encore", async () => {
+      const { ana, bo, tablet } = await twoDevices()
+      await addTask(tablet, "Œufs")
+      await remove(ana, "Bo")
+      await syncAll(bo)
+      await answer(bo, false)
+      await syncAll(bo)
+      await syncAll(tablet)
+      expect(await listLeftSpaces(tablet.db)).toMatchObject([{ name: "Famille", isErasedElsewhere: true }])
+      expect(await titlesOf(tablet)).toEqual([])
+      await answer(tablet, true)
+      await syncAll(tablet, bo)
+      for (const device of [bo, tablet]) {
+        expect(await cardsOf(device)).toEqual([])
+        expect(await titlesOf(device)).toEqual(["Lait", "Pain", "Œufs"])
+      }
+    })
+
+    test("rien n’est demandé quand l’app s’est fermée juste après mon départ", async () => {
+      const { ana, bo, tablet, space } = await twoDevices()
+      await leaveSpace(bo.access, bo.remote, space.id)
+      // Bo's phone says nothing in its own log: the tablet only hears of it from the group.
+      await syncAll(ana)
+      expect((await onlySpace(ana)).id).not.toBe(space.id)
+      await syncAll(tablet)
+      expect(await cardsOf(tablet)).toEqual([])
+      expect(await listSpaces(tablet.db)).toEqual([])
+    })
   })
 })

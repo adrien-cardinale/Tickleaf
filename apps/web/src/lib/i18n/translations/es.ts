@@ -1061,6 +1061,8 @@ export const translation: Translation = {
   leftGroup: {
     title: (group) => `Ya no formas parte de “${group}”`,
     description: "Sus listas siguen en este dispositivo. Guarda una copia para ti o bórralas.",
+    unsentDescription:
+      "Borraste sus listas en otro dispositivo, pero hay cambios hechos aquí que nunca se enviaron. Guarda una copia para ti o bórralas también aquí.",
     keep: "Guardar una copia",
     kept: "Estas listas ahora son solo tuyas",
     erase: "Borrar",

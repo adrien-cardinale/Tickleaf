@@ -5,9 +5,9 @@ import { generateMasterKey } from "@/lib/crypto/master-key"
 import { nowIso, touched } from "@/lib/services/clock"
 import { noteLeaversWithKey } from "./departures"
 import { endSpace, leaveOut } from "./left-spaces"
-import { isGenuineMember, type MemberKeys, memberIdOf, pairVault } from "./member-keys"
+import { farewellOf, isGenuineMember, type MemberKeys, memberIdOf, pairVault } from "./member-keys"
 import type { Rotation } from "./rotation-notice"
-import { relabelSpace } from "./space-rows"
+import { purgeSpace, relabelSpace } from "./space-rows"
 import { listMembers, spaceIdOf } from "./spaces"
 
 type SealTarget = { id: string; publicKey: string }
@@ -95,6 +95,16 @@ export async function adoptKey(db: Db, space: SpaceRow, { key, rotation }: Rotat
   return id
 }
 
+async function saidFarewell(
+  db: Db,
+  { memberId }: SpaceRow,
+  ownKeys: ReadonlyMap<string, MemberKeys>,
+): Promise<boolean> {
+  const keys = ownKeys.get(memberId)
+  const [me] = await db.select().from(members).where(eq(members.id, memberId))
+  return keys !== undefined && me?.deletedAt != null && me.farewell === (await farewellOf(keys))
+}
+
 /** Follows a change of key announced by another member, or sets the space aside when it leaves me out. */
 export async function followRotation(
   db: Db,
@@ -109,6 +119,8 @@ export async function followRotation(
     const key = await openSeal(space.id, rotation, keys)
     if (key) return adoptKey(db, space, { key, rotation })
   }
-  await leaveOut(db, space)
+  // I left, from a device that could not tell the others through my own log.
+  if (await saidFarewell(db, space, ownKeys)) await purgeSpace(db, space.id)
+  else await leaveOut(db, space)
   return null
 }

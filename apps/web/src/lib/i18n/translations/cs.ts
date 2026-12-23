@@ -1101,6 +1101,8 @@ export const translation: Translation = {
   leftGroup: {
     title: (group) => `Už nejste ve skupině „${group}“`,
     description: "Její seznamy jsou stále v tomto zařízení. Nechte si jejich kopii, nebo je vymažte.",
+    unsentDescription:
+      "Její seznamy jste vymazali na jiném zařízení, ale změny provedené tady se nikdy neodeslaly. Nechte si jejich kopii, nebo je vymažte i tady.",
     keep: "Nechat si kopii",
     kept: "Tyto seznamy jsou teď jen vaše",
     erase: "Vymazat",

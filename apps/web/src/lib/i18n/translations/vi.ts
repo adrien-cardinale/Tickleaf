@@ -1039,6 +1039,8 @@ export const translation: Translation = {
   leftGroup: {
     title: (group) => `Bạn không còn ở trong “${group}”`,
     description: "Danh sách của nhóm vẫn còn trên thiết bị này. Hãy giữ một bản sao cho riêng bạn hoặc xóa đi.",
+    unsentDescription:
+      "Bạn đã xóa danh sách của nhóm trên thiết bị khác, nhưng những thay đổi thực hiện ở đây chưa bao giờ được gửi đi. Hãy giữ một bản sao cho riêng bạn hoặc xóa cả ở đây.",
     keep: "Giữ một bản sao",
     kept: "Các danh sách này giờ là của riêng bạn",
     erase: "Xóa",

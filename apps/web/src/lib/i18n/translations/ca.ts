@@ -1075,6 +1075,8 @@ export const translation: Translation = {
   leftGroup: {
     title: (group) => `Ja no formes part de «${group}»`,
     description: "Les seves llistes encara són en aquest dispositiu. Desa’n una còpia per a tu o esborra-les.",
+    unsentDescription:
+      "N’has esborrat les llistes en un altre dispositiu, però hi ha canvis fets aquí que no s’han enviat mai. Desa’n una còpia per a tu o esborra-les també aquí.",
     keep: "Desa’n una còpia",
     kept: "Ara aquestes llistes són només teves",
     erase: "Esborra",

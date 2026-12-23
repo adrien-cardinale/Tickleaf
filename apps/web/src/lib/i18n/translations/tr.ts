@@ -1064,6 +1064,8 @@ export const translation: Translation = {
   leftGroup: {
     title: (group) => `Artık “${group}” grubunda değilsiniz`,
     description: "Grubun listeleri hâlâ bu cihazda. Kendiniz için bir kopya saklayın veya listeleri silin.",
+    unsentDescription:
+      "Grubun listelerini başka bir cihazda sildiniz, ancak burada yapılan değişiklikler hiç gönderilmedi. Kendiniz için bir kopya saklayın veya listeleri burada da silin.",
     keep: "Kopyasını sakla",
     kept: "Bu listeler artık yalnızca size ait",
     erase: "Sil",

@@ -1,7 +1,7 @@
 import { type Db, members, type SpaceRow, spaces, tasks } from "@tickleaf/db"
 import { and, eq, inArray } from "@tickleaf/db/orm"
 import { nowIso, touched } from "@/lib/services/clock"
-import { endSpace, forgetAnswered } from "./left-spaces"
+import { applyAnswers, endSpace } from "./left-spaces"
 import { type MemberKeys, ownMemberKeys } from "./member-keys"
 import { followRotation } from "./rotation"
 import { isCut, rotationOf } from "./rotation-notice"
@@ -88,12 +88,12 @@ async function settleSpace(db: Db, space: SpaceRow, ownKeys: OwnKeys): Promise<s
 export async function settleSpaces(db: Db, masterKey: Uint8Array): Promise<string[]> {
   const known = await db.select().from(spaces)
   if (known.length === 0) return []
-  await forgetAnswered(db)
   const ownKeys = await ownMemberKeys(db, masterKey)
   const toSync = new Set<string>()
   for (const space of known) {
     const id = await settleSpace(db, space, ownKeys)
     if (id !== null) toSync.add(id)
   }
+  await applyAnswers(db, masterKey)
   return [...toSync]
 }

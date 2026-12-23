@@ -101,4 +101,9 @@ export const GENERATED_MIGRATIONS: readonly Migration[] = [
     when: 1798040624095,
     sql: "CREATE TABLE `left_spaces` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`name` text NOT NULL,\n\t`content` text NOT NULL,\n\t`created_at` text NOT NULL\n);\n--> statement-breakpoint\nALTER TABLE `spaces` ADD `left_out` text;",
   },
+  {
+    tag: "0020_kept-copies",
+    when: 1798044446944,
+    sql: "ALTER TABLE `left_spaces` ADD `has_unsent` integer DEFAULT false NOT NULL;--> statement-breakpoint\nALTER TABLE `left_spaces` ADD `copy_seed` text;--> statement-breakpoint\nALTER TABLE `members` ADD `farewell` text;",
+  },
 ]

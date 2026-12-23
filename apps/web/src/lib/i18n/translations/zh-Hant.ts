@@ -1008,6 +1008,8 @@ export const translation: Translation = {
   leftGroup: {
     title: (group) => `你已不在「${group}」中`,
     description: "這個群組的清單仍在這部裝置上。你可以為自己保留一份副本，或將清單清除。",
+    unsentDescription:
+      "你已在另一部裝置上清除這個群組的清單，但在這裡所做的變更從未傳送。你可以為自己保留一份副本，或在這裡也將清單清除。",
     keep: "保留副本",
     kept: "這些清單現在只屬於你自己",
     erase: "清除",

@@ -1149,6 +1149,8 @@ export const translation: Translation = {
   leftGroup: {
     title: (group) => `Jūs nebesate grupėje „${group}“`,
     description: "Jos sąrašai dar yra šiame įrenginyje. Pasilikite kopiją sau arba juos ištrinkite.",
+    unsentDescription:
+      "Jos sąrašus ištrynėte kitame įrenginyje, bet čia atlikti pakeitimai taip ir nebuvo išsiųsti. Pasilikite kopiją sau arba ištrinkite juos ir čia.",
     keep: "Pasilikti kopiją",
     kept: "Dabar šie sąrašai yra tik jūsų",
     erase: "Ištrinti",

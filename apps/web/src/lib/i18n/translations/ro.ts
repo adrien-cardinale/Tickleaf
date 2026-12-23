@@ -1138,6 +1138,8 @@ export const translation: Translation = {
   leftGroup: {
     title: (group) => `Nu mai faci parte din „${group}”`,
     description: "Listele grupului sunt încă pe acest dispozitiv. Păstrează o copie pentru tine sau șterge-le.",
+    unsentDescription:
+      "Ai șters listele grupului pe alt dispozitiv, dar unele modificări făcute aici nu au fost trimise niciodată. Păstrează o copie pentru tine sau șterge-le și aici.",
     keep: "Păstrează o copie",
     kept: "Aceste liste sunt acum doar ale tale",
     erase: "Șterge",

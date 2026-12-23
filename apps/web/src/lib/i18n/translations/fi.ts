@@ -1059,6 +1059,8 @@ export const translation: Translation = {
   leftGroup: {
     title: (group) => `Et ole enää ryhmässä ”${group}”`,
     description: "Ryhmän listat ovat yhä tällä laitteella. Säilytä niistä kopio itselläsi tai poista ne.",
+    unsentDescription:
+      "Poistit ryhmän listat toisella laitteella, mutta täällä tehtyjä muutoksia ei koskaan lähetetty. Säilytä listoista kopio itselläsi tai poista ne täältäkin.",
     keep: "Säilytä kopio",
     kept: "Nämä listat ovat nyt vain sinun",
     erase: "Poista",
