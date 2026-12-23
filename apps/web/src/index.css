@@ -185,6 +185,14 @@
     -webkit-touch-callout: none;
     user-select: none;
   }
+  /* The iOS camera shows behind the page during a QR code scan. */
+  html:has([data-scan-overlay]),
+  html:has([data-scan-overlay]) body {
+    background: transparent;
+  }
+  body:has(> [data-scan-overlay]) > :not([data-scan-overlay]) {
+    visibility: hidden;
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,

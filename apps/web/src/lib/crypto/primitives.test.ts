@@ -27,6 +27,23 @@ describe("primitives", () => {
   })
 })
 
+describe("échange de clés X25519", () => {
+  test("les deux chemins donnent la même clé publique et le même secret", async () => {
+    const [mine, theirs] = [generateMasterKey(), generateMasterKey()]
+    const minePublic = await noblePrimitives.x25519PublicKey(mine)
+    const theirsPublic = await noblePrimitives.x25519PublicKey(theirs)
+    expect(await webCryptoPrimitives.x25519PublicKey(mine)).toEqual(minePublic)
+    const secret = await noblePrimitives.x25519SharedSecret(mine, theirsPublic)
+    expect(await webCryptoPrimitives.x25519SharedSecret(theirs, minePublic)).toEqual(secret)
+  })
+
+  test("refuse une clé publique nulle dans les deux chemins", async () => {
+    const zero = new Uint8Array(32)
+    await expect(noblePrimitives.x25519SharedSecret(generateMasterKey(), zero)).rejects.toThrow()
+    await expect(webCryptoPrimitives.x25519SharedSecret(generateMasterKey(), zero)).rejects.toThrow()
+  })
+})
+
 describe("repli JavaScript", () => {
   test("même identifiant et même clé de récupération dans les deux chemins", async () => {
     const key = generateMasterKey()

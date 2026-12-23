@@ -1,4 +1,4 @@
-import { localDueTime, type Project, type Task } from "@tickleaf/core"
+import { localDueTime, type Member, type Project, type Task } from "@tickleaf/core"
 import { placeLabel, recurrenceLabel } from "@/lib/format"
 import { labels } from "@/lib/labels"
 
@@ -11,31 +11,52 @@ function escapeCell(value: string): string {
   return NEEDS_QUOTES.test(value) ? `"${value.replaceAll('"', '""')}"` : value
 }
 
-function taskRow(task: Task, projectNames: Map<string, string>, taskTitles: Map<string, string>): string[] {
-  const project =
-    task.projectId === null ? labels.detail.inbox : (projectNames.get(task.projectId) ?? labels.detail.inbox)
+const LIST_SEPARATOR = ", "
+
+type Names = Record<"projects" | "tasks" | "members", ReadonlyMap<string, string>>
+
+function nameOf(names: ReadonlyMap<string, string>, id: string | null): string {
+  return id === null ? "" : (names.get(id) ?? "")
+}
+
+function taskRow(task: Task, names: Names): string[] {
+  const project = nameOf(names.projects, task.projectId) || labels.detail.inbox
   return [
     task.title,
     task.description,
     project,
-    task.parentId === null ? "" : (taskTitles.get(task.parentId) ?? ""),
+    nameOf(names.tasks, task.parentId),
     task.due ?? "",
     localDueTime(task) ?? "",
-    task.recurrence === null ? "" : recurrenceLabel(task.recurrence),
+    task.recurrence === null ? "" : recurrenceLabel(task.recurrence, task.due),
     task.place === null ? "" : placeLabel(task.place),
     `P${task.priority}`,
     task.focusDate ?? "",
     task.completedAt === null ? labels.export.open : labels.export.done,
     task.completedAt ?? "",
     task.createdAt,
+    task.labels.join(LIST_SEPARATOR),
+    task.links.map((link) => link.url).join(LIST_SEPARATOR),
+    nameOf(names.members, task.assigneeId),
   ]
 }
 
-export function tasksToCsv(tasks: readonly Task[], projects: readonly Project[]): string {
-  const projectNames = new Map(projects.map((project) => [project.id, project.name]))
-  const taskTitles = new Map(tasks.map((task) => [task.id, task.title]))
+function namesById(items: readonly { id: string; name: string }[]): Map<string, string> {
+  return new Map(items.map((item) => [item.id, item.name]))
+}
+
+export function tasksToCsv(
+  tasks: readonly Task[],
+  projects: readonly Project[],
+  members: readonly Member[] = [],
+): string {
+  const names: Names = {
+    projects: namesById(projects),
+    tasks: new Map(tasks.map((task) => [task.id, task.title])),
+    members: namesById(members),
+  }
   const sorted = [...tasks].sort((left, right) => left.createdAt.localeCompare(right.createdAt))
-  const rows = [labels.export.columns, ...sorted.map((task) => taskRow(task, projectNames, taskTitles))]
+  const rows = [labels.export.columns, ...sorted.map((task) => taskRow(task, names))]
   return BYTE_ORDER_MARK + rows.map((row) => row.map(escapeCell).join(SEPARATOR)).join(LINE_BREAK) + LINE_BREAK
 }
 

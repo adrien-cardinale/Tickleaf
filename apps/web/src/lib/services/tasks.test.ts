@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, test } from "bun:test"
-import { sortManually } from "@tickleaf/core"
+import { parseQuickAdd, sortManually, type Task } from "@tickleaf/core"
 import { type Db, tasks } from "@tickleaf/db"
 import { eq } from "@tickleaf/db/orm"
 import { createMemoryDb } from "../test-support/memory-db"
 import { deviceTimeZone } from "./clock"
+import { addQuickTask } from "./quick-add"
+import { setLabel } from "./task-labels"
 import {
   completeTask,
   completeTasks,
@@ -18,6 +20,7 @@ import {
   rescheduleOverdue,
   restoreTasks,
   setFocus,
+  setRecurrence,
   updateTask,
   updateTasks,
 } from "./tasks"
@@ -224,6 +227,119 @@ describe("répétition mensuelle", () => {
     const id = await clampedTask()
     await restoreTasks(db, await completeTask(db, id, "2026-02-28"))
     expect(await reload(id)).toMatchObject({ due: "2026-02-28", recurrence: { ...monthly, anchorDay: 31 } })
+  })
+})
+
+describe("fin d’une répétition", () => {
+  const twice = { unit: "week", interval: 1, weekdays: [1, 4], remaining: 2 } satisfies Task["recurrence"]
+
+  async function seriesTask() {
+    return createTask(db, { title: "Piscine", due: "2026-11-02", projectId: null, recurrence: twice })
+  }
+
+  test("termine la tâche pour de bon à la dernière occurrence", async () => {
+    const task = await seriesTask()
+    const subtask = await createSubtask(db, task.id, "Sac")
+    await completeTask(db, task.id, "2026-11-02")
+    expect(await reload(task.id)).toMatchObject({ due: "2026-11-05", completedAt: null, recurrence: { remaining: 1 } })
+    await completeTask(db, task.id, "2026-11-05")
+    const finished = await reload(task.id)
+    expect(finished).toMatchObject({ due: "2026-11-05", recurrence: { remaining: 1 } })
+    expect(finished?.completedAt).not.toBeNull()
+    expect((await reload(subtask.id))?.completedAt).not.toBeNull()
+  })
+
+  test("annule la dernière occurrence, puis la termine de nouveau", async () => {
+    const task = await seriesTask()
+    await completeTask(db, task.id, "2026-11-02")
+    await restoreTasks(db, await completeTask(db, task.id, "2026-11-05"))
+    expect(await reload(task.id)).toMatchObject({ due: "2026-11-05", completedAt: null, recurrence: { remaining: 1 } })
+    await completeTask(db, task.id, "2026-11-05")
+    expect((await reload(task.id))?.completedAt).not.toBeNull()
+  })
+
+  test("s’arrête à la date de fin", async () => {
+    const task = await createTask(db, {
+      title: "Gouttes",
+      due: "2026-11-02",
+      projectId: null,
+      recurrence: { unit: "day", interval: 1, until: "2026-11-03" },
+    })
+    await completeTask(db, task.id, "2026-11-02")
+    expect((await reload(task.id))?.due).toBe("2026-11-03")
+    await completeTask(db, task.id, "2026-11-03")
+    expect((await reload(task.id))?.completedAt).not.toBeNull()
+  })
+
+  test("garde le jour d’origine quand seule la fin change", async () => {
+    const task = await createTask(db, {
+      title: "Loyer",
+      due: "2026-01-31",
+      projectId: null,
+      recurrence: { unit: "month", interval: 1 },
+    })
+    await completeTask(db, task.id, "2026-01-31")
+    await updateTask(db, task.id, { recurrence: { unit: "month", interval: 1, until: "2026-12-31" } })
+    expect((await reload(task.id))?.recurrence).toEqual({
+      unit: "month",
+      interval: 1,
+      until: "2026-12-31",
+      anchorDay: 31,
+    })
+  })
+})
+
+describe("choix d’une répétition", () => {
+  const mondays = { unit: "week", interval: 1, weekdays: [1] } satisfies Task["recurrence"]
+
+  test("donne une échéance à une tâche sans date", async () => {
+    const task = await createTask(db, { title: "Cours", due: null, projectId: null })
+    const previous = await setRecurrence(db, [task.id], mondays, "2026-11-07")
+    expect(previous).toMatchObject([{ due: null, recurrence: null }])
+    expect(await reload(task.id)).toMatchObject({ due: "2026-11-09", recurrence: mondays })
+  })
+
+  test("déplace l’échéance au premier jour de la règle, avec son rappel", async () => {
+    const task = await createTask(db, { title: "Cours", due: "2026-11-07", dueTime: "14:30", projectId: null })
+    await updateTask(db, task.id, { reminderAt: new Date(2026, 10, 7, 14, 0).toISOString() })
+    await setRecurrence(db, [task.id], mondays, "2026-11-01")
+    expect(await reload(task.id)).toMatchObject({
+      due: "2026-11-09",
+      reminderAt: new Date(2026, 10, 9, 14, 0).toISOString(),
+    })
+  })
+
+  test("garde une échéance déplacée à la main quand seule la fin change", async () => {
+    const task = await createTask(db, { title: "Cours", due: "2026-11-10", projectId: null, recurrence: mondays })
+    await setRecurrence(db, [task.id], { ...mondays, remaining: 4 }, "2026-11-07")
+    expect(await reload(task.id)).toMatchObject({ due: "2026-11-10", recurrence: { ...mondays, remaining: 4 } })
+  })
+
+  test("arrête la répétition sans toucher à l’échéance", async () => {
+    const task = await createTask(db, { title: "Cours", due: "2026-11-10", projectId: null, recurrence: mondays })
+    await setRecurrence(db, [task.id], null)
+    expect(await reload(task.id)).toMatchObject({ due: "2026-11-10", recurrence: null })
+  })
+})
+
+describe("étiquettes", () => {
+  test("ajoute et retire une étiquette sur plusieurs tâches", async () => {
+    const first = await createTask(db, { title: "Appel", due: null, projectId: null, labels: ["Maison"] })
+    const second = await createTask(db, { title: "Courses", due: null, projectId: null, labels: ["Urgent"] })
+    const added = await setLabel(db, [first.id, second.id], "maison", true)
+    expect(added.map((task) => task.id)).toEqual([second.id])
+    expect((await reload(first.id))?.labels).toEqual(["Maison"])
+    expect((await reload(second.id))?.labels).toEqual(["Urgent", "maison"])
+    await setLabel(db, [first.id, second.id], "MAISON", false)
+    expect((await reload(first.id))?.labels).toEqual([])
+    expect((await reload(second.id))?.labels).toEqual(["Urgent"])
+  })
+
+  test("reprend l’orthographe connue dans l’ajout rapide", async () => {
+    await createTask(db, { title: "Appel", due: null, projectId: null, labels: ["Maison"] })
+    const parsed = parseQuickAdd("Peindre @maison @neuf", "2026-11-07", "fr")
+    const { task } = await addQuickTask(db, parsed, { due: null, projectId: null, sectionId: null, labels: ["Été"] })
+    expect(task).toMatchObject({ title: "Peindre", labels: ["Été", "Maison", "neuf"] })
   })
 })
 

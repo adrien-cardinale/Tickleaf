@@ -10,15 +10,23 @@
       "allow": [{ "url": "https://*" }, { "url": "https://*:*" }, { "url": "http://*" }, { "url": "http://*:*" }]
     },
     "os:default",
-    "notification:default",
+    "deep-link:default",
     {
       "identifier": "opener:allow-open-url",
       "allow": [
-        { "url": "https://github.com/*" },
-        { "url": "https://www.microsoft.com/link*" },
-        { "url": "https://microsoft.com/devicelogin*" },
-        { "url": "https://login.microsoft.com/device*" },
-        { "url": "https://login.microsoftonline.com/*" }
+        { "url": "https://*" },
+        { "url": "http://*" },
+        { "url": "mailto:*" },
+        { "url": "tel:*" },
+        { "url": "message:*" },
+        { "url": "ms-outlook:*" },
+        { "url": "msteams:*" },
+        { "url": "onenote:*" },
+        { "url": "obsidian:*" },
+        { "url": "notion:*" },
+        { "url": "slack:*" },
+        { "url": "things:*" },
+        { "url": "evernote:*" }
       ]
     }
   ]

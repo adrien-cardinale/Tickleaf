@@ -9,6 +9,9 @@
     "build": "bunx tauri build",
     "android:dev": "bunx tauri android dev",
     "android:build": "bunx tauri android build",
+    "ios:init": "bunx tauri ios init",
+    "ios:dev": "bunx tauri ios dev",
+    "ios:build": "bunx tauri ios build",
     "icon": "bunx tauri icon src-tauri/icons/icon.png"
   },
   "devDependencies": {

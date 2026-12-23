@@ -11,6 +11,7 @@ import {
   renameProject,
   restoreProjects,
   setProjectColor,
+  undoProjectMove,
 } from "@/lib/services/projects"
 import { restoreTasks } from "@/lib/services/tasks"
 
@@ -47,7 +48,7 @@ export function useProjectActions() {
       toast(labels.toast.projectMoved(moved.project.name, parent?.name ?? null), {
         action: {
           label: labels.toast.undo,
-          onClick: () => void execute((db) => moveProject(db, id, moved.previousParentId)),
+          onClick: () => void execute((db) => undoProjectMove(db, moved)),
         },
       })
       return true

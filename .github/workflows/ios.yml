@@ -1,0 +1,252 @@
+name: Build iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: Send the build to TestFlight (needs the Apple secrets)
+        type: boolean
+        default: false
+  push:
+    branches: ['claude/big-bets-349wsn']
+    paths:
+      - 'apps/desktop/**'
+      - 'apps/web/**'
+      - '.github/workflows/ios.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APPLE_PROJECT: apps/desktop/src-tauri/gen/apple
+  HOMEBREW_NO_AUTO_UPDATE: 1
+  HOMEBREW_NO_INSTALL_CLEANUP: 1
+
+jobs:
+  build:
+    name: Build for the simulator
+    runs-on: macos-26
+    timeout-minutes: 40
+    outputs:
+      can-sign: ${{ steps.secrets.outputs.can-sign }}
+    steps:
+      # Un `if` de job ne lit pas les secrets : cette étape dit seulement s'ils existent.
+      - name: Check signing secrets
+        id: secrets
+        env:
+          CAN_SIGN: ${{ secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY != '' && secrets.APPLE_API_ISSUER != '' && secrets.APPLE_DEVELOPMENT_TEAM != '' }}
+        run: echo "can-sign=$CAN_SIGN" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          # Un test d'interface qui échoue ne doit pas faire recompiler tout Rust au run suivant.
+          cache-on-failure: true
+
+      - run: bun install --frozen-lockfile
+
+      # Le projet Xcode est généré à chaque run : tout ce qui nous appartient est dans tauri.conf.json,
+      # Info.ios.plist et les quelques fichiers versionnés de gen/apple, que `init` laisse intacts.
+      - name: Generate the Xcode project
+        run: bun run tauri ios init --ci --skip-targets-install
+        working-directory: apps/desktop
+
+      - name: Build the app
+        run: bun run tauri ios build --ci --debug --no-sign --target aarch64-sim
+        working-directory: apps/desktop
+
+      - name: Check the bundle
+        run: |
+          app=$(find "$APPLE_PROJECT/build" -name Tickleaf.app -type d | head -1)
+          if [[ -z "$app" ]]; then
+            echo "Tickleaf.app introuvable" >&2
+            exit 1
+          fi
+          # Une signature ad hoc suffit au simulateur, qui refuse un paquet non scellé.
+          codesign --force --sign - "$app"
+          plutil -p "$app/Info.plist"
+          for file in PrivacyInfo.xcprivacy en.lproj/InfoPlist.strings fr.lproj/InfoPlist.strings Assets.car; do
+            test -e "$app/$file" || { echo "Absent du paquet : $file" >&2; exit 1; }
+          done
+          plutil -extract CFBundleURLTypes json -o - "$app/Info.plist" | grep -q tickleaf
+          ditto -c -k --keepParent "$app" Tickleaf-simulator.zip
+
+      # À comparer avec PrivacyInfo.xcprivacy : Apple refuse une API à motif obligatoire non déclarée.
+      - name: List the APIs that need a declared reason
+        run: |
+          app=$(find "$APPLE_PROJECT/build" -name Tickleaf.app -type d | head -1)
+          # shellcheck disable=SC2016
+          nm -u "$app/Tickleaf" "$app"/*.dylib 2>/dev/null \
+            | grep -E '_(stat|fstat|lstat|fstatat|getattrlist|statfs|statvfs|fstatfs|mach_absolute_time|OBJC_CLASS_\$_NSUserDefaults|NSFile(Creation|Modification)Date|NSURLVolumeAvailable.*)(\$.*)?$' \
+            | sort -u || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tickleaf-ios-simulator
+          path: Tickleaf-simulator.zip
+          if-no-files-found: error
+
+  screens:
+    name: Test on ${{ matrix.name }}
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Les deux tailles de captures que demande l'App Store.
+          - name: iPhone
+            device: Pro Max
+          - name: iPad
+            device: Pro 13-inch
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tickleaf-ios-simulator
+
+      - name: Boot the simulator
+        env:
+          FAMILY: ${{ matrix.name }}
+          PREFERRED: ${{ matrix.device }}
+        run: |
+          # Un rappel lu comme une heure locale sonnerait à la mauvaise heure : à UTC, l'erreur ne se verrait pas.
+          sudo systemsetup -settimezone Europe/Zurich
+          udid=$(xcrun simctl list devices available -j | jq -r --arg family "$FAMILY" --arg preferred "$PREFERRED" '
+            [.devices | to_entries[] | select(.key | test("SimRuntime.iOS-"))
+              | (.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)) as $version
+              | .value[] | select(.name | startswith($family))
+              | {udid, version: $version, preferred: (.name | contains($preferred))}]
+            | sort_by(.version, .preferred) | last | .udid // empty')
+          if [[ -z "$udid" ]]; then
+            echo "Aucun simulateur $FAMILY" >&2
+            exit 1
+          fi
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          # Le clavier logiciel doit s'afficher, sans son écran de présentation.
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+
+      - name: Install and launch
+        run: |
+          mkdir -p screenshots
+          ditto -x -k Tickleaf-simulator.zip .
+          xcrun simctl install "$UDID" Tickleaf.app
+          xcrun simctl launch "$UDID" ch.tickleaf.app
+          sleep 20
+          xcrun simctl io "$UDID" screenshot screenshots/0-first-launch.png
+          xcrun simctl terminate "$UDID" ch.tickleaf.app
+
+      - name: Generate the UI test project
+        run: |
+          command -v xcodegen > /dev/null || brew install xcodegen
+          xcodegen generate
+        working-directory: apps/desktop/ios-tests
+
+      - name: Run the UI tests
+        env:
+          TEST_RUNNER_SCREENSHOTS: ${{ github.workspace }}/screenshots
+        run: |
+          set -o pipefail
+          xcodebuild test -project TickleafUITests.xcodeproj -scheme TickleafUITests \
+            -destination "id=$UDID" -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/tests.xcresult" | tee "$RUNNER_TEMP/tests.log" \
+            | grep -E 'Test Case|error:|\*\* TEST'
+        working-directory: apps/desktop/ios-tests
+
+      - name: Capture the dark theme
+        run: |
+          xcrun simctl ui "$UDID" appearance dark
+          xcrun simctl launch "$UDID" ch.tickleaf.app
+          sleep 10
+          xcrun simctl io "$UDID" screenshot screenshots/8-dark.png
+
+      - name: Collect the crash reports and the app log
+        if: failure()
+        run: |
+          mkdir -p diagnostics
+          cp "$RUNNER_TEMP/tests.log" diagnostics/ || true
+          cp ~/Library/Logs/DiagnosticReports/*Tickleaf* diagnostics/ || true
+          xcrun simctl spawn "$UDID" log show --last 30m --predicate 'process == "Tickleaf"' > diagnostics/app.log || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tickleaf-ios-screenshots-${{ matrix.name }}
+          path: screenshots
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: tickleaf-ios-diagnostics-${{ matrix.name }}
+          path: diagnostics
+          if-no-files-found: ignore
+
+  testflight:
+    name: Send to TestFlight
+    needs: [build, screens]
+    if: github.event_name == 'workflow_dispatch' && inputs.testflight && needs.build.outputs.can-sign == 'true'
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - run: bun install --frozen-lockfile
+
+      # Xcode crée le certificat et le profil lui-même, avec la clé d'API (rôle Admin).
+      - name: Build, sign and upload
+        env:
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_DEVELOPMENT_TEAM }}
+        run: |
+          # `altool` cherche la clé sous ce nom, dans ce dossier.
+          export API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/private_keys"
+          export APPLE_API_KEY_PATH="$API_PRIVATE_KEYS_DIR/AuthKey_$APPLE_API_KEY.p8"
+          mkdir -p "$API_PRIVATE_KEYS_DIR"
+          (umask 077 && printf '%s' "$APPLE_API_KEY_P8" > "$APPLE_API_KEY_PATH")
+          unset APPLE_API_KEY_P8
+          trap 'rm -f "$APPLE_API_KEY_PATH"' EXIT
+          # TestFlight refuse deux fois le même numéro de build.
+          build="{\"bundle\":{\"iOS\":{\"bundleVersion\":\"$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT\"}}}"
+          bun run tauri ios init --ci --skip-targets-install --config "$build"
+          bun run tauri ios build --ci --target aarch64 --export-method app-store-connect --config "$build"
+          ipa=$(find src-tauri/gen/apple/build -name '*.ipa' | head -1)
+          if [[ -z "$ipa" ]]; then
+            echo "Aucun IPA produit" >&2
+            exit 1
+          fi
+          xcrun altool --upload-app --type ios --file "$ipa" --apiKey "$APPLE_API_KEY" --apiIssuer "$APPLE_API_ISSUER"
+        working-directory: apps/desktop

@@ -1,0 +1,12 @@
+# `tauri ios init` generates the Xcode project from tauri.conf.json and Info.ios.plist.
+# Only the files it leaves untouched, and that no setting covers, are versioned.
+*
+!.gitignore
+!Assets.xcassets/
+!Assets.xcassets/AppIcon.appiconset/
+!Assets.xcassets/AppIcon.appiconset/Contents.json
+!Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+!tickleaf-desktop_iOS/
+!tickleaf-desktop_iOS/PrivacyInfo.xcprivacy
+!tickleaf-desktop_iOS/*.lproj/
+!tickleaf-desktop_iOS/*.lproj/InfoPlist.strings

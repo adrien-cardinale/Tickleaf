@@ -21,6 +21,10 @@ export function upcomingReminders(tasks: readonly Task[], now: Date): Reminder[]
   })
 }
 
+export function nearestReminders(reminders: readonly Reminder[], limit: number): Reminder[] {
+  return [...reminders].sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, limit)
+}
+
 export function reminderSignature(reminder: Reminder): string {
   return `${reminder.at.toISOString()}|${reminder.title}|${reminder.body}`
 }

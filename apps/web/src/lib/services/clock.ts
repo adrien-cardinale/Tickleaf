@@ -1,8 +1,12 @@
+// Dates stop being readable by every device after the year 9999. A member of a shared list who sends one from that far
+// must not push the clock of everything else over the edge.
+const LATEST_USABLE_MS = Date.UTC(9000, 0, 1)
+
 let latestUpdateMs = 0
 
 export function observeUpdate(timestamp: string): void {
   const observed = Date.parse(timestamp)
-  if (observed > latestUpdateMs) latestUpdateMs = observed
+  if (observed > latestUpdateMs && observed < LATEST_USABLE_MS) latestUpdateMs = observed
 }
 
 export function seedUpdateClock(latestUpdate: string | null): void {

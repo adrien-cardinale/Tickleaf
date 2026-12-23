@@ -1,0 +1,163 @@
+import XCTest
+
+/// XCTest runs the tests in alphabetical order, and each one starts from the account the previous ones left.
+final class TickleafUITests: XCTestCase {
+  private let app = XCUIApplication(bundleIdentifier: "ch.tickleaf.app")
+  private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+  private let taskTitle = "Water the plants"
+
+  override func setUp() {
+    continueAfterFailure = false
+    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+  }
+
+  override func tearDown() {
+    if testRun?.hasSucceeded == false { capture("failure-\(name.filter(\.isLetter))") }
+  }
+
+  func test1FollowsTheSystemLanguage() {
+    app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_CH"]
+    app.launch()
+    expect(element("Créer une clé"), timeout: 60)
+    capture("1-welcome-fr")
+  }
+
+  func test2CreatesAnAccount() {
+    app.launch()
+    tap("Create a key")
+    tap("I wrote down my key")
+    tap("Continue")
+    expect(todayLink, timeout: 60)
+    capture("2-today")
+  }
+
+  func test3AddsATaskAboveTheKeyboard() {
+    launchOnToday()
+    openQuickAdd()
+    let field = quickAddField
+    field.tap()
+    let keyboard = app.keyboards.firstMatch
+    expect(keyboard)
+    capture("3-quick-add")
+    XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY, "The keyboard hides the quick add field")
+    field.typeText("Read a chapter\n")
+    expect(taskRow("Read a chapter"))
+  }
+
+  func test4RingsAReminderWithTheAppClosed() {
+    launchOnToday()
+    openQuickAdd()
+    quickAddField.tap()
+    quickAddField.typeText("\(taskTitle) \(timeInAFewMinutes())\n")
+    closeQuickAdd()
+    taskRow(taskTitle).tap()
+    tap("Reminder")
+    tap("At the due time")
+    let allow = springboard.buttons["Allow"]
+    expect(allow, timeout: 20)
+    capture("4-notification-permission")
+    allow.tap()
+    capture("4-task-detail")
+
+    XCUIDevice.shared.press(.home)
+    sleep(2)
+    app.terminate()
+    let predicate = NSPredicate(format: "label CONTAINS %@", taskTitle)
+    let notification = springboard.descendants(matching: .any).matching(predicate).firstMatch
+    expect(notification, timeout: 300)
+    capture("4-reminder")
+    notification.tap()
+    XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+    expect(taskRow(taskTitle), timeout: 30)
+    capture("4-opened-from-reminder")
+  }
+
+  func test5AsksBeforeOpeningAPairingLink() {
+    let link = URL(string: "tickleaf://link?v=1&k=TEST")!
+    launchOnToday()
+    app.open(link)
+    expect(element("Open this account on this device?"))
+    capture("5-pairing-link")
+    tap("Cancel")
+    app.terminate()
+    app.open(link)
+    expect(element("Open this account on this device?"), timeout: 60)
+  }
+
+  func test6ExportsThroughTheShareSheet() {
+    launchOnToday()
+    if element("More").exists { tap("More") }
+    tap("Settings")
+    expect(element("Export as CSV"))
+    capture("6-settings")
+    tap("Export as CSV")
+    expect(app.otherElements["ActivityListView"].firstMatch, timeout: 30)
+    capture("6-share-sheet")
+  }
+
+  func test7RotatesOnIPad() throws {
+    try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPhone stays in portrait")
+    launchOnToday()
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(2)
+    capture("7-landscape")
+    XCUIDevice.shared.orientation = .portrait
+  }
+
+  private var quickAddField: XCUIElement { app.textFields["Add a task"].firstMatch }
+
+  /// The link also reads out how many tasks are due.
+  private var todayLink: XCUIElement {
+    app.links.matching(NSPredicate(format: "label BEGINSWITH %@", "Today")).firstMatch
+  }
+
+  private func element(_ label: String) -> XCUIElement {
+    app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+  }
+
+  private func taskRow(_ title: String) -> XCUIElement {
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+  }
+
+  private func expect(_ element: XCUIElement, timeout: TimeInterval = 15) {
+    XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing: \(element)")
+  }
+
+  private func tap(_ label: String) {
+    let target = element(label)
+    expect(target, timeout: 60)
+    for _ in 0..<5 where !target.isHittable { app.swipeUp() }
+    target.tap()
+  }
+
+  private func launchOnToday() {
+    app.launch()
+    expect(todayLink, timeout: 60)
+  }
+
+  /// iPhone shows the field in a sheet, iPad at the top of the page.
+  private func openQuickAdd() {
+    if !quickAddField.waitForExistence(timeout: 3) { app.buttons["Add a task"].firstMatch.tap() }
+    expect(quickAddField)
+  }
+
+  private func closeQuickAdd() {
+    if UIDevice.current.userInterfaceIdiom == .pad { return }
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+    expect(app.buttons["Add a task"].firstMatch)
+  }
+
+  private func timeInAFewMinutes() -> String {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.dateFormat = "HH:mm"
+    return formatter.string(from: Date().addingTimeInterval(4 * 60))
+  }
+
+  private func capture(_ name: String) {
+    guard let directory = ProcessInfo.processInfo.environment["SCREENSHOTS"] else { return }
+    sleep(1)
+    let file = URL(fileURLWithPath: directory).appendingPathComponent("\(name).png")
+    try? XCUIScreen.main.screenshot().pngRepresentation.write(to: file)
+  }
+}

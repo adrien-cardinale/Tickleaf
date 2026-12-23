@@ -1,6 +1,7 @@
 import { createFileRoute, type ErrorComponentProps, Outlet, useRouter } from "@tanstack/react-router"
 import { Menu, RotateCw } from "lucide-react"
 import type { ReactNode } from "react"
+import { toast } from "sonner"
 import { AppBreadcrumb } from "@/components/app-breadcrumb"
 import { AppSidebar } from "@/components/app-sidebar"
 import { MobileTabBar } from "@/components/mobile-tab-bar"
@@ -9,6 +10,7 @@ import { ReminderScheduler } from "@/components/reminder-scheduler"
 import { SearchField } from "@/components/search-field"
 import { ShortcutsButton } from "@/components/shortcuts-button"
 import { ShortcutsDialog } from "@/components/shortcuts-dialog"
+import { OpenedLinkPrompt } from "@/components/startup/opened-link-prompt"
 import { SyncIndicator } from "@/components/sync/sync-indicator"
 import { SelectionBar } from "@/components/tasks/selection-bar"
 import { TaskDetailSheet } from "@/components/tasks/task-detail-sheet"
@@ -18,9 +20,10 @@ import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from "@/com
 import { WorkspaceProvider } from "@/components/workspace-context"
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts"
 import { usePageTitle } from "@/hooks/use-page-title"
+import { reloadOnActiveAccount } from "@/lib/account/account-actions"
 import { labels } from "@/lib/labels"
 import { projectsQuery, tasksQuery } from "@/lib/queries"
-import { isAndroid, isTauri } from "@/lib/runtime"
+import { isMobileApp, isTauri } from "@/lib/runtime"
 import { APP_SCROLL_ID } from "@/lib/scroll"
 
 export const Route = createFileRoute("/_app")({
@@ -49,6 +52,14 @@ function MobileMenuButton() {
   )
 }
 
+function openAddedAccount(): void {
+  reloadOnActiveAccount().catch((error: unknown) =>
+    toast.error(labels.settings.accounts.failed, {
+      description: error instanceof Error ? error.message : String(error),
+    }),
+  )
+}
+
 function AppShell({ children }: { children: ReactNode }) {
   return (
     <WorkspaceProvider>
@@ -74,8 +85,9 @@ function AppShell({ children }: { children: ReactNode }) {
         <SelectionBar />
         <TaskDetailSheet />
         <KeyboardShortcuts />
+        <OpenedLinkPrompt onDone={openAddedAccount} />
         {isTauri() && <ReminderScheduler />}
-        {isAndroid() && <PlaceScheduler />}
+        {isMobileApp() && <PlaceScheduler />}
       </SidebarProvider>
     </WorkspaceProvider>
   )

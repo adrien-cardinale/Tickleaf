@@ -8,7 +8,7 @@ Task app inspired by Todoist. Local-first: data lives in the browser, the app in
 - `packages/core`: domain types, quick-add parser (French and English vocabularies), dates and due times, sorting, recurrence, reminder offsets, and the matrix, focus and place rules. No dependency.
 - `packages/db`: Drizzle SQLite schema, bundled migrations.
 - `apps/web`: React 19, Vite, TanStack Router and Query, Tailwind 4, shadcn/ui, sql.js, vite-plugin-pwa, Leaflet for the map, DM Sans bundled through Fontsource. Encryption lives in `src/lib/crypto`, synchronization in `src/lib/sync`, the French and English interface strings in `src/lib/i18n` (`fr.ts`, `en.ts`).
-- `apps/desktop`: Tauri 2 shell for Windows, macOS, Linux and Android. It packages the `apps/web` build made with `--mode desktop`. The `src-tauri/plugins/geofence` plugin registers place zones with Android.
+- `apps/desktop`: Tauri 2 shell for Windows, macOS, Linux, Android and iOS. It packages the `apps/web` build made with `--mode desktop`. The `src-tauri/plugins/geofence` plugin registers place zones with Android, and `src-tauri/plugins/ios-native` holds what iOS needs in Swift (reminders, share sheet, keyboard).
 - `apps/server`: Hono relay on `bun:sqlite`. It stores a log of encrypted blobs and serves the web build. No business logic.
 
 ## Languages
@@ -32,6 +32,8 @@ The public site under `site/` comes in both languages too: English at the root, 
 | `bun run desktop:build` | Builds the desktop installers into `apps/desktop/src-tauri/target/release/bundle`. |
 | `bun run android:dev` | Starts the app on a connected Android device or emulator. |
 | `bun run android:build` | Builds the Android APK and AAB. |
+| `bun run ios:init` | Generates the Xcode project, on a Mac with Xcode. |
+| `bun run ios:dev` | Starts the app in the iOS simulator. |
 | `bun run desktop:check-version` | Checks that `package.json`, `Cargo.toml` and `Cargo.lock` of `apps/desktop` carry the same version. |
 | `bun run typecheck` | Type-checks every package. |
 | `bun run test` | Runs the unit tests of `core`, `web` and `server`. |
@@ -58,11 +60,21 @@ docker run -d -p 3000:3000 -v tickleaf-data:/app/data tickleaf
 
 Encryption also works over plain HTTP, thanks to a JavaScript fallback when Web Crypto is unavailable. Only the service worker (PWA install, offline mode) requires HTTPS or `localhost`. Put a TLS reverse proxy in front of port 3000 for remote access.
 
-## Desktop and Android apps
+## Desktop, Android and iOS apps
 
 The version lives in `apps/desktop/package.json`, `src-tauri/Cargo.toml` and `src-tauri/Cargo.lock`. The web build displays it too.
 
 Building needs Rust, plus the Android SDK, NDK and a JDK for Android. The apps ask for the relay address, like the static build. Requests go through the Tauri HTTP plugin, so `ALLOWED_ORIGINS` is not needed.
+
+`tickleaf://link` (device pairing, always confirmed by the user) and `tickleaf://join` open the installed app on every system.
+
+### iOS
+
+The app needs iOS or iPadOS 16.4. It is not published yet: the `ios.yml` workflow builds it unsigned for the simulator, drives it with the tests of `apps/desktop/ios-tests` on an iPhone and an iPad, and uploads the app and the screenshots.
+
+The Xcode project is generated, not versioned: run `bun run ios:init` once, and again after a change of the Tauri version or of the app identifier. Settings go in `tauri.conf.json` and `src-tauri/Info.ios.plist`. Only the app icon, the privacy manifest and the translated permission texts are versioned in `src-tauri/gen/apple`.
+
+With the four `APPLE_*` secrets below, running the workflow by hand with **testflight** checked also signs the app and sends it to TestFlight.
 
 ### Releasing
 
@@ -81,6 +93,10 @@ The desktop app installs updates from **Settings** through the Tauri updater. Th
 | `ANDROID_KEYSTORE` | Base64 of the release keystore. |
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore and key password. |
 | `ANDROID_KEY_ALIAS` | Key alias (`tickleaf`). |
+| `APPLE_API_ISSUER` | Issuer ID of the App Store Connect API keys. |
+| `APPLE_API_KEY` | ID of an API key with the Admin role. |
+| `APPLE_API_KEY_P8` | Content of the `.p8` file of that key. |
+| `APPLE_DEVELOPMENT_TEAM` | Team ID of the Apple developer account. |
 
 The updater public key sits in `tauri.conf.json`. Losing the private key stops updates for installed apps. Losing the keystore prevents installing a new APK over the old one.
 
@@ -165,6 +181,14 @@ Files live in the same database, so the backups made before a migration contain 
 
 Before a migration, the relay copies the database next to it, as `relay.db.backup-v<n>`, where `<n>` is the previous schema version. If the copy fails, for example on a full disk, the relay does not start and leaves the database unchanged. The copy needs as much free space as the database. The relay never deletes it: remove it once the new version works. To restore it, stop the relay, delete `relay.db`, `relay.db-wal` and `relay.db-shm`, then rename the copy to `relay.db`.
 
+## Repeats, labels and links
+
+A task repeats every N days, weeks, months or years, on chosen weekdays (`every monday and thursday`, `chaque lundi et jeudi`), or on a named day of the month or year (`every last friday`, `chaque dernier vendredi`). A repeat can end on a date (`until 3 march`, `jusqu'au 3 mars`) or after a number of times. Occurrences missed while the task was overdue are skipped and count in that number. Completing the last occurrence completes the task for good.
+
+Labels are typed in quick add as `@label` or `@"two words"`; `@focus` keeps its own meaning. Each label used by an open task has its view in the sidebar, and `@label` in the search field filters the current view.
+
+Links open only with `http`, `https`, `mailto`, `tel` and the schemes of a few known apps, listed in `apps/web/src/lib/links/safe-link.ts`. Any other link is shown but cannot be opened.
+
 ## Attached files
 
 Only the description of a file (name, type, size, SHA-256) goes through the log. Its content is stored apart, both on the device, in an encrypted IndexedDB database, and on the relay.
@@ -177,7 +201,7 @@ Only the description of a file (name, type, size, SHA-256) goes through the log.
 
 ## Content Security Policy
 
-The relay sends a Content Security Policy with the web app, and `tauri.conf.json` declares one for the desktop and Android apps. Scripts come from the app only. The external hosts are `tile.openstreetmap.org` (map tiles) and `nominatim.openstreetmap.org` (place search). A new external host must be added to `apps/server/src/security-headers.ts` and to `tauri.conf.json`.
+The relay sends a Content Security Policy with the web app, and `tauri.conf.json` declares one for the desktop and mobile apps. Scripts come from the app only. The external hosts are `tile.openstreetmap.org` (map tiles) and `nominatim.openstreetmap.org` (place search). A new external host must be added to `apps/server/src/security-headers.ts` and to `tauri.conf.json`.
 
 ## Synchronization
 
@@ -192,11 +216,55 @@ Each log has an identifier. When it changes, or when the log ends before the cli
 
 Synchronization runs at startup, every 5 minutes, 5 seconds after each change, as soon as the tab goes to the background, when it comes back to the foreground, when the network comes back, and on demand from the account menu at the bottom of the sidebar.
 
+## Shared lists
+
+A **space** is a group of people who share one or more lists. It has its own random key and its own log on a relay, separate from everyone's personal log. The master key of an account is never shared.
+
+### How it works
+
+- **Sharing a list** moves it, with its active subprojects, sections, tasks, subtasks and files, from the personal log to the log of the space. Rows get new ids there and the old ones are deleted. Archived subprojects stay personal. A list filed under another project becomes a top-level one.
+- **Moving things**: a task moved into or out of a shared list is re-created the same way. A project filed under a shared list becomes shared. A shared list cannot be filed under a personal project: stop sharing it first. **Stop sharing** leaves a personal copy to the person who does it and removes the list for the others.
+- **Archiving a shared list** archives it for everyone and moves its open tasks to the Inbox of the person who archives it.
+- **Reminders, focus and places** on a shared task stay personal. They travel in the personal log only.
+- **Invitation**: a link such as `https://<relay>/join#1.<secret>`. The part after `#` never reaches a server. The secret opens a small encrypted log that holds the space key, the space name, the name of the inviter and an expiry date (7 days by default, 90 at most). A link works for several people until it expires, is revoked, or a member is removed.
+- **Joining** needs no account on a relay: the space keeps its own address. The same person can join from several devices and appears once.
+- **Removing a member** creates a new key and a new log. The new key is sealed for each remaining member with X25519, HKDF-SHA-256 and AES-256-GCM, and announced in the old log. The others follow at their next sync and keep the changes they made offline.
+- **Leaving** erases the space from your devices. The others keep everything.
+
+A relay with closed signups refuses new logs, so it can refuse new spaces and invitations. The web app served by one relay can only join a space on another relay if that relay lists its origin in `ALLOWED_ORIGINS`.
+
+### What the relay learns
+
+The relay cannot read names, lists, tasks, members or keys. It can see:
+
+- one log per space, one per invitation, one per person who invites, and one per remaining member when someone is removed;
+- the IP address, time and size of each request, and so roughly how many devices use a space, when they are active and how much they write;
+- which logs are used from the same address, and so which accounts probably belong to the same group.
+
+A relay that lies can withhold entries, serve old ones or keep a revoked invitation alive until it expires. It cannot forge or change an entry without the key.
+
+### What a member can do
+
+All the members have the same rights. A member, or anyone who gets their key, can:
+
+- read everything in the space, including what was written before they joined;
+- add, change or delete any list, task or file of the space, and pretend to be another member of it;
+- invite and remove people, and delete the log of the space from the relay. The devices keep their copy, and removing the culprit starts a new log from it.
+
+A member cannot reach your personal tasks, your master key, your reminders or your other spaces. Entries that make no sense are ignored, and a space that fails does not stop the others or the app.
+
+### Limits to know
+
+- Someone who was removed keeps what they had already received. They read nothing written afterwards, except a change sent by a device that was already syncing at the very moment of the removal.
+- Someone who left on their own could still read the space with a modified app. Removing them from the members changes the key.
+- Someone who joins during the second or two that a removal takes may need a new invitation.
+- A member with a modified app can put a false key on another member's row. That person is then left out of the next change of key, and needs a new invitation, but nobody else receives the key in their place.
+
 ## Connecting a device
 
 1. On first launch the app asks for a key: **Create a key** (write down the displayed recovery key) or **Enter an existing key** to join your data.
-   The Android app can also **Scan a QR code**: on a device already set up, **Settings** shows a QR code holding the recovery key and the relay address.
-2. In the browser, the server is the one that served the page: synchronization starts on its own. The static build (GitHub Pages) and the desktop and Android apps ask for the relay address. For the static build, the relay must list its origin in `ALLOWED_ORIGINS`. Without an address, the app stays local.
+   The Android and iOS apps can also **Scan a QR code**: on a device already set up, **Settings** shows a QR code holding the recovery key and the relay address.
+2. In the browser, the server is the one that served the page: synchronization starts on its own. The static build (GitHub Pages) and the desktop and mobile apps ask for the relay address. For the static build, the relay must list its origin in `ALLOWED_ORIGINS`. Without an address, the app stays local.
 3. The **Settings** page (`/settings`) shows the synchronization status, reveals the recovery key behind a warning, exports the tasks and checks for updates.
 
 A device that already had data before this version goes through **Create a key** and keeps its data; it is then sent to the relay.
@@ -214,7 +282,7 @@ Account names and relay addresses are stored in clear text in IndexedDB.
 
 ## Export
 
-**Settings › Export** downloads every task of the open account as CSV: `;` separator, UTF-8 with BOM, one row per task, subtasks included with the title of their parent task. Columns, named in the active language: Title, Description, Project, Parent task, Due date, Time (in the exporting device's time zone), Repeat, Place (name, or coordinates without one), Priority, Focus (focus date), Status, Completed on, Created on. The Android app saves the file in its Download folder and shows the path.
+**Settings › Export** downloads every task of the open account as CSV: `;` separator, UTF-8 with BOM, one row per task, subtasks included with the title of their parent task. Columns, named in the active language: Title, Description, Project, Parent task, Due date, Time (in the exporting device's time zone), Repeat, Place (name, or coordinates without one), Priority, Focus (focus date), Status, Completed on, Created on, Labels, Links, Assigned to. The Android app saves the file in its Download folder and shows the path. The iOS app opens the share sheet.
 
 ## Due time
 
@@ -224,7 +292,7 @@ A task with a due date can carry an optional time, set in the task detail under 
 
 `Ctrl`/`⌘`+click, `Shift`+click or `s` on a focused row selects a task, and a checkbox appears on every row while a selection exists. On touch screens, **Select** in the long-press menu starts the selection. A toolbar at the bottom completes, reschedules, reprioritises, moves, puts in focus or deletes the selection, with undo. `Esc` or leaving the view clears it.
 
-Right-clicking a task opens a menu to open, complete, focus, reschedule, reprioritise, move or delete it; it applies to the whole selection when the task belongs to it. Right-clicking a project in the sidebar renames it, adds a subproject, changes its color, moves or archives it. A new project gets a random color. The desktop and Android apps block the browser menu outside text fields.
+Right-clicking a task opens a menu to open, complete, focus, reschedule, reprioritise, move or delete it; it applies to the whole selection when the task belongs to it. Right-clicking a project in the sidebar renames it, adds a subproject, changes its color, moves or archives it. A new project gets a random color. The desktop and mobile apps block the browser menu outside text fields.
 
 ## Focus
 
@@ -232,7 +300,7 @@ Each task can be put in focus for the current day, from the star on its row, the
 
 ## Reminders
 
-The task detail sets a reminder at the due time or a delay before it, so it needs a due time. The reminder is still stored as an instant (`reminderAt`); `packages/core/src/reminders.ts` derives the delay from it and moves it when the due date or time moves. Clearing the due date or time keeps the reminder where it is. The desktop and Android apps show a notification at that time; the web build stores the reminder but never rings. On the desktop, the reminder only rings while the app is open. On Android, the system schedules it, so it rings with the app closed.
+The task detail sets a reminder at the due time or a delay before it, so it needs a due time. The reminder is still stored as an instant (`reminderAt`); `packages/core/src/reminders.ts` derives the delay from it and moves it when the due date or time moves. Clearing the due date or time keeps the reminder where it is. The desktop and mobile apps show a notification at that time; the web build stores the reminder but never rings. On the desktop, the reminder only rings while the app is open. On Android and iOS, the system schedules it, so it rings with the app closed. iOS keeps 64 scheduled notifications per app: Tickleaf gives it the next 64 reminders and refreshes them each time it opens.
 
 ## Places
 
@@ -244,6 +312,7 @@ The **Place** field in the task detail attaches a place to a task: latitude, lon
 - When you enter the zone of a task, the Android app shows a notification, even when it is closed. Android watches the zones itself (geofencing through Google Play services) and wakes Tickleaf on arrival. A task notifies on entry only, so it notifies again only after you leave its zone and come back.
 - Background alerts need the location permission set to **Allow all the time**. The app asks for it the first time a task has a place, after the regular location permission: Android requires that order, and from Android 11 it opens the system settings for this choice. Without it, the app notifies only while it is open, when it reads the position.
 - **Settings › Favorite places** keeps named places, on every platform. The star button in the **Place** field applies a favorite to a task, and the star next to the radius saves the task place as a favorite.
+- On iOS, the app notifies only while it is open.
 - **Settings › Places**, on Android only, shows whether the alert works with the app closed, asks for the permission again, and counts the zones Android watches.
 - Android watches at most 100 zones per app. Tickleaf registers the first 100 armed tasks with a place and ignores the rest. The zones are registered again after a restart of the phone.
 - With the app closed, the phone only knows the tasks of its last synchronization, as synchronization runs in the app. A place added or changed on another device is registered the next time the Android app opens.
@@ -269,14 +338,14 @@ The server speaks Streamable HTTP, protocol versions `2026-07-28` (stateless) an
 | `list_projects` | Active projects with their sections. |
 | `list_tasks` | Top-level tasks of a view (`all`, `inbox`, `today`, `upcoming`), filtered by project or text. |
 | `get_task` | One task with its subtasks. |
-| `create_task` | New task: title, description, due date and time, priority, project, section, parent, repeat, reminder, focus. |
+| `create_task` | New task: title, description, due date and time, priority, project, section, parent, repeat, reminder, focus, labels, links. |
 | `update_task` | Changes fields of a task; `null` clears a field. |
 | `complete_task`, `reopen_task` | Completes or reopens a task. A repeating task moves to its next occurrence. |
 | `delete_task` | Deletes a task and its subtasks (soft delete, synced). |
 
 Changes go through the same code as the interface, so they show up at once and sync to the other devices.
 
-- Desktop only: the Android app and the web build have no MCP server.
+- Desktop only: the mobile apps and the web build have no MCP server.
 - The app must stay open; the server stops with it.
 - The server listens on `127.0.0.1` only and requires the token. Any app that holds the token reads and changes your tasks. **Regenerate the token** revokes the old one. The port (default `47821`) and the token are stored on this device only, in `localStorage` (`tickleaf.mcp`), and never synced.
 

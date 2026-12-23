@@ -1,6 +1,6 @@
 import { checkPermissions, getCurrentPosition, requestPermissions } from "@tauri-apps/plugin-geolocation"
 import type { Position } from "@tickleaf/core"
-import { isAndroid, isTauri } from "@/lib/runtime"
+import { isMobileApp, isTauri } from "@/lib/runtime"
 
 export type PositionReading =
   | { status: "located"; position: Position }
@@ -21,17 +21,17 @@ function hasBrowserGeolocation(): boolean {
 }
 
 export function canReadPosition(): boolean {
-  return isAndroid() || (!isTauri() && hasBrowserGeolocation())
+  return isMobileApp() || (!isTauri() && hasBrowserGeolocation())
 }
 
-async function hasAndroidPermission(): Promise<boolean> {
+async function hasNativePermission(): Promise<boolean> {
   if ((await checkPermissions()).location === "granted") return true
   return (await requestPermissions(["location"])).location === "granted"
 }
 
-async function readOnAndroid(): Promise<PositionReading> {
+async function readWithPlugin(): Promise<PositionReading> {
   try {
-    if (!(await hasAndroidPermission())) return DENIED
+    if (!(await hasNativePermission())) return DENIED
     return located((await getCurrentPosition(POSITION_OPTIONS)).coords)
   } catch {
     return UNAVAILABLE
@@ -49,7 +49,7 @@ function readInBrowser(): Promise<PositionReading> {
 }
 
 export function readCurrentPosition(): Promise<PositionReading> {
-  if (isAndroid()) return readOnAndroid()
+  if (isMobileApp()) return readWithPlugin()
   if (canReadPosition()) return readInBrowser()
   return Promise.resolve(UNAVAILABLE)
 }

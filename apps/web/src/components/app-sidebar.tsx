@@ -6,6 +6,7 @@ import { AccountBlock } from "@/components/account-block"
 import { BrandMark } from "@/components/brand-mark"
 import { navigationItems } from "@/components/navigation"
 import { NewProjectForm } from "@/components/new-project-form"
+import { SidebarLabels } from "@/components/sidebar-labels"
 import { SidebarProjectTree } from "@/components/sidebar-project-tree"
 import {
   Sidebar,
@@ -105,6 +106,7 @@ export function AppSidebar() {
             )}
           </SidebarGroupContent>
         </SidebarGroup>
+        <SidebarLabels onNavigate={closeMobileSidebar} />
       </SidebarContent>
       <SidebarFooter>
         <AccountBlock onNavigate={closeMobileSidebar} />

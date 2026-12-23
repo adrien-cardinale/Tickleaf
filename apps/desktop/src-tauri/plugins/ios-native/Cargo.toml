@@ -1,0 +1,16 @@
+[package]
+name = "tauri-plugin-ios-native"
+version = "0.1.0"
+description = "Reminders, share sheet, keyboard and haptics for Tickleaf on iOS"
+edition = "2021"
+publish = false
+links = "tauri-plugin-ios-native"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+percent-encoding = "2"
+thiserror = "2"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

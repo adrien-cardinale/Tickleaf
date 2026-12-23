@@ -6,7 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { labels } from "@/lib/labels"
-import { runtimeKind } from "@/lib/runtime"
+import { type RuntimeKind, runtimeKind } from "@/lib/runtime"
 import { RELEASES_PAGE_URL } from "@/lib/updates/github-release"
 import {
   APP_VERSION,
@@ -150,6 +150,13 @@ function ReleaseCheck({ channel }: { channel: NativeChannel }) {
   )
 }
 
+function UpdateCheck({ channel }: { channel: RuntimeKind }) {
+  if (channel === "web") return <ServiceWorkerCheck />
+  // The App Store installs the updates, and refuses apps that point elsewhere for them.
+  if (channel === "ios") return null
+  return <ReleaseCheck channel={channel} />
+}
+
 export function UpdateCard() {
   const channel = runtimeKind()
 
@@ -164,7 +171,7 @@ export function UpdateCard() {
           <dt className="text-sm text-muted-foreground">{text.installedVersion}</dt>
           <dd className="text-sm">{APP_VERSION}</dd>
         </dl>
-        {channel === "web" ? <ServiceWorkerCheck /> : <ReleaseCheck channel={channel} />}
+        <UpdateCheck channel={channel} />
       </CardContent>
     </Card>
   )

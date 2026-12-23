@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-tap-feedback"
+description = "Enables the tap_feedback command without any pre-configured scope."
+commands.allow = ["tap_feedback"]
+
+[[permission]]
+identifier = "deny-tap-feedback"
+description = "Denies the tap_feedback command without any pre-configured scope."
+commands.deny = ["tap_feedback"]

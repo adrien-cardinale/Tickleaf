@@ -19,7 +19,13 @@ export function ReminderScheduler() {
     }
     const debounce = setTimeout(schedule, SCHEDULE_DELAY_MS)
     const refresh = setInterval(schedule, RESCHEDULE_INTERVAL_MS)
+    // Timers stop with a phone app in the background: the next reminders are due for scheduling when it comes back.
+    const scheduleWhenVisible = () => {
+      if (document.visibilityState === "visible") schedule()
+    }
+    document.addEventListener("visibilitychange", scheduleWhenVisible)
     return () => {
+      document.removeEventListener("visibilitychange", scheduleWhenVisible)
       clearTimeout(debounce)
       clearInterval(refresh)
     }

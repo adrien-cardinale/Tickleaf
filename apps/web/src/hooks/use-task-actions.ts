@@ -4,6 +4,7 @@ import {
   nextOccurrence,
   type Project,
   parseQuickAdd,
+  type RecurrenceRule,
   type Task,
   todayIso,
 } from "@tickleaf/core"
@@ -12,16 +13,20 @@ import { toast } from "sonner"
 import { useWorkspace } from "@/components/workspace-context"
 import { dueLabel } from "@/lib/format"
 import { activeLanguage } from "@/lib/i18n/locale"
+import { tapFeedbackOnIos } from "@/lib/ios-native"
 import { labels } from "@/lib/labels"
 import { useDbAction } from "@/lib/queries"
+import { isIos } from "@/lib/runtime"
 import { removeProject } from "@/lib/services/projects"
 import { addQuickTask } from "@/lib/services/quick-add"
+import { setLabel } from "@/lib/services/task-labels"
 import {
   completeTask,
   completeTasks,
   createSubtask,
   deleteTask,
   deleteTasks,
+  idAfterChange,
   reopenTask,
   reopenTasks,
   reorderAmong,
@@ -29,20 +34,26 @@ import {
   rescheduleOverdue,
   restoreTasks,
   setFocus,
+  setRecurrence,
   type TaskPatch,
   updateTask,
   updateTasks,
 } from "@/lib/services/tasks"
 
-export type QuickAddContext = { due: IsoDate | null; project: Project | null; sectionId?: string | null }
+export type QuickAddContext = {
+  due: IsoDate | null
+  project: Project | null
+  sectionId?: string | null
+  labels?: string[]
+}
 
 type UndoableToast = { message: string; undo: (db: Db) => Promise<void> }
 
 function toggleMessage(task: Task): string {
   if (task.completedAt !== null) return labels.toast.reopened
-  if (task.recurrence === null) return labels.toast.completed
   const today = todayIso()
-  return labels.toast.repeated(dueLabel(nextOccurrence(task.due, task.recurrence, today), today))
+  const next = task.recurrence === null ? null : nextOccurrence(task.due, task.recurrence, today)
+  return next === null ? labels.toast.completed : labels.toast.repeated(dueLabel(next, today))
 }
 
 function idsOf(tasks: readonly Task[]): string[] {
@@ -55,7 +66,7 @@ function isDone(task: Task): boolean {
 
 export function useTaskActions() {
   const execute = useDbAction()
-  const { selectedTaskId, closeTask, clearSelection } = useWorkspace()
+  const { selectedTaskId, openTask, closeTask, clearSelection } = useWorkspace()
 
   const showUndo = ({ message, undo }: UndoableToast) => {
     toast(message, {
@@ -70,6 +81,13 @@ export function useTaskActions() {
     showUndo({ message, undo: (db) => restoreTasks(db, previous) })
   }
 
+  const changeMany = async (ids: readonly string[], change: (db: Db) => Promise<Task[]>) => {
+    if (ids.length > 1) clearSelection()
+    const previous = await execute(change)
+    if (ids.length < 2 || !previous || previous.length === 0) return
+    showUndo({ message: labels.toast.updatedMany(previous.length), undo: (db) => restoreTasks(db, previous) })
+  }
+
   return {
     toggle: async (task: Task) => {
       const done = task.completedAt !== null
@@ -77,6 +95,7 @@ export function useTaskActions() {
         done ? [await reopenTask(db, task.id)] : await completeTask(db, task.id),
       )
       if (!previous) return
+      if (!done && isIos()) tapFeedbackOnIos()
       showUndo({ message: toggleMessage(task), undo: (db) => restoreTasks(db, previous) })
     },
 
@@ -96,6 +115,7 @@ export function useTaskActions() {
         due: context.due,
         projectId: context.project?.id ?? null,
         sectionId: context.sectionId ?? null,
+        labels: context.labels,
       }
       const outcome = await execute((db) => addQuickTask(db, parsed, defaults))
       if (!outcome) return false
@@ -113,8 +133,16 @@ export function useTaskActions() {
     },
 
     update: async (id: string, patch: TaskPatch) => {
-      await execute((db) => updateTask(db, id, patch))
+      const previous = await execute((db) => updateTask(db, id, patch))
+      const currentId = previous ? idAfterChange(previous) : id
+      if (currentId !== id && selectedTaskId === id) openTask(currentId)
     },
+
+    repeat: (ids: readonly string[], rule: RecurrenceRule | null) =>
+      changeMany(ids, (db) => setRecurrence(db, ids, rule)),
+
+    label: (ids: readonly string[], name: string, present: boolean) =>
+      changeMany(ids, (db) => setLabel(db, ids, name, present)),
 
     reorder: async (orderedIds: readonly string[]) => {
       await execute((db) => reorderTasks(db, orderedIds))

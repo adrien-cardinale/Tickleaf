@@ -2,15 +2,17 @@ import {
   type DatedTask,
   DEFAULT_PRIORITY,
   type DueTime,
+  dueForRule,
   type IsoDate,
   isDueTime,
   isOverdue,
-  isSameRule,
+  isSameCadence,
   movedReminder,
   nextRepetition,
   type Place,
   type Priority,
   type Recurrence,
+  type RecurrenceRule,
   type RemindedTask,
   recurrenceRule,
   rescheduledToToday,
@@ -18,11 +20,14 @@ import {
   type TaskLink,
   todayIso,
 } from "@tickleaf/core"
-import { type Db, tasks } from "@tickleaf/db"
+import { type Db, type TaskRow, taskOverlays, tasks } from "@tickleaf/db"
 import { and, desc, eq, inArray, isNotNull, isNull, lte, max, or, type SQL } from "@tickleaf/db/orm"
 import { labels } from "@/lib/labels"
 import { deviceTimeZone, newId, nowIso, touched } from "./clock"
+import { changesTo, hasPersonalValue, isEmptyPatch, newOverlay, saveOverlay, splitPatch } from "./personal-fields"
+import { type Relocation, relocateTask, undoRelocation } from "./relocation"
 import { insertAmongSiblings, positionChanges } from "./reordering"
+import { spaceOfNewTask, spaceOfProject } from "./spaces-of-rows"
 
 export type NewTask = {
   title: string
@@ -61,7 +66,15 @@ export type TaskPatch = Partial<
   >
 >
 
-type StoredTaskPatch = TaskPatch & Partial<Pick<Task, "dueTimeZone">>
+type StoredTaskPatch = TaskPatch & Partial<Pick<TaskRow, "dueTimeZone" | "completedAt" | "deletedAt">>
+
+/** A task as it was before a change, with what an undo needs: the fields that changed, or its new copy elsewhere. */
+export type TaskSnapshot = Task & { changed?: string[]; relocation?: Relocation }
+
+/** The id a task answers to after the change that returned this snapshot. */
+export function idAfterChange({ id, relocation }: TaskSnapshot): string {
+  return relocation?.tasks.find(([from]) => from === id)?.[1] ?? id
+}
 
 const notDeleted = isNull(tasks.deletedAt)
 
@@ -88,12 +101,16 @@ export async function listCompletedTasks(db: Db): Promise<Task[]> {
     .orderBy(desc(tasks.completedAt))
 }
 
-export async function getTask(db: Db, id: string): Promise<Task | null> {
+async function getTaskRow(db: Db, id: string): Promise<TaskRow | null> {
   const [task] = await db
     .select()
     .from(tasks)
     .where(alive(eq(tasks.id, id)))
   return task ?? null
+}
+
+export function getTask(db: Db, id: string): Promise<Task | null> {
+  return getTaskRow(db, id)
 }
 
 async function nextPosition(db: Db): Promise<number> {
@@ -140,12 +157,15 @@ export async function createTask(db: Db, input: NewTask): Promise<Task> {
     labels: input.labels ?? [],
     links: input.links ?? [],
     assigneeId: input.assigneeId ?? null,
-    spaceId: null,
+    spaceId: await spaceOfNewTask(db, input),
     source: null,
     createdAt: timestamp,
     updatedAt: timestamp,
   }
   await db.insert(tasks).values(task)
+  if (task.spaceId !== null && hasPersonalValue(task)) {
+    await db.insert(taskOverlays).values(newOverlay(task.id, task, timestamp))
+  }
   return task
 }
 
@@ -153,8 +173,8 @@ export async function createSubtask(db: Db, parentId: string, title: string): Pr
   return createTask(db, { title, due: null, projectId: null, parentId })
 }
 
-async function requireTask(db: Db, id: string): Promise<Task> {
-  const task = await getTask(db, id)
+async function requireTask(db: Db, id: string): Promise<TaskRow> {
+  const task = await getTaskRow(db, id)
   if (!task) throw new Error(labels.errors.taskNotFound(id))
   return task
 }
@@ -183,8 +203,11 @@ function recurrenceAfter(previous: Task, patch: TaskPatch): Recurrence | null {
   const recurrence = patch.recurrence === undefined ? previous.recurrence : patch.recurrence
   if (recurrence === null) return null
   const keepsDue = patch.due === undefined || patch.due === previous.due
-  const keepsRule = previous.recurrence !== null && isSameRule(previous.recurrence, recurrence)
-  return keepsDue && keepsRule ? previous.recurrence : recurrenceRule(recurrence)
+  const anchorDay = previous.recurrence?.anchorDay
+  const keepsAnchor = keepsDue && previous.recurrence !== null && isSameCadence(previous.recurrence, recurrence)
+  return keepsAnchor && anchorDay !== undefined
+    ? { ...recurrenceRule(recurrence), anchorDay }
+    : recurrenceRule(recurrence)
 }
 
 function withAnchorChecked(previous: Task, patch: StoredTaskPatch): StoredTaskPatch {
@@ -197,22 +220,70 @@ function checkedPatch(previous: Task, patch: TaskPatch): StoredTaskPatch {
   return withAnchorChecked(previous, withSectionCleared(previous, withReminderFollowingDue(previous, timed)))
 }
 
-export async function updateTask(db: Db, id: string, patch: TaskPatch): Promise<Task> {
-  const previous = await requireTask(db, id)
+// On a shared task, a change of personal fields alone leaves the row untouched for the other members.
+async function writeTask(db: Db, previous: TaskRow, patch: StoredTaskPatch, stamp = touched()): Promise<TaskSnapshot> {
+  const changes = changesTo(previous, patch)
+  const snapshot = { ...previous, changed: Object.keys(changes) }
+  const { personal, shared } = splitPatch(changes)
+  const onlyPersonal = previous.spaceId !== null && isEmptyPatch(shared)
+  if (onlyPersonal && isEmptyPatch(personal)) return snapshot
   await db
     .update(tasks)
-    .set({ ...checkedPatch(previous, patch), ...touched() })
-    .where(eq(tasks.id, id))
+    .set({ ...changes, ...(onlyPersonal ? {} : stamp) })
+    .where(eq(tasks.id, previous.id))
+  if (previous.spaceId !== null && !isEmptyPatch(personal)) await saveOverlay(db, previous.id, personal)
+  return snapshot
+}
+
+export async function updateTask(db: Db, id: string, patch: TaskPatch): Promise<TaskSnapshot> {
+  const previous = await requireTask(db, id)
+  const checked = checkedPatch(previous, patch)
+  if (patch.projectId === undefined || patch.projectId === previous.projectId) return writeTask(db, previous, checked)
+  const spaceId = await spaceOfProject(db, patch.projectId)
+  if (spaceId === previous.spaceId) return writeTask(db, previous, checked)
+  return { ...previous, relocation: await relocateTask(db, previous, spaceId, checked) }
+}
+
+// A task that changes space takes its subtasks along: those selected with it must come after it, and are done by then.
+async function parentsFirst(db: Db, ids: readonly string[]): Promise<string[]> {
+  const selected = new Set(ids)
+  const rows = await db
+    .select({ id: tasks.id, parentId: tasks.parentId })
+    .from(tasks)
+    .where(inArray(tasks.id, [...ids]))
+  const followers = new Set(rows.filter((row) => selected.has(row.parentId ?? "")).map((row) => row.id))
+  return [...ids.filter((id) => !followers.has(id)), ...ids.filter((id) => followers.has(id))]
+}
+
+export async function updateTasks(db: Db, ids: readonly string[], patch: TaskPatch): Promise<TaskSnapshot[]> {
+  const previous: TaskSnapshot[] = []
+  const relocated = new Set<string>()
+  for (const id of patch.projectId === undefined ? ids : await parentsFirst(db, ids)) {
+    if (relocated.has(id)) continue
+    const snapshot = await updateTask(db, id, patch)
+    for (const [from] of snapshot.relocation?.tasks ?? []) relocated.add(from)
+    previous.push(snapshot)
+  }
   return previous
 }
 
-export async function updateTasks(db: Db, ids: readonly string[], patch: TaskPatch): Promise<Task[]> {
-  const previous: Task[] = []
-  for (const id of ids) previous.push(await updateTask(db, id, patch))
+/** Repeats the tasks, or stops when rule is null. A task moves to the first day named by a new rule. */
+export async function setRecurrence(
+  db: Db,
+  ids: readonly string[],
+  rule: RecurrenceRule | null,
+  today: IsoDate = todayIso(),
+): Promise<TaskSnapshot[]> {
+  const previous: TaskSnapshot[] = []
+  for (const id of ids) {
+    const task = await requireTask(db, id)
+    const patch = rule === null ? { recurrence: null } : { recurrence: rule, due: dueForRule(task, rule, today) }
+    previous.push(await updateTask(db, id, patch))
+  }
   return previous
 }
 
-export async function setFocus(db: Db, ids: readonly string[], focusDate: IsoDate | null): Promise<Task[]> {
+export async function setFocus(db: Db, ids: readonly string[], focusDate: IsoDate | null): Promise<TaskSnapshot[]> {
   return updateTasks(db, ids, { focusDate })
 }
 
@@ -251,13 +322,15 @@ export async function reorderAmong(db: Db, orderedIds: readonly string[]): Promi
   await writePositions(db, pickInOrder(await listAllTasks(db), orderedIds))
 }
 
-function repeatedPatch(task: Task, current: Recurrence, today: IsoDate): StoredTaskPatch {
-  const { due, recurrence } = nextRepetition(task.due, current, today)
+function repeatedPatch(task: Task, today: IsoDate): StoredTaskPatch | null {
+  const repetition = task.recurrence === null ? null : nextRepetition(task.due, task.recurrence, today)
+  if (repetition === null) return null
+  const { due, recurrence } = repetition
   const next = { due, dueTime: task.dueTime, dueTimeZone: task.dueTimeZone }
   return { ...withDueMoved({ ...task, due: task.due ?? today }, next), recurrence, focusDate: null }
 }
 
-async function markSubtasks(db: Db, parentId: string, completedAt: string | null): Promise<Task[]> {
+async function markSubtasks(db: Db, parentId: string, completedAt: string | null): Promise<TaskSnapshot[]> {
   const pending = completedAt === null ? isNotNull(tasks.completedAt) : isNull(tasks.completedAt)
   const previous = await db
     .select()
@@ -273,33 +346,22 @@ async function markSubtasks(db: Db, parentId: string, completedAt: string | null
         previous.map((task) => task.id),
       ),
     )
-  return previous
+  return previous.map((task) => ({ ...task, changed: ["completedAt"] }))
 }
 
-export async function completeTask(db: Db, id: string, today: IsoDate = todayIso()): Promise<Task[]> {
+export async function completeTask(db: Db, id: string, today: IsoDate = todayIso()): Promise<TaskSnapshot[]> {
   const previous = await requireTask(db, id)
-  if (previous.recurrence !== null) {
-    await db
-      .update(tasks)
-      .set({ ...repeatedPatch(previous, previous.recurrence, today), ...touched() })
-      .where(eq(tasks.id, id))
-    return [previous, ...(await markSubtasks(db, id, null))]
+  const repeated = repeatedPatch(previous, today)
+  if (repeated !== null) {
+    return [await writeTask(db, previous, repeated), ...(await markSubtasks(db, id, null))]
   }
   const timestamp = nowIso()
-  await db
-    .update(tasks)
-    .set({ completedAt: timestamp, ...touched(timestamp) })
-    .where(eq(tasks.id, id))
-  return [previous, ...(await markSubtasks(db, id, timestamp))]
+  const completed = await writeTask(db, previous, { completedAt: timestamp }, touched(timestamp))
+  return [completed, ...(await markSubtasks(db, id, timestamp))]
 }
 
-export async function reopenTask(db: Db, id: string): Promise<Task> {
-  const previous = await requireTask(db, id)
-  await db
-    .update(tasks)
-    .set({ completedAt: null, ...touched() })
-    .where(eq(tasks.id, id))
-  return previous
+export async function reopenTask(db: Db, id: string): Promise<TaskSnapshot> {
+  return writeTask(db, await requireTask(db, id), { completedAt: null })
 }
 
 async function isOpen(db: Db, id: string): Promise<boolean> {
@@ -307,16 +369,20 @@ async function isOpen(db: Db, id: string): Promise<boolean> {
   return task !== null && task.completedAt === null
 }
 
-export async function completeTasks(db: Db, ids: readonly string[], today: IsoDate = todayIso()): Promise<Task[]> {
-  const previous: Task[] = []
+export async function completeTasks(
+  db: Db,
+  ids: readonly string[],
+  today: IsoDate = todayIso(),
+): Promise<TaskSnapshot[]> {
+  const previous: TaskSnapshot[] = []
   for (const id of ids) {
     if (await isOpen(db, id)) previous.push(...(await completeTask(db, id, today)))
   }
   return previous
 }
 
-export async function reopenTasks(db: Db, ids: readonly string[]): Promise<Task[]> {
-  const previous: Task[] = []
+export async function reopenTasks(db: Db, ids: readonly string[]): Promise<TaskSnapshot[]> {
+  const previous: TaskSnapshot[] = []
   for (const id of ids) {
     const task = await getTask(db, id)
     if (task !== null && task.completedAt !== null) previous.push(await reopenTask(db, id))
@@ -324,7 +390,7 @@ export async function reopenTasks(db: Db, ids: readonly string[]): Promise<Task[
   return previous
 }
 
-export async function deleteTask(db: Db, id: string): Promise<Task[]> {
+export async function deleteTask(db: Db, id: string): Promise<TaskSnapshot[]> {
   const previous = await db
     .select()
     .from(tasks)
@@ -340,34 +406,48 @@ export async function deleteTask(db: Db, id: string): Promise<Task[]> {
         previous.map((task) => task.id),
       ),
     )
-  return previous
+  return previous.map((task) => ({ ...task, changed: ["deletedAt"] }))
 }
 
-export async function deleteTasks(db: Db, ids: readonly string[]): Promise<Task[]> {
-  const previous: Task[] = []
+export async function deleteTasks(db: Db, ids: readonly string[]): Promise<TaskSnapshot[]> {
+  const previous: TaskSnapshot[] = []
   for (const id of ids) previous.push(...(await deleteTask(db, id)))
   return previous
 }
 
-export async function rescheduleOverdue(db: Db, now: Date): Promise<Task[]> {
+export async function rescheduleOverdue(db: Db, now: Date): Promise<TaskSnapshot[]> {
   const dueByToday = alive(and(isNull(tasks.completedAt), isNotNull(tasks.due), lte(tasks.due, todayIso(now))))
   const candidates = await db.select().from(tasks).where(dueByToday)
-  const previous = candidates.filter((task) => isOverdue(task, now))
   const stamp = touched()
-  for (const task of previous) {
-    await db
-      .update(tasks)
-      .set({ ...withAnchorChecked(task, withDueMoved(task, rescheduledToToday(task, now))), ...stamp })
-      .where(eq(tasks.id, task.id))
+  const previous: TaskSnapshot[] = []
+  for (const task of candidates.filter((candidate) => isOverdue(candidate, now))) {
+    const patch = withAnchorChecked(task, withDueMoved(task, rescheduledToToday(task, now)))
+    previous.push(await writeTask(db, task, patch, stamp))
   }
   return previous
 }
 
-export async function restoreTask(db: Db, snapshot: Task): Promise<void> {
-  const restored = { ...snapshot, deletedAt: null, ...touched() }
-  await db.insert(tasks).values(restored).onConflictDoUpdate({ target: tasks.id, set: restored })
+const BOOKKEEPING_FIELDS = ["id", "createdAt", "updatedAt", "syncVersion", "spaceId", "clocks", "changed", "relocation"]
+
+function restoredFields({ changed, ...snapshot }: TaskSnapshot): StoredTaskPatch {
+  const kept = Object.entries(snapshot).filter(([field]) =>
+    changed ? changed.includes(field) : !BOOKKEEPING_FIELDS.includes(field),
+  )
+  return Object.fromEntries(kept) as StoredTaskPatch
 }
 
-export async function restoreTasks(db: Db, snapshots: readonly Task[]): Promise<void> {
+async function insertAgain(db: Db, { changed: _, relocation: __, ...task }: TaskSnapshot): Promise<void> {
+  // The rows of a shared list leave the device when its owner leaves the space: nothing to bring back then.
+  if (task.spaceId === null) await db.insert(tasks).values({ ...task, deletedAt: null, ...touched() })
+}
+
+export async function restoreTask(db: Db, snapshot: TaskSnapshot): Promise<void> {
+  if (snapshot.relocation) return undoRelocation(db, snapshot.relocation)
+  const [current] = await db.select().from(tasks).where(eq(tasks.id, snapshot.id))
+  if (!current) return insertAgain(db, snapshot)
+  await writeTask(db, current, { ...restoredFields(snapshot), deletedAt: null })
+}
+
+export async function restoreTasks(db: Db, snapshots: readonly TaskSnapshot[]): Promise<void> {
   for (const snapshot of snapshots) await restoreTask(db, snapshot)
 }
