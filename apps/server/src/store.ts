@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite"
 import { mkdirSync } from "node:fs"
 import { dirname } from "node:path"
+import { createFileStore, type FileStore } from "./file-store"
 import { prepareSchema } from "./schema"
 
 export const MAX_PAGE_BYTES = 8 * 1024 * 1024
@@ -25,6 +26,7 @@ export type Store = {
   status(userId: string): LogStatus
   deleteThrough(userId: string, through: number): CompactResult
   deleteUser(userId: string): void
+  files: FileStore
   close(): void
 }
 
@@ -35,13 +37,17 @@ export const DEFAULT_MAX_USER_BYTES = 512 * 1024 * 1024
 export const DEFAULT_MAX_TOTAL_BYTES = 10 * 1024 * 1024 * 1024
 const SNAPSHOT_QUOTA_FACTOR = 2
 
-type UserRow = { secret_hash: string; log_id: string; used_bytes: number }
+type UserRow = { secret_hash: string; log_id: string; used_bytes: number; file_bytes: number }
 type MetaRow = { seq: number; size: number }
 
 export function hashesMatch(expected: string, actual: string): boolean {
   const left = Buffer.from(expected)
   const right = Buffer.from(actual)
   return left.length === right.length && crypto.timingSafeEqual(left, right)
+}
+
+function storedBytesOf(user: UserRow | null): number {
+  return (user?.used_bytes ?? 0) + (user?.file_bytes ?? 0)
 }
 
 function createLogId(): string {
@@ -78,7 +84,9 @@ export function openStore(
   // Un compte existant peut encore se compacter sur un relais plein : le journal garde l'ancien et le nouveau à la fois.
   const snapshotHeadroom = maxUserBytes > 0 ? Math.min(maxUserBytes, maxTotalBytes) : maxTotalBytes
 
-  const findUser = db.query<UserRow, [string]>("select secret_hash, log_id, used_bytes from users where id = ?")
+  const findUser = db.query<UserRow, [string]>(
+    "select secret_hash, log_id, used_bytes, file_bytes from users where id = ?",
+  )
   const findDeleted = db.query<{ secret_hash: string }, [string]>(
     "select secret_hash from deleted_accounts where id = ?",
   )
@@ -123,9 +131,14 @@ export function openStore(
     return null
   }
 
+  // Les appareils décident de compacter d'après la place du journal seul : celle des fichiers en est déjà retirée.
+  function logShareOf(user: UserRow | null): number {
+    return maxUserBytes > 0 ? Math.max(1, maxUserBytes - (user?.file_bytes ?? 0)) : maxUserBytes
+  }
+
   function refuseSize(user: UserRow | null, addedBytes: number, snapshot: boolean): WriteRefusal | null {
     const userLimit = snapshot ? maxUserBytes * SNAPSHOT_QUOTA_FACTOR : maxUserBytes
-    if (maxUserBytes > 0 && (user?.used_bytes ?? 0) + addedBytes > userLimit) return { kind: "quota-exceeded" }
+    if (maxUserBytes > 0 && storedBytesOf(user) + addedBytes > userLimit) return { kind: "quota-exceeded" }
     const totalLimit = snapshot && user ? maxTotalBytes + snapshotHeadroom : maxTotalBytes
     if (maxTotalBytes > 0 && occupiedBytes() + addedBytes > totalLimit) return { kind: "server-full" }
     return null
@@ -192,11 +205,12 @@ export function openStore(
         logId: user?.log_id ?? null,
         lastSeq: lastSeqOf(userId),
         usedBytes: user?.used_bytes ?? 0,
-        maxBytes: maxUserBytes,
+        maxBytes: logShareOf(user),
       }
     },
     deleteThrough: (userId, through) => compactTransaction(userId, through),
     deleteUser: (userId) => deleteUserTransaction(userId),
+    files: createFileStore(db, { maxUserBytes, maxTotalBytes, occupiedBytes }),
     close: () => db.close(),
   }
 }

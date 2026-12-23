@@ -1,80 +1,43 @@
-import { useQueryClient } from "@tanstack/react-query"
 import type { Attachment, Task } from "@tickleaf/core"
-import { Download, FileText, Image, LoaderCircle, Plus, X } from "lucide-react"
+import { Download, FileText, LoaderCircle, Plus, X } from "lucide-react"
 import { type ChangeEvent, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { downloadBlob } from "@/lib/download"
-import { displayBlob, fileDisplay, fileSize, fileTypeName } from "@/lib/file-display"
+import { fileSize, fileTypeName } from "@/lib/file-display"
+import { useFileSyncState } from "@/lib/files/file-sync-store"
+import type { ImagePreview } from "@/lib/files/image-preview"
+import { useAttachmentActions, useAttachments, useImagePreview } from "@/lib/files/use-attachments"
 import { labels } from "@/lib/labels"
-import { settleLocalWrite, useAttachments } from "@/lib/queries"
-import { isTauri } from "@/lib/runtime"
-import { type TaskFiles, taskFiles } from "@/lib/task-files"
 
 const text = labels.files
 
-type Preview = { name: string; url: string }
+type OpenedImage = { name: string; image: ImagePreview }
 
 function describe(error: unknown): { description: string } {
-  return { description: error instanceof Error ? error.message : String(error) }
+  return { description: error instanceof Error ? error.message : labels.boot.unexpected }
 }
 
-async function readContent(files: TaskFiles, attachment: Attachment): Promise<Uint8Array | null> {
-  try {
-    const bytes = await files.read(attachment)
-    if (bytes === null) toast.info(text.missing)
-    return bytes
-  } catch (error) {
-    toast.error(text.openFailed, describe(error))
-    return null
-  }
+function confirmSaved(path: string | null): void {
+  if (path !== null) toast.success(text.saved, { description: path })
 }
 
-async function saveFile(attachment: Attachment, bytes: Uint8Array): Promise<void> {
-  try {
-    const saved = await downloadBlob(new Blob([new Uint8Array(bytes)]), attachment.name)
-    if (saved.path !== null) toast.success(text.saved, { description: saved.path })
-  } catch (error) {
-    toast.error(text.openFailed, describe(error))
-  }
-}
-
-const TAB_URL_LIFETIME_MS = 60_000
-
-function openInTab(attachment: Attachment, bytes: Uint8Array): boolean {
-  if (isTauri()) return false
-  const url = URL.createObjectURL(displayBlob(attachment, bytes))
-  setTimeout(() => URL.revokeObjectURL(url), TAB_URL_LIFETIME_MS)
-  return window.open(url, "_blank") !== null
-}
-
-function PreviewDialog({ preview, onClose }: { preview: Preview | null; onClose: () => void }) {
+function ImageDialog({ opened, onClose }: { opened: OpenedImage | null; onClose: () => void }) {
   useEffect(() => {
-    if (preview !== null) return () => URL.revokeObjectURL(preview.url)
-  }, [preview])
+    if (opened !== null) return () => opened.image.release()
+  }, [opened])
   return (
-    <Dialog open={preview !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={opened !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader className="pr-8 text-left">
-          <DialogTitle className="leading-snug [overflow-wrap:anywhere]">{preview?.name}</DialogTitle>
+          <DialogTitle className="leading-snug [overflow-wrap:anywhere]">{opened?.name}</DialogTitle>
           <DialogDescription className="sr-only">{text.previewDescription}</DialogDescription>
         </DialogHeader>
-        {preview && (
+        {opened && (
           <img
-            src={preview.url}
-            alt={preview.name}
+            src={opened.image.url}
+            alt={opened.name}
             className="mx-auto max-h-[70dvh] max-w-full rounded-lg object-contain"
           />
         )}
@@ -83,73 +46,71 @@ function PreviewDialog({ preview, onClose }: { preview: Preview | null; onClose:
   )
 }
 
-type RemoveDialogProps = { attachment: Attachment | null; onClose: () => void; onConfirm: (file: Attachment) => void }
+function FileThumbnail({ attachment, busy }: { attachment: Attachment; busy: boolean }) {
+  const { url } = useImagePreview(attachment)
+  if (busy) return <LoaderCircle className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />
+  if (url !== null) return <img src={url} alt="" className="size-9 rounded-lg object-cover" />
+  return <FileText className="size-4 text-muted-foreground" aria-hidden="true" />
+}
 
-function RemoveDialog({ attachment, onClose, onConfirm }: RemoveDialogProps) {
-  return (
-    <AlertDialog open={attachment !== null} onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle className="[overflow-wrap:anywhere]">
-            {text.removeTitle(attachment?.name ?? "")}
-          </AlertDialogTitle>
-          <AlertDialogDescription>{text.removeDescription}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{text.cancel}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={() => attachment && onConfirm(attachment)}>
-            {text.confirmRemove}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  )
+function useFileStatus(id: string): string | null {
+  const { report } = useFileSyncState()
+  if (report?.missing.includes(id)) return text.missing
+  return report?.waiting.includes(id) ? text.waiting : null
 }
 
 type FileItemProps = {
   attachment: Attachment
-  available: boolean
+  busy: boolean
   onOpen: () => void
   onSave: () => void
   onRemove: () => void
 }
 
-function FileItem({ attachment, available, onOpen, onSave, onRemove }: FileItemProps) {
-  const { name, size } = attachment
-  const Icon = fileDisplay(attachment) === "image" ? Image : FileText
+function FileItem({ attachment, busy, onOpen, onSave, onRemove }: FileItemProps) {
+  const { id, name, size } = attachment
+  const status = useFileStatus(id)
   return (
     <li className="flex min-w-0 items-center gap-0.5 rounded-2xl bg-app pr-1">
       <button
         type="button"
         onClick={onOpen}
-        disabled={!available}
-        aria-label={text.open(name)}
-        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        disabled={busy}
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl py-1.5 pr-1 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <span className="grid size-9 shrink-0 place-items-center">
+          <FileThumbnail attachment={attachment} busy={busy} />
+        </span>
         <span className="min-w-0">
-          <span className="block truncate text-[13px] font-medium">{name}</span>
-          <span className="block text-xs text-muted-foreground">
+          <span className="sr-only">{text.open(name)}</span>
+          <span className="block truncate text-[13px] font-medium" title={name} aria-hidden="true">
+            {name}
+          </span>
+          <span className="block truncate text-xs text-muted-foreground">
             {text.detail(fileTypeName(attachment), fileSize(size))}
+            {status !== null && ` · ${status}`}
           </span>
         </span>
       </button>
-      {available && (
-        <>
-          <Button variant="ghost" size="icon-sm" title={text.save(name)} aria-label={text.save(name)} onClick={onSave}>
-            <Download />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            title={text.remove(name)}
-            aria-label={text.remove(name)}
-            onClick={onRemove}
-          >
-            <X />
-          </Button>
-        </>
-      )}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        disabled={busy}
+        title={text.save(name)}
+        aria-label={text.save(name)}
+        onClick={onSave}
+      >
+        <Download />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        title={text.remove(name)}
+        aria-label={text.remove(name)}
+        onClick={onRemove}
+      >
+        <X />
+      </Button>
     </li>
   )
 }
@@ -157,6 +118,7 @@ function FileItem({ attachment, available, onOpen, onSave, onRemove }: FileItemP
 function AddFileButton({ onAdd }: { onAdd: (files: File[]) => Promise<void> }) {
   const input = useRef<HTMLInputElement>(null)
   const [adding, setAdding] = useState(false)
+  const label = adding ? text.adding : text.add
 
   const pick = async (event: ChangeEvent<HTMLInputElement>) => {
     const chosen = [...(event.target.files ?? [])]
@@ -174,8 +136,8 @@ function AddFileButton({ onAdd }: { onAdd: (files: File[]) => Promise<void> }) {
         variant="ghost"
         size="icon-sm"
         disabled={adding}
-        title={adding ? text.adding : text.add}
-        aria-label={adding ? text.adding : text.add}
+        title={label}
+        aria-label={label}
         onClick={() => input.current?.click()}
       >
         {adding ? <LoaderCircle className="animate-spin" /> : <Plus />}
@@ -184,49 +146,50 @@ function AddFileButton({ onAdd }: { onAdd: (files: File[]) => Promise<void> }) {
   )
 }
 
-export function FilesField({ task }: { task: Task }) {
-  const files = taskFiles()
-  const queryClient = useQueryClient()
-  const { data: attachments = [] } = useAttachments(task.id)
-  const [preview, setPreview] = useState<Preview | null>(null)
-  const [removing, setRemoving] = useState<Attachment | null>(null)
-  if (files === null && attachments.length === 0) return null
+/** Why the files of this task do not reach the other devices, when the server refuses them. */
+function SyncProblem({ spaceId }: { spaceId: string | null }) {
+  const { report } = useFileSyncState()
+  const message = report?.logs.find((log) => log.spaceId === spaceId)?.message ?? null
+  if (message === null) return null
+  return <p className="text-xs text-muted-foreground">{message}</p>
+}
 
-  const change = async (work: Promise<unknown>, failure: string) => {
-    try {
-      await work
-    } catch (error) {
-      toast.error(failure, describe(error))
-    }
-    await settleLocalWrite(queryClient)
-  }
+export function FilesField({ task }: { task: Task }) {
+  const actions = useAttachmentActions()
+  const { data: attachments = [] } = useAttachments(task.id)
+  const [opened, setOpened] = useState<OpenedImage | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
 
   const add = async (chosen: File[]) => {
     for (const file of chosen) {
-      const content = async () =>
-        files?.add(task.id, {
-          name: file.name,
-          contentType: file.type,
-          bytes: new Uint8Array(await file.arrayBuffer()),
-        })
-      await change(content(), text.failed(file.name))
+      await actions.add(task.id, file).catch((error: unknown) => toast.error(text.failed(file.name), describe(error)))
     }
+  }
+
+  const transfer = async (attachment: Attachment, work: () => Promise<void>, failure: string) => {
+    setBusyId(attachment.id)
+    await work().catch((error: unknown) => toast.error(failure, describe(error)))
+    setBusyId(null)
   }
 
   const open = async (attachment: Attachment) => {
-    const bytes = files && (await readContent(files, attachment))
-    if (!bytes) return
-    const display = fileDisplay(attachment)
-    if (display === "image") {
-      setPreview({ name: attachment.name, url: URL.createObjectURL(displayBlob(attachment, bytes)) })
-      return
-    }
-    if (display === "none" || !openInTab(attachment, bytes)) await saveFile(attachment, bytes)
+    const result = await actions.open(attachment)
+    if (result.kind === "image") setOpened({ name: attachment.name, image: result.preview })
+    else confirmSaved(result.path)
   }
 
-  const save = async (attachment: Attachment) => {
-    const bytes = files && (await readContent(files, attachment))
-    if (bytes) await saveFile(attachment, bytes)
+  const save = async (attachment: Attachment) => confirmSaved((await actions.save(attachment)).path)
+
+  const undoRemoval = ({ id }: Attachment) =>
+    void actions.restore(id).catch((error: unknown) => toast.error(labels.toast.failed, describe(error)))
+
+  const remove = async (attachment: Attachment) => {
+    try {
+      await actions.remove(attachment.id)
+      toast(text.removed, { action: { label: labels.toast.undo, onClick: () => undoRemoval(attachment) } })
+    } catch (error) {
+      toast.error(text.removeFailed(attachment.name), describe(error))
+    }
   }
 
   return (
@@ -235,31 +198,26 @@ export function FilesField({ task }: { task: Task }) {
         <Label asChild className="text-xs text-muted-foreground">
           <span>{text.title}</span>
         </Label>
-        {files !== null && <AddFileButton onAdd={add} />}
+        <AddFileButton onAdd={add} />
       </div>
       {attachments.length > 0 && (
-        <ul className="flex flex-col gap-1.5">
-          {attachments.map((attachment) => (
-            <FileItem
-              key={attachment.id}
-              attachment={attachment}
-              available={files !== null}
-              onOpen={() => void open(attachment)}
-              onSave={() => void save(attachment)}
-              onRemove={() => setRemoving(attachment)}
-            />
-          ))}
-        </ul>
+        <>
+          <ul className="flex flex-col gap-1.5">
+            {attachments.map((attachment) => (
+              <FileItem
+                key={attachment.id}
+                attachment={attachment}
+                busy={busyId === attachment.id}
+                onOpen={() => void transfer(attachment, () => open(attachment), text.openFailed)}
+                onSave={() => void transfer(attachment, () => save(attachment), text.saveFailed)}
+                onRemove={() => void remove(attachment)}
+              />
+            ))}
+          </ul>
+          <SyncProblem spaceId={task.spaceId} />
+        </>
       )}
-      <PreviewDialog preview={preview} onClose={() => setPreview(null)} />
-      <RemoveDialog
-        attachment={removing}
-        onClose={() => setRemoving(null)}
-        onConfirm={(attachment) => {
-          setRemoving(null)
-          if (files !== null) void change(files.remove(attachment), text.removeFailed(attachment.name))
-        }}
-      />
+      <ImageDialog opened={opened} onClose={() => setOpened(null)} />
     </div>
   )
 }

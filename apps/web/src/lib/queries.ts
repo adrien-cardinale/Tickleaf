@@ -1,12 +1,12 @@
 import { type QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { type Attachment, type Member, subtasksOf, type Task } from "@tickleaf/core"
+import { type Member, subtasksOf, type Task } from "@tickleaf/core"
 import type { Db } from "@tickleaf/db"
 import { useCallback } from "react"
 import { toast } from "sonner"
 import { displayedTasks } from "@/lib/displayed-tasks"
+import { listAttachments } from "@/lib/files/attachments"
 import { labels } from "@/lib/labels"
 import { getLocalDatabase } from "@/lib/local-db/current-database"
-import { listAttachments } from "@/lib/services/attachments"
 import { listFavoritePlaces } from "@/lib/services/favorite-places"
 import { listMembers } from "@/lib/services/members"
 import { listProjects } from "@/lib/services/projects"
@@ -115,14 +115,6 @@ export function useSections() {
 
 export function useFavoritePlaces() {
   return useQuery(favoritePlacesQuery)
-}
-
-export function useAttachments(taskId: string) {
-  const select = useCallback(
-    (attachments: Attachment[]) => attachments.filter((attachment) => attachment.taskId === taskId),
-    [taskId],
-  )
-  return useQuery({ ...attachmentsQuery, select })
 }
 
 /** The people who share the space, none for a personal task. */
