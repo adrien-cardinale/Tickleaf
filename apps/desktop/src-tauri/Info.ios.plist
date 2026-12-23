@@ -2,6 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- The deep link plugin writes it too, but only when Cargo runs its build script again: a cached build misses it. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER).tickleaf</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>tickleaf</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Tickleaf scans the QR code of your other device, and takes the pictures you attach to a task.</string>
 	<!-- The file picker of WebKit offers to record a video, and iOS stops the app without this text. -->
