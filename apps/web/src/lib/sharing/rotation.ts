@@ -3,6 +3,7 @@ import { and, eq, isNull, notInArray } from "@tickleaf/db/orm"
 import { deriveBytes, fromBase64, toBase64 } from "@/lib/crypto/envelope"
 import { generateMasterKey } from "@/lib/crypto/master-key"
 import { nowIso, touched } from "@/lib/services/clock"
+import { noteLeaversWithKey } from "./departures"
 import { isGenuineMember, type MemberKeys, memberIdOf, pairVault } from "./member-keys"
 import type { Rotation } from "./rotation-notice"
 import { purgeSpace, relabelSpace } from "./space-rows"
@@ -89,6 +90,7 @@ export async function adoptKey(db: Db, space: SpaceRow, { key, rotation }: Rotat
   }
   await relabelSpace(db, space.id, id)
   await dropMembersWithoutSeal(db, id, rotation)
+  await noteLeaversWithKey(db, id, rotation)
   return id
 }
 

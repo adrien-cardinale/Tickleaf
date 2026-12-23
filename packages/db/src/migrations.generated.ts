@@ -81,4 +81,9 @@ export const GENERATED_MIGRATIONS: readonly Migration[] = [
     when: 1798022612257,
     sql: "ALTER TABLE `tasks` ADD `created_by` text;--> statement-breakpoint\nALTER TABLE `tasks` ADD `completed_by` text;",
   },
+  {
+    tag: "0016_member-departures",
+    when: 1798039214799,
+    sql: "ALTER TABLE `members` ADD `left_from` text;",
+  },
 ]

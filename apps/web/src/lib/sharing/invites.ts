@@ -185,7 +185,7 @@ async function insertMyself(db: Db, { id, me, memberName }: Joining, others: rea
     const { name, color } = member
     await db
       .update(members)
-      .set({ name, color, publicKey: me.publicKey, deletedAt: null, ...touched() })
+      .set({ name, color, publicKey: me.publicKey, deletedAt: null, leftFrom: null, ...touched() })
       .where(eq(members.id, me.id))
   }
 }

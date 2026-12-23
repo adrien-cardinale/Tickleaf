@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import type { Space } from "@tickleaf/core"
 import { generateMasterKey } from "../crypto/master-key"
 import { seedUpdateClock } from "../services/clock"
-import { appendToLog } from "../sync/sync-transport"
+import { appendToLog, type FetchLike } from "../sync/sync-transport"
 import {
   addTask,
   closeRelays,
   family,
   invite,
   join,
+  memberNamed,
   namesIn,
   onlySpace,
   openRelay,
@@ -20,8 +21,8 @@ import {
   syncAll,
   titlesOf,
 } from "../test-support/family"
-import { SERVER_URL, syncDevice } from "../test-support/space-devices"
-import { isGone, listMembers, listSpaces, spaceVault } from "./index"
+import { readableIn, SERVER_URL, syncDevice } from "../test-support/space-devices"
+import { isGone, leaveSpace, listMembers, listSpaces, removeMember, spaceVault } from "./index"
 import { memberKeysFor } from "./member-keys"
 import { planRotation } from "./rotation"
 
@@ -82,6 +83,110 @@ describe("journal plein", () => {
     await syncAll(ana, bo)
     expect((await onlySpace(bo)).id).toBe((await onlySpace(ana)).id)
     expect(await namesIn(bo)).toEqual(["Ana", "Bo"])
+  })
+})
+
+describe("clé changée après un départ", () => {
+  test("le premier appareil qui voit le départ change la clé, sans que personne n’y pense", async () => {
+    const { ana, bo, mallory, space } = await family()
+    await leaveSpace(mallory.access, mallory.remote, space.id)
+    await syncAll(ana, bo)
+    const renewed = await onlySpace(ana)
+    expect(renewed.id).not.toBe(space.id)
+    expect((await onlySpace(bo)).id).toBe(renewed.id)
+    await addTask(bo, "Œufs")
+    await syncAll(bo, ana)
+    expect(await titlesOf(ana)).toEqual(["Lait", "Pain", "Œufs"])
+    expect(await readableIn(mallory, space)).not.toContain("Œufs")
+    // Once is enough.
+    await syncAll(ana, bo)
+    expect((await onlySpace(ana)).id).toBe(renewed.id)
+  })
+
+  test("en direct aussi : la réception du départ suffit", async () => {
+    const { ana, mallory, space } = await family()
+    await leaveSpace(mallory.access, mallory.remote, space.id)
+    await ana.engine.syncLog(space.id)
+    expect((await onlySpace(ana)).id).not.toBe(space.id)
+  })
+
+  test("deux appareils qui le font au même moment gardent une seule clé, et toutes les tâches", async () => {
+    const { ana, bo, mallory, space } = await family()
+    const tablet = await person("Ana", { masterKey: ana.masterKey })
+    await syncDevice(tablet)
+    await leaveSpace(mallory.access, mallory.remote, space.id)
+    await addTask(ana, "De Ana")
+    await addTask(bo, "De Bo")
+    await Promise.all([syncDevice(ana), syncDevice(bo), syncDevice(tablet)])
+    await syncAll(ana, bo, tablet)
+    const { id } = await onlySpace(ana)
+    expect(id).not.toBe(space.id)
+    for (const device of [ana, bo, tablet]) {
+      expect((await onlySpace(device)).id).toBe(id)
+      expect(await titlesOf(device)).toEqual(["De Ana", "De Bo", "Lait", "Pain"])
+      expect(await namesIn(device)).toEqual(["Ana", "Bo"])
+    }
+  })
+
+  test("un départ croisé par un retrait donne encore une autre clé", async () => {
+    const { ana, bo, mallory, space } = await family()
+    const zed = await person("Zed")
+    await join(zed, (await invite(ana)).link)
+    await syncAll(ana, bo, zed)
+    // Ana prepares the new key for Bo too, who leaves before she announces it.
+    let hasLeft = false
+    const slow: FetchLike = async (url, init) => {
+      const isNotice = init.method === "POST" && JSON.stringify(init.headers).includes(space.id)
+      if (isNotice && !hasLeft) {
+        hasLeft = true
+        await leaveSpace(bo.access, bo.remote, space.id)
+      }
+      return relay.fetch(url, init)
+    }
+    const first = await removeMember(
+      ana.access,
+      { ...ana.remote, fetch: slow },
+      space.id,
+      await memberNamed(ana, "Mallory"),
+    )
+    expect(hasLeft).toBe(true)
+    await syncAll(zed, ana)
+    expect((await onlySpace(ana)).id).not.toBe(first.id)
+    expect((await onlySpace(zed)).id).toBe((await onlySpace(ana)).id)
+    expect(await namesIn(ana)).toEqual(["Ana", "Zed"])
+    expect(await syncDevice(mallory).then(() => listSpaces(mallory.db))).toEqual([])
+  })
+
+  test("une coupure pendant le changement n’empêche pas la synchronisation suivante de le refaire", async () => {
+    const { ana, mallory, space } = await family()
+    await leaveSpace(mallory.access, mallory.remote, space.id)
+    ana.fetch = async (url, init) => {
+      if (init.method === "POST") throw new Error("coupure")
+      return relay.fetch(url, init)
+    }
+    await syncDevice(ana)
+    expect((await onlySpace(ana)).id).toBe(space.id)
+    ana.fetch = relay.fetch
+    await syncDevice(ana)
+    expect((await onlySpace(ana)).id).not.toBe(space.id)
+  })
+
+  test("un relais qui refuse le nouveau journal ne change rien, et n’est pas harcelé", async () => {
+    const { ana, mallory, space } = await family()
+    await leaveSpace(mallory.access, mallory.remote, space.id)
+    let refused = 0
+    ana.fetch = async (url, init) => {
+      if (init.method !== "POST" || JSON.stringify(init.headers).includes(space.id)) return relay.fetch(url, init)
+      refused += 1
+      return new Response("{}", { status: 403 })
+    }
+    await syncDevice(ana)
+    const once = refused
+    expect(once).toBeGreaterThan(0)
+    await syncDevice(ana)
+    expect((await onlySpace(ana)).id).toBe(space.id)
+    expect(refused).toBe(once)
+    expect(await titlesOf(ana)).toEqual(["Lait", "Pain"])
   })
 })
 

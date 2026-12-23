@@ -152,6 +152,8 @@ export const members = sqliteTable(
     name: text("name").notNull(),
     color: text("color").$type<ProjectColor>().notNull().default("gray"),
     publicKey: text("public_key").notNull(),
+    // The id of the space when they left it on their own, still knowing its key.
+    leftFrom: text("left_from"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
     deletedAt: text("deleted_at"),

@@ -4,13 +4,14 @@ import { deriveVault } from "@/lib/crypto/envelope"
 import { labels } from "@/lib/labels"
 import { touched } from "@/lib/services/clock"
 import type { DbAccess } from "@/lib/sync/sync-transport"
+import { revokeAllInvites } from "./invites"
 import { postToMailboxes, readMailboxes } from "./mailboxes"
 import { type MemberKeys, memberIdOf, ownMemberKeys } from "./member-keys"
 import { isFull, LogGoneError, openRemoteLog, type RemoteEntry, type RemoteLog, type SharingRemote } from "./remote-log"
 import { hasGap, memberRotation, membersIn, ownMemberRow } from "./remote-members"
 import { adoptKey, planRotation, type RotationPlan } from "./rotation"
 import { clearCut, contradict, forgetRotation, isCut, type Rotation, recordRotation } from "./rotation-notice"
-import { settleSpaces } from "./settle"
+import { settleSpaces } from "./settle-spaces"
 import { successorOf } from "./space-rows"
 import { getSpace, listMembers, requireSpace, spaceVault } from "./spaces"
 
@@ -26,8 +27,8 @@ type Notice = {
   findRotation: (entries: readonly RemoteEntry[]) => Promise<Rotation | null>
 }
 
-/** `removedId`: the member who must not get the new key. */
-export type Renewal = { space: SpaceRow; me: MemberKeys; removedId: string }
+/** `removedId`: the member who must not get the new key, if they are still on the list. */
+export type Renewal = { space: SpaceRow; me: MemberKeys; removedId: string | null }
 
 async function readState(log: RemoteLog): Promise<LogState> {
   try {
@@ -47,10 +48,17 @@ async function rotationIn(
   return memberRotation(entries, new Set(known.map(({ id }) => id)))
 }
 
-// Someone may have joined since the last sync: the log knows them before this device does.
-function everyone(local: readonly (Peer & { deletedAt: string | null })[], entries: readonly RemoteEntry[]): Peer[] {
+// Someone may have joined or left since the last sync: the log knows before this device does.
+function everyone(
+  local: readonly (Peer & { deletedAt: string | null; updatedAt: string })[],
+  entries: readonly RemoteEntry[],
+): Peer[] {
   const known = new Map(local.map((member) => [member.id, member]))
-  for (const member of membersIn(entries)) if (!known.has(member.id)) known.set(member.id, member)
+  for (const member of membersIn(entries)) {
+    const mine = known.get(member.id)
+    if (!mine) known.set(member.id, member)
+    else if (member.deletedAt !== null && member.updatedAt > mine.updatedAt) known.delete(member.id)
+  }
   return [...known.values()].filter((member) => member.deletedAt === null)
 }
 
@@ -118,6 +126,7 @@ async function earlierRotation(
 async function takeOver(db: Db, { space, removedId }: Renewal, plan: RotationPlan): Promise<SpaceRow> {
   const id = await adoptKey(db, space, plan)
   if (id === null) throw new Error(labels.sharing.errors.spaceNotFound)
+  if (removedId === null) return requireSpace(db, id)
   await db
     .update(tasks)
     .set({ assigneeId: null, ...touched() })
@@ -189,4 +198,29 @@ export async function followWinner(
     await settleSpaces(db, remote.masterKey)
     return currentSpace(db, space.id)
   })
+}
+
+/** Brings the space up to date before its key changes, as far as its log lets it. Returns it under its present id. */
+export async function refreshSpace(access: DbAccess, remote: SharingRemote, spaceId: string): Promise<SpaceRow> {
+  // Whoever has to go can make the log unreadable. Nothing is lost: every row goes to the new one.
+  await remote.syncSpace?.(spaceId).catch(() => undefined)
+  await access((db) => settleSpaces(db, remote.masterKey))
+  return access((db) => currentSpace(db, spaceId))
+}
+
+/** Closes the old log behind the new key: my links to it open nothing any more, and the new one gets every row. */
+export async function moveIn(remote: SharingRemote, old: SpaceRow, renewed: SpaceRow): Promise<void> {
+  await revokeAllInvites(remote, old).catch(() => undefined)
+  await remote.syncSpace?.(renewed.id)
+}
+
+/** Changes the key for the same members, unless one of them just did. Returns the space under its new id. */
+export async function renewKey(access: DbAccess, remote: SharingRemote, spaceId: string): Promise<SpaceRow> {
+  const space = await refreshSpace(access, remote, spaceId)
+  if (space.id !== spaceId) return space
+  const me = await access((db) => myKeysIn(db, remote.masterKey, space))
+  const result = await rotateKey(access, remote, { space, me, removedId: null })
+  if ("lostTo" in result) return followWinner(access, remote, space, result.lostTo)
+  await moveIn(remote, space, result.space)
+  return result.space
 }

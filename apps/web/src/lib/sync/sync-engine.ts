@@ -1,7 +1,7 @@
 import type { Db } from "@tickleaf/db"
 import { sql } from "@tickleaf/db/orm"
 import { labels } from "@/lib/labels"
-import type { SharingRemote } from "@/lib/sharing"
+import { needsUpkeep, type SharingRemote } from "@/lib/sharing"
 import { isCut } from "@/lib/sharing/rotation-notice"
 import { createLiveSync, type LiveSyncTimings } from "./live-sync"
 import { isLogClosed, type SyncReport, waitForNews } from "./sync-client"
@@ -174,10 +174,11 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     return keepUp(() => upkeep.maintain(remote()))
   }
 
-  // A shortened log takes no change until the upkeep has made sure that its key is still the right one.
+  // A shortened log takes no change until the upkeep has made sure that its key is still the right one, and whoever
+  // left a space can read it until its key changes.
   async function syncLog(scope: LogScope): Promise<SyncOutcome> {
     const outcome = await syncThenSettle(scope)
-    if (!outcome.ok || scope === PERSONAL_LOG || !(await access((db) => isCut(db, scope)))) return outcome
+    if (!outcome.ok || scope === PERSONAL_LOG || !(await access((db) => needsUpkeep(db, scope)))) return outcome
     return combined([outcome, ...(await maintain())])
   }
 

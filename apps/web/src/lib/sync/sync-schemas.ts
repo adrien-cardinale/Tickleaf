@@ -146,6 +146,7 @@ export const memberRowSchema = z.object({
   name: z.string(),
   color: z.enum(PROJECT_COLORS).catch(DEFAULT_PROJECT_COLOR),
   publicKey: z.string().min(1),
+  leftFrom: z.string().nullable().default(null),
 })
 
 export const taskOverlayRowSchema = z.object({

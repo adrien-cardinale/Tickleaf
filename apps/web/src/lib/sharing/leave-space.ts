@@ -8,8 +8,8 @@ import { purgeSpace } from "./space-rows"
 import { requireSpace, spaceVault } from "./spaces"
 
 /**
- * Leaves a space: its lists disappear from my devices, and the other members keep everything. They see me go, but the
- * key I had still opens the space until one of them removes me with removeMember, which changes it.
+ * Leaves a space: its lists disappear from my devices, and the other members keep everything. They see me go, and
+ * the first of their devices to see it changes the key, which I still know.
  */
 export async function leaveSpace(access: DbAccess, remote: SharingRemote, spaceId: string): Promise<void> {
   const space = await access((db) => requireSpace(db, spaceId))
@@ -28,5 +28,6 @@ async function tombstoneOf(db: Db, space: SpaceRow) {
   const me = await ownMemberRow(db, space)
   if (!me) return null
   const { updatedAt } = touched()
-  return { ...me, deletedAt: nowIso(), updatedAt, clocks: { ...me.clocks, deletedAt: updatedAt } }
+  const clocks = { ...me.clocks, deletedAt: updatedAt, leftFrom: updatedAt }
+  return { ...me, deletedAt: nowIso(), leftFrom: space.id, updatedAt, clocks }
 }
