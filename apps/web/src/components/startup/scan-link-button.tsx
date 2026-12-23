@@ -89,7 +89,7 @@ export function ScanLinkButton({ onDone }: { onDone: () => void }) {
   return (
     <>
       {overlayOpen && <ScanOverlay onCancel={giveUp} />}
-      <Button onClick={() => void run()} disabled={pending}>
+      <Button variant="outline" onClick={() => void run()} disabled={pending}>
         <ScanLine />
         {pending ? text.scanning : text.action}
       </Button>

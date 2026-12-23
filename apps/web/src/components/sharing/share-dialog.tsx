@@ -15,6 +15,7 @@ import { useMembers, useProjects, useSpaces } from "@/lib/queries"
 import { ConfirmButton } from "./confirm-button"
 import { GroupStatus } from "./group-status"
 import { InviteSection } from "./invite-section"
+import { ListLinks } from "./list-links"
 import { MembersSection } from "./members-section"
 import { ShareForm } from "./share-form"
 import { ShareInbox } from "./share-inbox"
@@ -44,14 +45,31 @@ function useStopSharing() {
   }
 }
 
-function OtherLists({ space, list }: { space: Space; list: Project | null }) {
+function useListsOf(space: Space): Project[] {
   const { data: projects = [] } = useProjects()
+  return projects.filter(({ spaceId, parentId }) => spaceId === space.id && !parentId)
+}
+
+/** Opened for the group itself, the dialog leads to its lists. */
+function GroupLists({ space }: { space: Space }) {
+  const lists = useListsOf(space)
   const { closeSharing } = useWorkspace()
-  const others = projects.filter(({ id, spaceId, parentId }) => spaceId === space.id && !parentId && id !== list?.id)
+  if (lists.length === 0) return null
+  return (
+    <section className="space-y-2">
+      <h3 className="font-semibold">{text.groupLists}</h3>
+      <ListLinks lists={lists} onOpen={closeSharing} />
+    </section>
+  )
+}
+
+function OtherLists({ space, list }: { space: Space; list: Project }) {
+  const { closeSharing } = useWorkspace()
+  const others = useListsOf(space).filter(({ id }) => id !== list.id)
   if (others.length === 0) return null
   return (
     <section className="space-y-2">
-      <h3 className="text-sm font-medium">{list ? text.otherLists : text.groupLists}</h3>
+      <h3 className="text-sm font-medium">{text.otherLists}</h3>
       <ul className="flex flex-wrap gap-2">
         {others.map((other) => (
           <li key={other.id} className="max-w-full">
@@ -97,8 +115,9 @@ function GroupPanel({ space, list, invites }: GroupPanelProps) {
         <GroupStatus spaceId={space.id} />
       </DialogHeader>
       <InviteSection spaceId={space.id} groupName={space.name} myName={myName} createsNow={invites} />
+      {!list && <GroupLists space={space} />}
       <MembersSection space={space} />
-      <OtherLists space={space} list={list} />
+      {list && <OtherLists space={space} list={list} />}
       <div className="flex flex-col items-start gap-1 border-t border-border-inner pt-3">
         {list && (
           <ConfirmButton

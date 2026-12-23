@@ -613,8 +613,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Vaši zadaci ostaju na ovom uređaju i šifrirani su ključem koji imate samo vi.",
-    createKey: "Izradi ključ",
-    haveKey: "Unesi postojeći ključ",
+    start: "Počni koristiti Tickleaf",
+    alreadyHaveKey: "Već imam ključ",
     warningTitle: "Odmah zapišite ovaj ključ",
     warningDescription: "Samo njime možete otvoriti svoje zadatke na drugom uređaju. Nitko vam ga ne može vratiti.",
     copy: "Kopiraj",
@@ -632,7 +632,6 @@ export const translation: Translation = {
     invalidServer: "Nevažeća adresa poslužitelja: mora početi s http:// ili https://",
     saveFailed: "Ključ nije moguće spremiti",
     keyGenerationFailed: "U ovom pregledniku nije moguće izraditi ključ",
-    enterKeyManually: "Upiši ključ ručno",
     scan: {
       action: "Skeniraj QR kod",
       scanning: "Skeniranje…",
@@ -1124,10 +1123,16 @@ export const translation: Translation = {
     maybeDescription: "Je li to isti popis? Ako jest, spojite ih da ostane samo jedan.",
     submit: "Spoji ih",
     keep: "Zadrži oba",
+    allTitle: (count: number) =>
+      plural(count, { one: "# popis imate dvaput", few: "# popisa imate dvaput", other: "# popisa imate dvaput" }),
+    allDescription:
+      "Spojite ih odjednom sa zajedničkim popisima: ništa se ne gubi ni ne udvostručuje, a vaši podsjetnici ostaju.",
+    all: "Spoji sve",
     done: "Popisi su spojeni",
     doneAdded: (count) => `Dodano na zajednički popis: ${tasks(count)}`,
     undo: "Poništi",
     undone: "Vaš se popis vratio",
+    undoneAll: "Vaši su se popisi vratili",
     questionTitle: "Je li to isti zadatak?",
     questionDescription: "Ovi su zadaci slični. Označite one koji su zapravo jedan te isti.",
     mine: "Vaš",

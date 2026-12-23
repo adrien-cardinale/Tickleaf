@@ -570,8 +570,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Suas tarefas ficam neste aparelho e são criptografadas com uma chave que só você tem.",
-    createKey: "Criar uma chave",
-    haveKey: "Digitar uma chave que já tenho",
+    start: "Começar a usar o Tickleaf",
+    alreadyHaveKey: "Já tenho uma chave",
     warningTitle: "Anote esta chave agora",
     warningDescription:
       "Ela é a única forma de abrir suas tarefas em outro aparelho. Ninguém pode recuperá-la para você.",
@@ -590,7 +590,6 @@ export const translation: Translation = {
     invalidServer: "Endereço do servidor inválido: comece com http:// ou https://",
     saveFailed: "Não foi possível salvar a chave",
     keyGenerationFailed: "Não é possível criar uma chave neste navegador",
-    enterKeyManually: "Digitar a chave",
     scan: {
       action: "Ler um código QR",
       scanning: "Lendo…",
@@ -1082,11 +1081,17 @@ export const translation: Translation = {
     maybeDescription: "É a mesma lista? Se for, junte as duas para ficar com uma só.",
     submit: "Juntar as duas",
     keep: "Manter as duas",
+    allTitle: (count: number) =>
+      plural(count, { one: "Você tem # lista duas vezes", other: "Você tem # listas duas vezes" }),
+    allDescription:
+      "Junte todas de uma vez com as listas compartilhadas: nada se perde nem fica duplicado, e seus lembretes continuam.",
+    all: "Juntar todas",
     done: "Agora é uma lista só",
     doneAdded: (count) =>
       `${plural(count, { one: "# tarefa adicionada", other: "# tarefas adicionadas" })} à lista compartilhada`,
     undo: "Desfazer",
     undone: "Sua lista voltou",
+    undoneAll: "Suas listas voltaram",
     questionTitle: "É a mesma tarefa?",
     questionDescription: "Estas tarefas são parecidas. Marque as que são, na verdade, uma só.",
     mine: "A sua",

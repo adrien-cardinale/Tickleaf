@@ -642,8 +642,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Jūsu uzdevumi paliek šajā ierīcē un ir šifrēti ar atslēgu, kas ir tikai jums.",
-    createKey: "Izveidot atslēgu",
-    haveKey: "Ievadīt esošu atslēgu",
+    start: "Sākt lietot Tickleaf",
+    alreadyHaveKey: "Man jau ir atslēga",
     warningTitle: "Pierakstiet šo atslēgu tagad",
     warningDescription: "Tikai ar to var atvērt jūsu uzdevumus citā ierīcē. Neviens nevarēs to atgūt jūsu vietā.",
     copy: "Kopēt",
@@ -661,7 +661,6 @@ export const translation: Translation = {
     invalidServer: "Nederīga servera adrese: tai jāsākas ar http:// vai https://",
     saveFailed: "Neizdevās saglabāt atslēgu",
     keyGenerationFailed: "Šajā pārlūkā atslēgu izveidot nevar",
-    enterKeyManually: "Ievadīt atslēgu ar roku",
     scan: {
       action: "Skenēt QR kodu",
       scanning: "Skenē…",
@@ -1163,6 +1162,15 @@ export const translation: Translation = {
     maybeDescription: "Vai tas ir viens un tas pats saraksts? Ja jā, apvienojiet tos, lai paliktu tikai viens.",
     submit: "Apvienot",
     keep: "Paturēt abus",
+    allTitle: (count: number) =>
+      plural(count, {
+        zero: "# sarakstu jums ir divreiz",
+        one: "# saraksts jums ir divreiz",
+        other: "# saraksti jums ir divreiz",
+      }),
+    allDescription:
+      "Apvienojiet tos uzreiz ar kopīgotajiem sarakstiem: nekas nepazudīs un nedublēsies, un jūsu atgādinājumi paliks.",
+    all: "Apvienot visus",
     done: "Saraksti apvienoti",
     doneAdded: (count) =>
       plural(count, {
@@ -1172,6 +1180,7 @@ export const translation: Translation = {
       }),
     undo: "Atsaukt",
     undone: "Jūsu saraksts ir atpakaļ",
+    undoneAll: "Jūsu saraksti ir atpakaļ",
     questionTitle: "Vai tas ir viens un tas pats uzdevums?",
     questionDescription: "Šie uzdevumi ir līdzīgi. Atzīmējiet tos, kas patiesībā ir viens uzdevums.",
     mine: "Jūsu",

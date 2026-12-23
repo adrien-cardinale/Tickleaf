@@ -634,8 +634,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Activitățile tale rămân pe acest dispozitiv și sunt criptate cu o cheie pe care o ai doar tu.",
-    createKey: "Creează o cheie",
-    haveKey: "Introdu o cheie existentă",
+    start: "Începe să folosești Tickleaf",
+    alreadyHaveKey: "Am deja o cheie",
     warningTitle: "Notează această cheie acum",
     warningDescription:
       "Este singura cale de a deschide activitățile tale pe alt dispozitiv. Nimeni nu o poate recupera pentru tine.",
@@ -654,7 +654,6 @@ export const translation: Translation = {
     invalidServer: "Adresa serverului nu este validă: trebuie să înceapă cu http:// sau https://",
     saveFailed: "Cheia nu a putut fi salvată",
     keyGenerationFailed: "Nu se poate crea o cheie în acest browser",
-    enterKeyManually: "Scrie cheia manual",
     scan: {
       action: "Scanează un cod QR",
       scanning: "Se scanează…",
@@ -1159,6 +1158,15 @@ export const translation: Translation = {
     maybeDescription: "Este aceeași listă? Dacă da, unește-le ca să rămână una singură.",
     submit: "Unește-le",
     keep: "Păstrează-le pe amândouă",
+    allTitle: (count: number) =>
+      plural(count, {
+        one: "Ai # listă de două ori",
+        few: "Ai # liste de două ori",
+        other: "Ai # de liste de două ori",
+      }),
+    allDescription:
+      "Unește-le dintr-o dată cu listele partajate: nimic nu se pierde și nu se dublează, iar mementourile tale rămân.",
+    all: "Unește-le pe toate",
     done: "Liste unite",
     doneAdded: (count) =>
       `${plural(count, {
@@ -1168,6 +1176,7 @@ export const translation: Translation = {
       })} la lista partajată`,
     undo: "Anulează",
     undone: "Lista ta a revenit",
+    undoneAll: "Listele tale au revenit",
     questionTitle: "Este aceeași activitate?",
     questionDescription: "Aceste activități seamănă între ele. Bifează-le pe cele care sunt, de fapt, una singură.",
     mine: "A ta",

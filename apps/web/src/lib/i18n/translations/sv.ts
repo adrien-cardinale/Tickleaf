@@ -576,8 +576,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Dina uppgifter stannar på enheten och krypteras med en nyckel som bara du har.",
-    createKey: "Skapa en nyckel",
-    haveKey: "Ange en befintlig nyckel",
+    start: "Kom igång med Tickleaf",
+    alreadyHaveKey: "Jag har redan en nyckel",
     warningTitle: "Skriv ner nyckeln nu",
     warningDescription: "Bara med den kan du öppna dina uppgifter på en annan enhet. Ingen kan ta fram den åt dig.",
     copy: "Kopiera",
@@ -595,7 +595,6 @@ export const translation: Translation = {
     invalidServer: "Ogiltig serveradress: börja med http:// eller https://",
     saveFailed: "Det går inte att spara nyckeln",
     keyGenerationFailed: "Det går inte att skapa en nyckel i den här webbläsaren",
-    enterKeyManually: "Skriv in nyckeln för hand",
     scan: {
       action: "Skanna en QR-kod",
       scanning: "Skannar…",
@@ -1084,6 +1083,11 @@ export const translation: Translation = {
     maybeDescription: "Är det samma lista? Slå i så fall ihop dem så att det bara blir en.",
     submit: "Slå ihop dem",
     keep: "Behåll båda",
+    allTitle: (count: number) =>
+      plural(count, { one: "Du har # lista två gånger", other: "Du har # listor två gånger" }),
+    allDescription:
+      "Slå ihop dem med de delade listorna på en gång: inget går förlorat eller blir dubbelt, och dina påminnelser är kvar.",
+    all: "Slå ihop alla",
     done: "Listorna är ihopslagna",
     doneAdded: (count) =>
       plural(count, {
@@ -1092,6 +1096,7 @@ export const translation: Translation = {
       }),
     undo: "Ångra",
     undone: "Din lista är tillbaka",
+    undoneAll: "Dina listor är tillbaka",
     questionTitle: "Är det samma uppgift?",
     questionDescription: "De här uppgifterna liknar varandra. Bocka för dem som är samma uppgift.",
     mine: "Din",

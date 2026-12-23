@@ -73,8 +73,7 @@ function lastStep(story: Story): Step {
     return { done: 4, phone: "marc", text: "Il n’y a plus qu’une seule liste. Chez Marc, ouvre « Courses ».", note }
   }
   if (!leaList) {
-    const text = `Chez Léa, ferme la fenêtre, touche ${button(fr.nav.projects)}, puis « Courses ».`
-    return { done: 4, phone: "lea", text, note }
+    return { done: 4, phone: "lea", text: "Chez Léa, touche « Courses ».", note }
   }
   return { done: 4, phone: null, text: "Coche ou ajoute une tâche sur un téléphone, et regarde l’autre.", note }
 }
@@ -85,10 +84,11 @@ export function nextStep(story: Story): Step {
   if (!started.lea) return { done: 0, phone: null, text: "Les deux téléphones démarrent." }
   if (isTogether(story)) return lastStep(story)
   if (isSharing(phones.marc)) {
+    const marcMerges = phones.marc.copies.length > 1 ? fr.merge.all : fr.merge.submit
     return {
       done: 3,
       phone: "marc",
-      text: `Marc avait déjà sa copie de ces listes. Touche ${button(fr.merge.submit)}, pour chacune.`,
+      text: `Marc avait déjà sa copie de ces listes. Touche ${button(marcMerges)}.`,
     }
   }
   if (isSent) return joinStep(story)

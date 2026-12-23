@@ -115,6 +115,22 @@ describe("contrôle d’une langue", () => {
     }
   })
 
+  test("signale les espaces où un signe français passerait à la ligne", () => {
+    const wrong = ["Partager « Courses »", "Est-ce la même ?", "Clé invalide : vérifiez-la", "Quitter?", "Titre: suite"]
+    const right = ["Partager «\u00a0Courses\u00a0»\u00a0?", "https://tickleaf.example.ch", "à 14:30", "Lien\u00a0:"]
+    const isRefused = (title: string) =>
+      checkTranslation("fr", { title }, sources).some(({ level }) => level === "error")
+    expect(wrong.map(isRefused)).toEqual(wrong.map(() => true))
+    expect(right.filter(isRefused)).toEqual([])
+  })
+
+  test("signale un espace devant un signe dans les autres langues", () => {
+    for (const title of ["To samo zadanie ?", "Zadanie : dom", "Lista « Dom »"]) {
+      expect([title, problems({ title }).some(({ level }) => level === "error")]).toEqual([title, true])
+    }
+    expect(problems({ title: "Seznam »Dom« in »Delo«, naciśnij ? teraz" })).toEqual([])
+  })
+
   test("signale un texte écrit dans un autre alphabet", () => {
     const title = checkTranslation("ru", { title: "Moi zadachi na den" }, sources).filter(
       ({ path }) => path === "title",

@@ -44,7 +44,7 @@ describe("geofenceTargets", () => {
         id: notificationId("t1"),
         taskId: "t1",
         title: "Imprimer le rapport",
-        body: "Vous êtes sur place : Bureau",
+        body: "Vous êtes sur place\u00a0: Bureau",
         latitude: 46.5197,
         longitude: 6.6323,
         radius: 100,

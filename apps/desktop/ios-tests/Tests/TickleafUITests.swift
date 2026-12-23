@@ -17,7 +17,7 @@ final class TickleafUITests: XCTestCase {
   func test1FollowsTheSystemLanguage() {
     app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_CH"]
     app.launch()
-    expect(element("Créer une clé"), timeout: 60)
+    expect(element("Commencer avec Tickleaf"), timeout: 60)
     capture("1-welcome-fr")
   }
 
@@ -137,11 +137,11 @@ final class TickleafUITests: XCTestCase {
   /// Creates the account when a test before this one did not get that far.
   private func launchOnToday() {
     app.launch()
-    let createKey = element("Create a key")
+    let startUsing = element("Start using Tickleaf")
     let start = Date()
-    while !todayLink.exists && !createKey.exists && Date().timeIntervalSince(start) < 60 { sleep(1) }
-    if createKey.exists {
-      createKey.tap()
+    while !todayLink.exists && !startUsing.exists && Date().timeIntervalSince(start) < 60 { sleep(1) }
+    if startUsing.exists {
+      startUsing.tap()
       tap("I wrote down my key")
       tap("Continue")
     }

@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { ChevronRight } from "lucide-react"
-import { ProjectDot } from "@/components/project-dot"
+import { ListLinks } from "@/components/sharing/list-links"
 import { MergeOffers } from "@/components/sharing/merge-offer"
 import { WelcomeLayout } from "@/components/startup/welcome-layout"
 import { Button } from "@/components/ui/button"
@@ -21,25 +20,7 @@ export function JoinedLists({ spaceId }: { spaceId: string }) {
     <WelcomeLayout title={text.welcome(name)} description={lists.length > 0 ? text.listsReady : text.listsLater}>
       <CardContent className="space-y-5">
         <MergeOffers spaceId={spaceId} />
-        {lists.length > 0 && (
-          <ul className="flex flex-col gap-2">
-            {lists.map((list) => (
-              <li key={list.id}>
-                <Link
-                  to="/project/$projectId"
-                  params={{ projectId: list.id }}
-                  className="flex min-h-12 items-center gap-3 rounded-2xl border border-border px-4 font-medium outline-none hover:bg-app focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <ProjectDot color={list.color} />
-                  <span className="min-w-0 flex-1 truncate">
-                    <bdi>{list.name}</bdi>
-                  </span>
-                  <ChevronRight className="size-4 text-muted-foreground rtl:-scale-x-100" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+        {lists.length > 0 && <ListLinks lists={lists} />}
         <Button variant="outline" className="w-full" asChild>
           <Link to="/today">{text.continue}</Link>
         </Button>

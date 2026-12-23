@@ -570,8 +570,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Задачите ви остават на това устройство и са шифровани с ключ, който имате само вие.",
-    createKey: "Създаване на ключ",
-    haveKey: "Въвеждане на съществуващ ключ",
+    start: "Започване с Tickleaf",
+    alreadyHaveKey: "Вече имам ключ",
     warningTitle: "Запишете този ключ сега",
     warningDescription:
       "Само с него ще отворите задачите си на друго устройство. Никой не може да го възстанови вместо вас.",
@@ -590,7 +590,6 @@ export const translation: Translation = {
     invalidServer: "Невалиден адрес на сървъра: трябва да започва с http:// или https://",
     saveFailed: "Ключът не може да се запази",
     keyGenerationFailed: "В този браузър не може да се създаде ключ",
-    enterKeyManually: "Въвеждане на ключа ръчно",
     scan: {
       action: "Сканиране на QR код",
       scanning: "Сканира се…",
@@ -1079,11 +1078,16 @@ export const translation: Translation = {
     maybeDescription: "Един и същ списък ли е? Ако да, обединете ги, за да остане само един.",
     submit: "Обединяване",
     keep: "Запазване и на двата",
+    allTitle: (count: number) => plural(count, { one: "Имате # списък два пъти", other: "Имате # списъка два пъти" }),
+    allDescription:
+      "Обединете ги наведнъж със споделените списъци: нищо не се губи и не се дублира, а напомнянията ви остават.",
+    all: "Обединяване на всички",
     done: "Списъците са обединени",
     doneAdded: (count) =>
       `${plural(count, { one: "# задача е добавена", other: "# задачи са добавени" })} в споделения списък`,
     undo: "Отмяна",
     undone: "Вашият списък е отново тук",
+    undoneAll: "Вашите списъци са отново тук",
     questionTitle: "Една и съща задача ли е?",
     questionDescription: "Тези задачи си приличат. Отметнете онези, които всъщност са една и съща.",
     mine: "Вашата",

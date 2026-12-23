@@ -582,8 +582,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Les teves tasques es queden en aquest dispositiu i es xifren amb una clau que només tens tu.",
-    createKey: "Crea una clau",
-    haveKey: "Introdueix una clau que ja tens",
+    start: "Comença a fer servir Tickleaf",
+    alreadyHaveKey: "Ja tinc una clau",
     warningTitle: "Apunta aquesta clau ara",
     warningDescription:
       "És l’única manera d’obrir les teves tasques en un altre dispositiu. Ningú no te la pot recuperar.",
@@ -602,7 +602,6 @@ export const translation: Translation = {
     invalidServer: "Adreça del servidor no vàlida: ha de començar per http:// o https://",
     saveFailed: "No s’ha pogut desar la clau",
     keyGenerationFailed: "No es pot crear una clau en aquest navegador",
-    enterKeyManually: "Escriu la clau a mà",
     scan: {
       action: "Escaneja un codi QR",
       scanning: "S’està escanejant…",
@@ -1096,11 +1095,17 @@ export const translation: Translation = {
     maybeDescription: "És la mateixa llista? Si ho és, ajunta-les per quedar-te’n només una.",
     submit: "Ajunta-les",
     keep: "Conserva totes dues",
+    allTitle: (count: number) =>
+      plural(count, { one: "Tens # llista dues vegades", other: "Tens # llistes dues vegades" }),
+    allDescription:
+      "Ajunta-les de cop amb les llistes compartides: no es perd ni es duplica res, i els teus recordatoris es mantenen.",
+    all: "Ajunta-les totes",
     done: "Llistes ajuntades",
     doneAdded: (count) =>
       `${plural(count, { one: "# tasca afegida", other: "# tasques afegides" })} a la llista compartida`,
     undo: "Desfés",
     undone: "Has recuperat la teva llista",
+    undoneAll: "Has recuperat les teves llistes",
     questionTitle: "És la mateixa tasca?",
     questionDescription: "Aquestes tasques s’assemblen. Marca les que en realitat són una de sola.",
     mine: "La teva",
