@@ -1,4 +1,5 @@
 export { formatAppInviteLink, type InviteLink, parseInviteLink } from "./invite-link"
+export { type ServerTrust, trustOfServer } from "./invite-server"
 export {
   acceptInvite,
   createInvite,

@@ -31,7 +31,7 @@ export function OpenedLinkPrompt({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <AlertDialog open={link !== null} onOpenChange={(open) => !open && discardDeepLink()}>
+    <AlertDialog open={link !== null} onOpenChange={(open) => !open && discardDeepLink(link?.url)}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{text.title}</AlertDialogTitle>

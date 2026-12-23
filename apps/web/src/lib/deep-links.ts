@@ -67,17 +67,18 @@ export function usePendingDeepLink(kind: DeepLinkKind): DeepLink | null {
   return useSyncExternalStore(subscribe, () => pendingDeepLink(kind))
 }
 
-export function discardDeepLink(): void {
-  setPending(null)
+/** Another link may have arrived while this one was answered: it stays. */
+export function discardDeepLink(url: string | undefined = pending?.url): void {
+  if (pending?.url === url) setPending(null)
 }
 
 export function openJoinLink(url: string): void {
   setPending({ kind: "join", url: url.trim() })
 }
 
-/** The person agreed: the invitation is accepted as soon as their account is open. */
-export function confirmJoin(memberName: string): void {
-  if (pending?.kind === "join") setPending({ ...pending, memberName })
+/** The person agreed to this invitation, not to one that arrived since: it is accepted once their account is open. */
+export function confirmJoin(url: string, memberName: string): void {
+  setPending({ kind: "join", url, memberName })
 }
 
 /** Takes the secret of an invitation out of the address bar, so that it is neither shared nor left in the history. */

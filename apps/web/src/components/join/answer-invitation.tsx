@@ -7,13 +7,15 @@ import { Button } from "@/components/ui/button"
 import { CardContent } from "@/components/ui/card"
 import { activeAccount } from "@/lib/account/account-index"
 import { useDeviceAccounts } from "@/lib/account/accounts-query"
-import { type DeepLink, discardDeepLink } from "@/lib/deep-links"
+import { getCurrentAccount } from "@/lib/account/current-account"
+import { type DeepLink, discardDeepLink, pendingDeepLink } from "@/lib/deep-links"
 import { joinGroup } from "@/lib/groups/group-actions"
 import { useMyName } from "@/lib/groups/group-queries"
 import { labels } from "@/lib/labels"
 import { projectsQuery, runDb, useSpaces } from "@/lib/queries"
 import { findOwnCopies } from "@/lib/sharing"
 import { InvitationCard, useInvitation } from "./invitation-card"
+import { ServerGate } from "./server-gate"
 
 const text = labels.join
 
@@ -32,9 +34,31 @@ function useAccountNote(): string | undefined {
   return account ? text.account(account.label) : undefined
 }
 
+function NotNow({ link }: { link: DeepLink }) {
+  const navigate = useNavigate()
+  const refuse = async () => {
+    await navigate({ to: "/today", replace: true })
+    discardDeepLink(link.url)
+  }
+  return (
+    <Button variant="ghost" className="w-full" onClick={() => void refuse()}>
+      {text.notNow}
+    </Button>
+  )
+}
+
 type AnswerInvitationProps = { link: DeepLink; onJoined: (spaceId: string) => void }
 
-export function AnswerInvitation({ link, onJoined }: AnswerInvitationProps) {
+export function AnswerInvitation(props: AnswerInvitationProps) {
+  const { link } = props
+  return (
+    <ServerGate link={link} ownServerUrl={getCurrentAccount().serverUrl} actions={<NotNow link={link} />}>
+      <Answer {...props} />
+    </ServerGate>
+  )
+}
+
+function Answer({ link, onJoined }: AnswerInvitationProps) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { data: invitation } = useInvitation(link.url)
@@ -46,10 +70,12 @@ export function AnswerInvitation({ link, onJoined }: AnswerInvitationProps) {
   const accepted = useRef(false)
 
   const open = async (spaceId: string) => {
+    // Another invitation arrived in the meantime: it is on screen now.
+    if (pendingDeepLink("join")?.url !== link.url) return
     const listId = await onlyListOf(queryClient, spaceId)
     if (listId === null) onJoined(spaceId)
     else await navigate({ to: "/project/$projectId", params: { projectId: listId }, replace: true })
-    discardDeepLink()
+    discardDeepLink(link.url)
   }
 
   const join = async (memberName: string) => {
@@ -69,11 +95,6 @@ export function AnswerInvitation({ link, onJoined }: AnswerInvitationProps) {
     accepted.current = true
     void join(link.memberName)
   })
-
-  const refuse = async () => {
-    await navigate({ to: "/today", replace: true })
-    discardDeepLink()
-  }
 
   const known = spaces.find(({ id }) => id === invitation?.spaceId)
   if (known && !busy) {
@@ -104,11 +125,7 @@ export function AnswerInvitation({ link, onJoined }: AnswerInvitationProps) {
       busy={busy}
       error={error}
       onJoin={(memberName) => void join(memberName)}
-      actions={
-        <Button variant="ghost" className="w-full" onClick={() => void refuse()}>
-          {text.notNow}
-        </Button>
-      }
+      actions={<NotNow link={link} />}
     />
   )
 }

@@ -237,7 +237,7 @@ A **space** is a group of people who share one or more lists. It has its own ran
 - **Archiving a shared list** archives it for everyone and moves its open tasks to the Inbox of the person who archives it.
 - **Reminders, focus and places** on a shared task stay personal. They travel in the personal log only. When someone moves the due date of a shared task, for instance by completing one that repeats, everyone's reminder moves with it.
 - **Invitation**: a link such as `https://<relay>/join#1.<secret>`. The part after `#` never reaches a server. The secret opens a small encrypted log that holds the space key, the space name, the name of the inviter and an expiry date (7 days by default, 90 at most). A link works for several people until it expires, is revoked, or a member is removed.
-- **Joining** needs no account on a relay: the space keeps its own address. The same person can join from several devices and appears once.
+- **Joining** needs no account on a relay: the space keeps its own address. The same person can join from several devices and appears once. Opening the link contacts the relay it names, to say who invites. When that relay is on the local network, the desktop and mobile apps ask first, and a web app served from a public address refuses.
 - **Removing a member** creates a new key and a new log. The new key is sealed for each remaining member with X25519, HKDF-SHA-256 and AES-256-GCM, and announced in the old log. The others follow at their next sync and keep the changes they made offline.
 - **Leaving** erases the space from your devices. The others keep everything.
 

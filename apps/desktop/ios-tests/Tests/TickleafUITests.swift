@@ -117,6 +117,10 @@ final class TickleafUITests: XCTestCase {
     app.open(try XCTUnwrap(URL(string: invitation)))
     let name = app.textFields["Your first name"].firstMatch
     let openLists = element("Open the lists")
+    // The server of the test is on this Mac: the app asks before it contacts it.
+    let question = element("Contact this device?")
+    waitForOne(of: [question, openLists])
+    if question.exists { tap("Continue") }
     waitForOne(of: [name, openLists])
     capture("8-invitation")
     if openLists.exists {

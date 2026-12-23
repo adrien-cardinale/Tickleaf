@@ -26,7 +26,9 @@ function FirstOpening({ onDone }: { onDone: () => void }) {
   const invitation = usePendingDeepLink("join")
   const [hasAccount, setHasAccount] = useState(false)
   if (invitation === null || hasAccount) return <Onboarding onDone={onDone} restoring={hasAccount} />
-  return <JoinWelcome link={invitation.url} onDone={onDone} onHaveAccount={() => setHasAccount(true)} />
+  return (
+    <JoinWelcome key={invitation.url} link={invitation} onDone={onDone} onHaveAccount={() => setHasAccount(true)} />
+  )
 }
 
 export function AppBoot({ boot, children }: AppBootProps) {

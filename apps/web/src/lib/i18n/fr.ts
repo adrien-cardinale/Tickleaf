@@ -1052,6 +1052,11 @@ export const fr = {
     pasteSubmit: "Ouvrir l’invitation",
     otherServer: "Cette invitation vient d’un autre serveur Tickleaf : elle s’ouvre à son adresse.",
     openThere: "Ouvrir le lien",
+    localTitle: "Contacter cet appareil ?",
+    localQuestion: (address: string) =>
+      `Cette invitation mène à un appareil de votre réseau : ${address}. Continuez seulement si vous savez que c’est un serveur Tickleaf.`,
+    localRefused: (address: string) =>
+      `Elle mène à un appareil de votre réseau : ${address}. Ce site n’y accède pas. Demandez à quelle adresse ouvrir Tickleaf.`,
   },
   merge: {
     title: (list: string) => `« ${list} » est en double`,

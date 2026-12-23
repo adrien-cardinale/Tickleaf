@@ -34,6 +34,7 @@ export type Setup = { apk: string; previousApk: string; invitation: string; devi
 
 const ADD_TASK = "Add a task"
 const PAIRING_QUESTION = "Open this account on this device?"
+const LOCAL_SERVER_QUESTION = "Contact this device?"
 const ANY_FIELD_OF_THE_TASK = /^Due date/
 const REMINDER_DELAY_MINUTES = 5
 // Time for three reminders, or for one and a restart of the phone.
@@ -380,6 +381,9 @@ export function scenariosFor(setup: Setup): Scenario[] {
     await launchOnToday()
     await swipeAway()
     await openLink(setup.invitation)
+    // The server of the test runs on this computer: the app asks before it contacts it.
+    const asked = await seeOneOf([LOCAL_SERVER_QUESTION, "Open the lists"], 90)
+    if (asked === LOCAL_SERVER_QUESTION) await tap("Continue")
     if ((await seeOneOf(["Ana invites you", "Open the lists"], 90)) === "Open the lists") {
       // The first try of this scenario joined before it failed.
       await tap("Open the lists")

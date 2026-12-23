@@ -44,12 +44,24 @@ describe("invitation ouverte dans le navigateur", () => {
   })
 
   test("ne rejoint qu’une fois le prénom donné", () => {
-    confirmJoin("Ben")
-    expect(pendingDeepLink("join")).toBeNull()
     openJoinLink(" https://tickleaf.test/join#1.secret\n")
     expect(pendingDeepLink("join")).toEqual({ kind: "join", url: "https://tickleaf.test/join#1.secret" })
-    confirmJoin("Ben")
+    confirmJoin("https://tickleaf.test/join#1.secret", "Ben")
     expect(pendingDeepLink("join")?.memberName).toBe("Ben")
+  })
+
+  test("un lien arrivé pendant la réponse n’est ni accepté ni effacé à la place du premier", () => {
+    openJoinLink("https://tickleaf.test/join#1.famille")
+    openJoinLink("https://pirate.test/join#1.piege")
+    confirmJoin("https://tickleaf.test/join#1.famille", "Ben")
+    expect(pendingDeepLink("join")).toEqual({
+      kind: "join",
+      url: "https://tickleaf.test/join#1.famille",
+      memberName: "Ben",
+    })
+    openJoinLink("https://tickleaf.test/join#1.amis")
+    discardDeepLink("https://tickleaf.test/join#1.famille")
+    expect(pendingDeepLink("join")).toEqual({ kind: "join", url: "https://tickleaf.test/join#1.amis" })
   })
 })
 

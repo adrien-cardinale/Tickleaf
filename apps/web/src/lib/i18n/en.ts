@@ -1016,6 +1016,11 @@ export const en: Dictionary = {
     pasteSubmit: "Open the invitation",
     otherServer: "This invitation comes from another Tickleaf server: it opens at its own address.",
     openThere: "Open the link",
+    localTitle: "Contact this device?",
+    localQuestion: (address: string) =>
+      `This invitation leads to a device on your network: ${address}. Only continue if you know that it is a Tickleaf server.`,
+    localRefused: (address: string) =>
+      `It leads to a device on your network: ${address}. This site doesn’t go there. Ask which address to open Tickleaf at.`,
   },
   merge: {
     title: (list: string) => `You have “${list}” twice`,
