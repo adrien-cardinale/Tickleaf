@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite"
 import { backupDatabase, backupPathOf } from "./backup"
 
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
 const SCHEMA = `
   create table if not exists users (
@@ -20,6 +20,21 @@ const SCHEMA = `
     id text primary key,
     secret_hash text not null,
     deleted_at text not null
+  );
+  create table if not exists files (
+    user_id text not null references users(id) on delete cascade,
+    id text not null,
+    chunks integer not null,
+    created_at text not null,
+    primary key (user_id, id)
+  );
+  create table if not exists file_chunks (
+    user_id text not null,
+    file_id text not null,
+    idx integer not null,
+    data blob not null,
+    primary key (user_id, file_id, idx),
+    foreign key (user_id, file_id) references files(user_id, id) on delete cascade
   );
 `
 
@@ -44,6 +59,7 @@ function migrate(db: Database): void {
     const columns = userColumns(db)
     if (!columns.has("log_id")) db.run("alter table users add column log_id text")
     db.run(BACKFILL_LOG_ID)
+    if (!columns.has("file_bytes")) db.run("alter table users add column file_bytes integer not null default 0")
     if (columns.has("used_bytes")) return
     db.run("alter table users add column used_bytes integer not null default 0")
     db.run(BACKFILL_USED_BYTES)

@@ -1,4 +1,5 @@
-"NSCameraUsageDescription" = "Tickleaf lit le QR code affiché par votre autre appareil pour ouvrir vos tâches ici.";
+"NSCameraUsageDescription" = "Tickleaf lit le QR code de votre autre appareil et prend les photos que vous joignez à une tâche.";
+"NSMicrophoneUsageDescription" = "Tickleaf enregistre le son des vidéos que vous joignez à une tâche.";
 "NSLocationWhenInUseUsageDescription" = "Tickleaf montre les tâches près de vous et remplit le lieu d’une tâche.";
 "NSLocalNetworkUsageDescription" = "Tickleaf se synchronise avec votre propre serveur quand il est sur votre réseau à la maison.";
 "NSPhotoLibraryAddUsageDescription" = "Tickleaf ajoute une image à votre photothèque quand vous choisissez de l’enregistrer.";

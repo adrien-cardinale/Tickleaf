@@ -1,4 +1,5 @@
 import { clearMasterKey } from "@/lib/crypto/key-store"
+import { eraseFileStore } from "@/lib/files/idb-file-store"
 import { createPersistence, databaseEntry } from "@/lib/local-db/persistence"
 import { createSerialQueue } from "@/lib/local-db/serial-queue"
 import {
@@ -58,5 +59,6 @@ export async function changeAccount(id: string, change: Partial<Omit<DeviceAccou
 export async function removeAccount(id: string): Promise<void> {
   await clearMasterKey(id)
   await createPersistence(databaseEntry(id)).remove()
+  await eraseFileStore(id)
   await updateAccountIndex((index) => withoutAccount(index, id))
 }

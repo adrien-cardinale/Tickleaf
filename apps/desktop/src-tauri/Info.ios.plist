@@ -3,7 +3,10 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Tickleaf scans the QR code shown by your other device to open your tasks here.</string>
+	<string>Tickleaf scans the QR code of your other device, and takes the pictures you attach to a task.</string>
+	<!-- The file picker of WebKit offers to record a video, and iOS stops the app without this text. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Tickleaf records the sound of the videos you attach to a task.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Tickleaf shows the tasks near you and fills in the place of a task.</string>
 	<key>NSLocalNetworkUsageDescription</key>

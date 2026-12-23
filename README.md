@@ -118,7 +118,7 @@ Every variable has a default. Copy `.env.example` to `.env` to change them in de
 | `DATABASE_PATH` | `./data/relay.db` | Relay SQLite database (`/app/data/relay.db` in the image). |
 | `ALLOW_SIGNUP` | `true` | `false` refuses any new key. Set it to `false` once your devices are connected. |
 | `STATIC_DIR` | `apps/web/dist` | Web build folder to serve. |
-| `MAX_USER_BYTES` | 512 MiB | Log quota per key. `0` disables the quota. |
+| `MAX_USER_BYTES` | 512 MiB | Quota per key, for the log and the files together. Files can use up to 90% of it. `0` disables the quota. |
 | `MAX_TOTAL_BYTES` | 10 GiB | Database size limit for all keys together. `0` disables it. |
 | `RATE_LIMIT_PER_MINUTE` | `300` | Requests per minute and per client IP address. IPv6 clients are counted per /64 network. `0` disables the limit. |
 | `TRUST_PROXY` | `false` | `true` reads the client address from the last `X-Forwarded-For` entry. |
@@ -164,16 +164,32 @@ All routes live under `/api`. `data` is the base64 of a sealed blob (8 MiB max p
 | `POST /api/log` | Appends `{ "data", "snapshot"? }` to the log and returns `{ "seq", "logId" }` (201). The first append from an unknown user id creates the account (403 if signups are closed); later appends need the matching secret (401 otherwise). 413 when the account quota or the relay limit is reached. `"snapshot": true` doubles the account quota, so that a full account can still compact its log. |
 | `GET /api/log?since=<seq>&limit=<n>` | Returns `{ entries: [{ seq, data }], cursor, hasMore, logId, lastSeq, usedBytes, maxBytes }` for entries after `since`. `limit` defaults to 200 and is capped at 500; a page is also capped at 8 MiB. Call again with `cursor` while `hasMore` is `true`. An unknown user id gets an empty list and a `null` `logId`. |
 | `DELETE /api/log?through=<seq>` | Deletes the entries up to and including `through` (204). `through` must be lower than `lastSeq` (400 otherwise): the last entry always stays. |
-| `DELETE /api/account` | Deletes the account and its whole log (204). The relay keeps only the user id and the secret hash. Any later read or write with this key gets a 410, so another device cannot upload the data again. |
+| `GET /api/files?after=<id>&limit=<n>` | Returns `{ files: [{ id, chunks, missing }], next, usedBytes, maxBytes }`, where `missing` lists the chunks still to upload. `usedBytes` counts the log and the files, `maxBytes` is what files may fill. Call again with `after=<next>` until `next` is `null`. |
+| `PUT /api/files/<id>/chunks/<index>?total=<n>` | Stores one sealed chunk, sent as raw bytes (4 MiB max). Sending a chunk again replaces it. 204, 409 when the log has no entry yet, 413 when files have no room left. |
+| `GET /api/files/<id>/chunks/<index>` | Returns the sealed chunk, or 404. |
+| `DELETE /api/files/<id>` | Deletes a file and its chunks (204, even when it does not exist). |
+| `DELETE /api/account` | Deletes the account, its whole log and its files (204). The relay keeps only the user id and the secret hash. Any later read or write with this key gets a 410, so another device cannot upload the data again. |
 
 - `seq` numbers the entries of each account. It always increases and is never reused. After a compaction, the log can start above 1.
 - `logId` is a random identifier created with the account. A different value means that the relay lost or replaced the log.
 - `lastSeq` is the highest `seq` of the log, `0` when it is empty.
-- `usedBytes` is the size of the stored `data`. `maxBytes` is the account quota, `0` when it is disabled.
+- `usedBytes` is the size of the stored `data`. In `GET /api/log`, `maxBytes` is the account quota minus the size of its files, `0` when the quota is disabled.
 
 The log lives in SQLite in WAL mode. A relay updated from an earlier version migrates its database on startup.
 
+Files live in the same database, so the backups made before a migration contain them too.
+
 Before a migration, the relay copies the database next to it, as `relay.db.backup-v<n>`, where `<n>` is the previous schema version. If the copy fails, for example on a full disk, the relay does not start and leaves the database unchanged. The copy needs as much free space as the database. The relay never deletes it: remove it once the new version works. To restore it, stop the relay, delete `relay.db`, `relay.db-wal` and `relay.db-shm`, then rename the copy to `relay.db`.
+
+## Attached files
+
+Only the description of a file (name, type, size, SHA-256) goes through the log. Its content is stored apart, both on the device, in an encrypted IndexedDB database, and on the relay.
+
+- A file is cut into chunks of 2 MiB, each sealed with the key of the account. The file id and the chunk number are written inside the encrypted part, and the SHA-256 is checked after the download, so a chunk that was altered, swapped or cut is refused.
+- The relay sees a random id, the number of chunks and a size rounded up to 4 KiB. It never sees the name, the type or the hash.
+- An interrupted upload resumes at the first missing chunk. Files over 1 MiB are downloaded when they are opened. The limit is 100 MB per file.
+- The content of a deleted file, or of a file whose task was deleted, is kept for a week, then erased from the devices and the relay. When the relay has no room left for a new file, this delay drops to one hour.
+- A relay from before this feature keeps working: the files then stay on the device where they were added.
 
 ## Content Security Policy
 

@@ -72,7 +72,7 @@ async function ensureOk(response: Response): Promise<void> {
   throw new SyncError(message, STATUS_KINDS[response.status] ?? "server")
 }
 
-function authorizationOf(vault: Vault): string {
+export function authorizationOf(vault: Vault): string {
   const { userId, secret } = vault.credentials
   return `Bearer ${userId}.${secret}`
 }
@@ -81,7 +81,7 @@ function networkError(): SyncError {
   return new SyncError(labels.sync.errors.network, "network")
 }
 
-function requestSignal(timeoutMs: number, interruption: AbortSignal | undefined): AbortSignal {
+export function requestSignal(timeoutMs: number, interruption: AbortSignal | undefined): AbortSignal {
   const timeout = AbortSignal.timeout(timeoutMs)
   // Safari before 17.4 lacks AbortSignal.any: there, an interruption takes effect at the next request.
   if (!interruption || !("any" in AbortSignal)) return timeout
