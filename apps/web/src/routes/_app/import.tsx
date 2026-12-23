@@ -15,14 +15,13 @@ import {
   useImportSession,
 } from "@/lib/import-session/import-session"
 import { labels } from "@/lib/labels"
+import { withUnbrokenName } from "@/lib/unbroken-name"
 
 export const Route = createFileRoute("/_app/import")({
   component: ImportPage,
 })
 
 const text = labels.importScreen
-// The name of the other app must not be cut at the end of a line, as "Microsoft To" / "Do".
-const HEADING = text.title.replace("To Do", "To\u00a0Do")
 
 type Stopped = Extract<ImportState, { step: "stopped" }>
 type ImportStoppedProps = { state: Stopped; onSignIn: () => void; onResume: () => void }
@@ -83,7 +82,11 @@ function ImportStep() {
 
 function ImportPage() {
   return (
-    <ViewPage title={HEADING} documentTitle={text.title} description={text.intro}>
+    <ViewPage
+      title={withUnbrokenName(text.title)}
+      documentTitle={text.title}
+      description={withUnbrokenName(text.intro)}
+    >
       <div className="max-w-xl">
         <ImportStep />
       </div>
