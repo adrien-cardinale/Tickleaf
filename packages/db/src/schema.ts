@@ -8,7 +8,7 @@ import type {
   Recurrence,
   TaskLink,
 } from "@tickleaf/core"
-import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core"
+import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core"
 
 // spaceId names the shared space whose log carries the row; null means the personal log.
 // clocks holds, per field, the updatedAt of its last change, so that two people can edit one row at once.
@@ -120,6 +120,8 @@ export const attachments = sqliteTable(
     size: integer("size").notNull(),
     sha256: text("sha256").notNull(),
     position: integer("position").notNull().default(0),
+    // The row that carries this file in a shared list. Only on personal rows, for my other devices to send it there.
+    movedTo: text("moved_to"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
     deletedAt: text("deleted_at"),
@@ -176,6 +178,22 @@ export const taskOverlays = sqliteTable("task_overlays", {
   deletedAt: text("deleted_at"),
   syncVersion: integer("sync_version"),
   clocks: clocks(),
+})
+
+// Contents that a space may have from this device: they were added to it here, or came from it. Anyone in a space can
+// write a row that names a file of mine by its fingerprint, and must not receive it for that. Never synchronized.
+export const fileGrants = sqliteTable(
+  "file_grants",
+  { spaceId: text("space_id").notNull(), sha256: text("sha256").notNull() },
+  (table) => [primaryKey({ columns: [table.spaceId, table.sha256] })],
+)
+
+// Where a row was copied from, when its content still has to be received from there. Never synchronized.
+export const fileOrigins = sqliteTable("file_origins", {
+  id: text("id").primaryKey(),
+  sha256: text("sha256").notNull(),
+  fromId: text("from_id").notNull(),
+  fromSpaceId: text("from_space_id"),
 })
 
 export const syncState = sqliteTable("sync_state", {

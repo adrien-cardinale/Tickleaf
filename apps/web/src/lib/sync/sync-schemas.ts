@@ -130,6 +130,7 @@ export const attachmentRowSchema = z.object({
   size: z.number().int().min(0),
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   position: z.number().int(),
+  movedTo: z.string().nullable().default(null),
 })
 
 export const spaceRowSchema = z.object({

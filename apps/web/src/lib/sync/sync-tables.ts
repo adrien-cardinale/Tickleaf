@@ -32,7 +32,10 @@ export const SYNC_TABLES = [
 export type SyncTableEntry = (typeof SYNC_TABLES)[number]
 export type SyncTableName = SyncTableEntry["name"]
 
-const personalFields: ReadonlySet<string> = new Set(PERSONAL_FIELDS)
+const HIDDEN_FIELDS: Partial<Record<SyncTableName, ReadonlySet<string>>> = {
+  tasks: new Set(PERSONAL_FIELDS),
+  attachments: new Set(["movedTo"]),
+}
 
 export function isHeldBy({ holder }: SyncTableEntry, scope: LogScope): boolean {
   return holder === "any" || (holder === "personal") === (scope === PERSONAL_LOG)
@@ -42,10 +45,11 @@ export function tablesOf(scope: LogScope): SyncTableEntry[] {
   return SYNC_TABLES.filter((entry) => isHeldBy(entry, scope))
 }
 
-/** Fields that travel in this log. What one person keeps to themselves on a shared task stays out of the space. */
+/** Fields that travel in this log. What one person keeps to themselves stays out of the space. */
 export function fieldsOf({ name, table }: SyncTableEntry, scope: LogScope): string[] {
   const fields = mergedFields(table).map(({ field }) => field)
-  return name === "tasks" && scope !== PERSONAL_LOG ? fields.filter((field) => !personalFields.has(field)) : fields
+  const hidden = scope === PERSONAL_LOG ? undefined : HIDDEN_FIELDS[name]
+  return hidden ? fields.filter((field) => !hidden.has(field)) : fields
 }
 
 export function rowsOfLog({ table }: SyncTableEntry, scope: LogScope): SQL | undefined {

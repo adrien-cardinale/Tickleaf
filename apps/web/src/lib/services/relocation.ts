@@ -12,6 +12,7 @@ import {
   tasks,
 } from "@tickleaf/db"
 import { and, inArray, isNull } from "@tickleaf/db/orm"
+import { noteCopy } from "../files/provenance"
 import { commonRows, listKeyOf, sourceForSpace, sourceInList } from "../import/source-origin"
 import { newId, newIdLike, nowIso, touched } from "./clock"
 import { changesTo, hasPersonalValue, newOverlay, PERSONAL_FIELDS } from "./personal-fields"
@@ -155,8 +156,10 @@ async function copyAttachments(db: Db, taskIds: Ids, spaceId: string | null): Pr
   const copies = rows.map((row) => ({
     ...movedRow(row, ids, spaceId),
     taskId: taskIds.get(row.taskId) ?? row.taskId,
+    movedTo: null,
   }))
   await insertInChunks(copies, (chunk) => db.insert(attachments).values(chunk))
+  for (const row of rows) await noteCopy(db, row, { id: ids.get(row.id) ?? row.id, spaceId })
   await setDeletedAt(db, attachments, idsOf(rows), nowIso())
   return pairs
 }

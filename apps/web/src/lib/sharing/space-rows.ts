@@ -1,6 +1,8 @@
 import {
   attachments,
   type Db,
+  fileGrants,
+  fileOrigins,
   members,
   projects,
   type SpaceRow,
@@ -10,7 +12,7 @@ import {
   taskOverlays,
   tasks,
 } from "@tickleaf/db"
-import { and, desc, eq, inArray, isNull, like, ne } from "@tickleaf/db/orm"
+import { and, desc, eq, inArray, isNull, like, ne, sql } from "@tickleaf/db/orm"
 import { nowIso, touched } from "@/lib/services/clock"
 
 const SPACE_TABLES = [projects, sections, tasks, attachments, members] as const
@@ -43,6 +45,8 @@ export async function relabelSpace(db: Db, from: string, to: string): Promise<vo
   for (const table of SPACE_TABLES) {
     await db.update(table).set({ spaceId: to, syncVersion: null }).where(eq(table.spaceId, from))
   }
+  await db.run(sql`update or ignore ${fileGrants} set space_id = ${to} where space_id = ${from}`)
+  await db.update(fileOrigins).set({ fromSpaceId: to }).where(eq(fileOrigins.fromSpaceId, from))
   await forgetLog(db, from)
   await forgetLog(db, to)
   await retireSpace(db, from)
@@ -56,6 +60,7 @@ export async function purgeSpace(db: Db, spaceId: string): Promise<void> {
     .set({ deletedAt: nowIso(), ...touched() })
     .where(and(inArray(taskOverlays.id, spaceTasks), isNull(taskOverlays.deletedAt)))
   for (const table of SPACE_TABLES) await db.delete(table).where(eq(table.spaceId, spaceId))
+  await db.delete(fileGrants).where(eq(fileGrants.spaceId, spaceId))
   await forgetLog(db, spaceId)
   await retireSpace(db, spaceId)
 }
