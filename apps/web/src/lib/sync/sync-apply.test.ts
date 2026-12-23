@@ -26,6 +26,11 @@ function taskRow(changes: Partial<TaskRowPayload> = {}): TaskRowPayload {
     position: 0,
     completedAt: null,
     focusDate: null,
+    labels: [],
+    links: [],
+    assigneeId: null,
+    source: null,
+    clocks: {},
     createdAt: "2026-01-01T08:00:00.000Z",
     updatedAt: "2026-01-01T08:00:00.000Z",
     deletedAt: null,
@@ -72,7 +77,17 @@ describe("applyPayload", () => {
   test("insère une ligne inconnue avec la version du serveur", async () => {
     const applied = await applyPayload(
       db,
-      { v: 1, projects: [], sections: [], favoritePlaces: [], tasks: [taskRow()] },
+      {
+        v: 1,
+        projects: [],
+        sections: [],
+        favoritePlaces: [],
+        attachments: [],
+        spaces: [],
+        members: [],
+        taskOverlays: [],
+        tasks: [taskRow()],
+      },
       4,
     )
     expect(applied).toBe(1)
@@ -80,11 +95,55 @@ describe("applyPayload", () => {
   })
 
   test("le dernier updatedAt gagne", async () => {
-    await applyPayload(db, { v: 1, projects: [], sections: [], favoritePlaces: [], tasks: [taskRow()] }, 1)
+    await applyPayload(
+      db,
+      {
+        v: 1,
+        projects: [],
+        sections: [],
+        favoritePlaces: [],
+        attachments: [],
+        spaces: [],
+        members: [],
+        taskOverlays: [],
+        tasks: [taskRow()],
+      },
+      1,
+    )
     const newer = taskRow({ title: "Arroser le basilic", updatedAt: "2026-01-03T00:00:00.000Z" })
-    await applyPayload(db, { v: 1, projects: [], sections: [], favoritePlaces: [], tasks: [newer] }, 2)
+    await applyPayload(
+      db,
+      {
+        v: 1,
+        projects: [],
+        sections: [],
+        favoritePlaces: [],
+        attachments: [],
+        spaces: [],
+        members: [],
+        taskOverlays: [],
+        tasks: [newer],
+      },
+      2,
+    )
     const older = taskRow({ title: "Version périmée", updatedAt: "2026-01-02T00:00:00.000Z" })
-    expect(await applyPayload(db, { v: 1, projects: [], sections: [], favoritePlaces: [], tasks: [older] }, 3)).toBe(0)
+    expect(
+      await applyPayload(
+        db,
+        {
+          v: 1,
+          projects: [],
+          sections: [],
+          favoritePlaces: [],
+          attachments: [],
+          spaces: [],
+          members: [],
+          taskOverlays: [],
+          tasks: [older],
+        },
+        3,
+      ),
+    ).toBe(0)
     expect(await readTask(db)).toMatchObject({ title: "Arroser le basilic", syncVersion: 2 })
   })
 
@@ -92,20 +151,72 @@ describe("applyPayload", () => {
     await db.insert(tasks).values({ ...taskRow({ title: "Local", updatedAt: "2026-01-05T00:00:00.000Z" }) })
     await applyPayload(
       db,
-      { v: 1, projects: [], sections: [], favoritePlaces: [], tasks: [taskRow({ title: "Distant" })] },
+      {
+        v: 1,
+        projects: [],
+        sections: [],
+        favoritePlaces: [],
+        attachments: [],
+        spaces: [],
+        members: [],
+        taskOverlays: [],
+        tasks: [taskRow({ title: "Distant" })],
+      },
       1,
     )
     expect(await readTask(db)).toMatchObject({ title: "Local", syncVersion: null })
   })
 
   test("propage une suppression logique, même pour une ligne inconnue", async () => {
-    await applyPayload(db, { v: 1, projects: [], sections: [], favoritePlaces: [], tasks: [taskRow()] }, 1)
+    await applyPayload(
+      db,
+      {
+        v: 1,
+        projects: [],
+        sections: [],
+        favoritePlaces: [],
+        attachments: [],
+        spaces: [],
+        members: [],
+        taskOverlays: [],
+        tasks: [taskRow()],
+      },
+      1,
+    )
     const deleted = taskRow({ updatedAt: "2026-01-02T00:00:00.000Z", deletedAt: "2026-01-02T00:00:00.000Z" })
-    await applyPayload(db, { v: 1, projects: [], sections: [], favoritePlaces: [], tasks: [deleted] }, 2)
+    await applyPayload(
+      db,
+      {
+        v: 1,
+        projects: [],
+        sections: [],
+        favoritePlaces: [],
+        attachments: [],
+        spaces: [],
+        members: [],
+        taskOverlays: [],
+        tasks: [deleted],
+      },
+      2,
+    )
     expect((await readTask(db))?.deletedAt).toBe("2026-01-02T00:00:00.000Z")
 
     const tombstone = taskRow({ id: "task-2", deletedAt: "2026-01-02T00:00:00.000Z" })
-    await applyPayload(db, { v: 1, projects: [], sections: [], favoritePlaces: [], tasks: [tombstone] }, 3)
+    await applyPayload(
+      db,
+      {
+        v: 1,
+        projects: [],
+        sections: [],
+        favoritePlaces: [],
+        attachments: [],
+        spaces: [],
+        members: [],
+        taskOverlays: [],
+        tasks: [tombstone],
+      },
+      3,
+    )
     expect((await readTask(db, "task-2"))?.deletedAt).toBe("2026-01-02T00:00:00.000Z")
   })
 
@@ -117,13 +228,25 @@ describe("applyPayload", () => {
       parentId: null,
       position: 0,
       archivedAt: null,
+      source: null,
+      clocks: {},
       createdAt: "2026-01-01T08:00:00.000Z",
       updatedAt: "2026-01-01T08:00:00.000Z",
       deletedAt: null,
     }
     await applyPayload(
       db,
-      { v: 1, projects: [project], sections: [], favoritePlaces: [], tasks: [taskRow({ projectId: "project-1" })] },
+      {
+        v: 1,
+        projects: [project],
+        sections: [],
+        favoritePlaces: [],
+        attachments: [],
+        spaces: [],
+        members: [],
+        taskOverlays: [],
+        tasks: [taskRow({ projectId: "project-1" })],
+      },
       1,
     )
     const [row] = await db.select().from(projects)
@@ -136,13 +259,29 @@ describe("applyPayload", () => {
       color: "gray" as const,
       position: 0,
       archivedAt: null,
+      source: null,
+      clocks: {},
       createdAt: "2026-01-01T08:00:00.000Z",
       updatedAt: "2026-01-01T08:00:00.000Z",
       deletedAt: null,
     }
     const child = { ...base, id: "project-2", name: "Jardin", parentId: "project-1" }
     const parent = { ...base, id: "project-1", name: "Maison", parentId: null }
-    await applyPayload(db, { v: 6, projects: [child, parent], sections: [], favoritePlaces: [], tasks: [] }, 1)
+    await applyPayload(
+      db,
+      {
+        v: 6,
+        projects: [child, parent],
+        sections: [],
+        favoritePlaces: [],
+        attachments: [],
+        spaces: [],
+        members: [],
+        taskOverlays: [],
+        tasks: [],
+      },
+      1,
+    )
     const [row] = await db.select().from(projects).where(eq(projects.id, "project-2"))
     expect(row?.parentId).toBe("project-1")
   })
@@ -156,6 +295,8 @@ describe("applyPayload", () => {
           name: "Maison",
           position: 0,
           archivedAt: null,
+          source: null,
+          clocks: {},
           createdAt: "2026-01-01T08:00:00.000Z",
           updatedAt: "2026-01-01T08:00:00.000Z",
           deletedAt: null,
@@ -182,6 +323,8 @@ describe("applyPayload", () => {
           parentId: null,
           position: 0,
           archivedAt: null,
+          source: null,
+          clocks: {},
           createdAt: "2026-01-01T08:00:00.000Z",
           updatedAt: "2026-01-01T08:00:00.000Z",
           deletedAt: null,

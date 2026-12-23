@@ -39,6 +39,8 @@ export async function createProject(
     parentId,
     position: await nextPosition(db),
     archivedAt: null,
+    spaceId: null,
+    source: null,
     createdAt: timestamp,
     updatedAt: timestamp,
   }

@@ -16,6 +16,59 @@ export type IsoDate = string
 
 export type DueTime = string
 
+export type FieldClocks = Record<string, string>
+
+/** Where an imported row comes from: re-importing updates it, and copies brought by relatives are recognised. */
+export type ImportSource = {
+  provider: "microsoft-todo"
+  /** Identifier in the source account. */
+  id: string
+  /** When the copy was read from the source. */
+  importedAt: string
+  createdAt?: string
+  updatedAt?: string
+  /** Lists only. */
+  shared?: boolean
+  owned?: boolean
+  /** Source fields that Tickleaf does not show, kept so that nothing is lost. */
+  extra?: Record<string, string>
+}
+
+export type TaskLink = { url: string; title: string; app: string }
+
+export type Attachment = {
+  id: string
+  taskId: string
+  name: string
+  contentType: string
+  size: number
+  sha256: string
+  position: number
+  spaceId: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type Space = {
+  id: string
+  name: string
+  key: string
+  serverUrl: string
+  memberId: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type Member = {
+  id: string
+  spaceId: string
+  name: string
+  color: ProjectColor
+  publicKey: string
+  createdAt: string
+  updatedAt: string
+}
+
 export type Project = {
   id: string
   name: string
@@ -23,6 +76,8 @@ export type Project = {
   parentId: string | null
   position: number
   archivedAt: string | null
+  spaceId: string | null
+  source: ImportSource | null
   createdAt: string
   updatedAt: string
 }
@@ -32,6 +87,7 @@ export type Section = {
   projectId: string
   name: string
   position: number
+  spaceId: string | null
   createdAt: string
   updatedAt: string
 }
@@ -53,6 +109,11 @@ export type Task = {
   position: number
   completedAt: string | null
   focusDate: IsoDate | null
+  labels: string[]
+  links: TaskLink[]
+  assigneeId: string | null
+  spaceId: string | null
+  source: ImportSource | null
   createdAt: string
   updatedAt: string
 }

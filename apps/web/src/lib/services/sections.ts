@@ -12,6 +12,7 @@ export async function listSections(db: Db): Promise<Section[]> {
       projectId: sections.projectId,
       name: sections.name,
       position: sections.position,
+      spaceId: sections.spaceId,
       createdAt: sections.createdAt,
       updatedAt: sections.updatedAt,
     })
@@ -36,6 +37,7 @@ export async function createSection(db: Db, projectId: string, name: string): Pr
     projectId,
     name: name.trim(),
     position: await nextPosition(db, projectId),
+    spaceId: null,
     createdAt: timestamp,
     updatedAt: timestamp,
   }

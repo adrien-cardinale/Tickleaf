@@ -1,5 +1,19 @@
-import type { IsoDate, Place, Priority, ProjectColor, Recurrence } from "@tickleaf/core"
+import type {
+  FieldClocks,
+  ImportSource,
+  IsoDate,
+  Place,
+  Priority,
+  ProjectColor,
+  Recurrence,
+  TaskLink,
+} from "@tickleaf/core"
 import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core"
+
+// spaceId names the shared space whose log carries the row; null means the personal log.
+// clocks holds, per field, the updatedAt of its last change, so that two people can edit one row at once.
+const spaceId = () => text("space_id")
+const clocks = () => text("clocks", { mode: "json" }).$type<FieldClocks>().notNull().default({})
 
 export const projects = sqliteTable(
   "projects",
@@ -14,6 +28,9 @@ export const projects = sqliteTable(
     updatedAt: text("updated_at").notNull(),
     deletedAt: text("deleted_at"),
     syncVersion: integer("sync_version"),
+    spaceId: spaceId(),
+    source: text("source", { mode: "json" }).$type<ImportSource>(),
+    clocks: clocks(),
   },
   (table) => [index("projects_parent_id_idx").on(table.parentId)],
 )
@@ -31,6 +48,8 @@ export const sections = sqliteTable(
     updatedAt: text("updated_at").notNull(),
     deletedAt: text("deleted_at"),
     syncVersion: integer("sync_version"),
+    spaceId: spaceId(),
+    clocks: clocks(),
   },
   (table) => [index("sections_project_id_idx").on(table.projectId)],
 )
@@ -58,6 +77,12 @@ export const tasks = sqliteTable(
     updatedAt: text("updated_at").notNull(),
     deletedAt: text("deleted_at"),
     syncVersion: integer("sync_version"),
+    spaceId: spaceId(),
+    labels: text("labels", { mode: "json" }).$type<string[]>().notNull().default([]),
+    links: text("links", { mode: "json" }).$type<TaskLink[]>().notNull().default([]),
+    assigneeId: text("assignee_id"),
+    source: text("source", { mode: "json" }).$type<ImportSource>(),
+    clocks: clocks(),
   },
   (table) => [
     index("tasks_project_id_idx").on(table.projectId),
@@ -80,6 +105,71 @@ export const favoritePlaces = sqliteTable("favorite_places", {
   updatedAt: text("updated_at").notNull(),
   deletedAt: text("deleted_at"),
   syncVersion: integer("sync_version"),
+  clocks: clocks(),
+})
+
+export const attachments = sqliteTable(
+  "attachments",
+  {
+    id: text("id").primaryKey(),
+    taskId: text("task_id").notNull(),
+    name: text("name").notNull(),
+    contentType: text("content_type").notNull(),
+    size: integer("size").notNull(),
+    sha256: text("sha256").notNull(),
+    position: integer("position").notNull().default(0),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    deletedAt: text("deleted_at"),
+    syncVersion: integer("sync_version"),
+    spaceId: spaceId(),
+    clocks: clocks(),
+  },
+  (table) => [index("attachments_task_id_idx").on(table.taskId)],
+)
+
+// Synced through the personal log only: it carries the key of each space to the other devices of its owner.
+export const spaces = sqliteTable("spaces", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  key: text("key").notNull(),
+  serverUrl: text("server_url").notNull(),
+  memberId: text("member_id").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  deletedAt: text("deleted_at"),
+  syncVersion: integer("sync_version"),
+  clocks: clocks(),
+})
+
+export const members = sqliteTable(
+  "members",
+  {
+    id: text("id").primaryKey(),
+    spaceId: text("space_id").notNull(),
+    name: text("name").notNull(),
+    color: text("color").$type<ProjectColor>().notNull().default("gray"),
+    publicKey: text("public_key").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    deletedAt: text("deleted_at"),
+    syncVersion: integer("sync_version"),
+    clocks: clocks(),
+  },
+  (table) => [index("members_space_id_idx").on(table.spaceId)],
+)
+
+// What one person keeps to themselves on a shared task. Its id is the task id; it only travels in the personal log.
+export const taskOverlays = sqliteTable("task_overlays", {
+  id: text("id").primaryKey(),
+  reminderAt: text("reminder_at"),
+  focusDate: text("focus_date").$type<IsoDate>(),
+  place: text("place", { mode: "json" }).$type<Place>(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  deletedAt: text("deleted_at"),
+  syncVersion: integer("sync_version"),
+  clocks: clocks(),
 })
 
 export const syncState = sqliteTable("sync_state", {
@@ -93,3 +183,7 @@ export type SectionRow = typeof sections.$inferSelect
 export type TaskRow = typeof tasks.$inferSelect
 export type NewTaskRow = typeof tasks.$inferInsert
 export type FavoritePlaceRow = typeof favoritePlaces.$inferSelect
+export type AttachmentRow = typeof attachments.$inferSelect
+export type SpaceRow = typeof spaces.$inferSelect
+export type MemberRow = typeof members.$inferSelect
+export type TaskOverlayRow = typeof taskOverlays.$inferSelect

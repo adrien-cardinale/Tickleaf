@@ -1,11 +1,27 @@
-import { addDays, addMonths, dayOfMonth, isWeekend } from "./dates"
+import { addDays, addMonths, dayOfMonth, isWeekend, type Weekday } from "./dates"
 import type { IsoDate } from "./types"
 
 export const RECURRENCE_UNITS = ["day", "weekday", "week", "month", "year"] as const
 
 export type RecurrenceUnit = (typeof RECURRENCE_UNITS)[number]
 
-export type RecurrenceRule = { unit: RecurrenceUnit; interval: number }
+/** "First Monday", "last weekday": -1 is the last one. Several weekdays mean any of them. */
+export type NthWeekday = { index: 1 | 2 | 3 | 4 | -1; weekdays: Weekday[] }
+
+export type RecurrenceRule = {
+  unit: RecurrenceUnit
+  interval: number
+  /** Unit "week" only, sorted. Absent: the weekday of the due date. */
+  weekdays?: Weekday[]
+  /** Unit "week" only: first day of the week when counting intervals. Absent: Monday. */
+  weekStart?: Weekday
+  /** Units "month" and "year" only. */
+  nth?: NthWeekday
+  /** Last possible due date, included. */
+  until?: IsoDate
+  /** Occurrences left, the current one included. */
+  remaining?: number
+}
 
 export type Recurrence = RecurrenceRule & { anchorDay?: number }
 

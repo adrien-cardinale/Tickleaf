@@ -15,6 +15,7 @@ import {
   recurrenceRule,
   rescheduledToToday,
   type Task,
+  type TaskLink,
   todayIso,
 } from "@tickleaf/core"
 import { type Db, tasks } from "@tickleaf/db"
@@ -35,6 +36,9 @@ export type NewTask = {
   recurrence?: Recurrence | null
   place?: Place | null
   focusDate?: IsoDate | null
+  labels?: string[]
+  links?: TaskLink[]
+  assigneeId?: string | null
 }
 
 export type TaskPatch = Partial<
@@ -51,6 +55,9 @@ export type TaskPatch = Partial<
     | "projectId"
     | "sectionId"
     | "focusDate"
+    | "labels"
+    | "links"
+    | "assigneeId"
   >
 >
 
@@ -130,6 +137,11 @@ export async function createTask(db: Db, input: NewTask): Promise<Task> {
     position: await nextPosition(db),
     completedAt: null,
     focusDate: input.focusDate ?? null,
+    labels: input.labels ?? [],
+    links: input.links ?? [],
+    assigneeId: input.assigneeId ?? null,
+    spaceId: null,
+    source: null,
     createdAt: timestamp,
     updatedAt: timestamp,
   }
