@@ -21,6 +21,7 @@ import { type Db, tasks } from "@tickleaf/db"
 import { and, desc, eq, inArray, isNotNull, isNull, lte, max, or, type SQL } from "@tickleaf/db/orm"
 import { labels } from "@/lib/labels"
 import { deviceTimeZone, newId, nowIso, touched } from "./clock"
+import { insertAmongSiblings, positionChanges } from "./reordering"
 
 export type NewTask = {
   title: string
@@ -203,38 +204,39 @@ export async function setFocus(db: Db, ids: readonly string[], focusDate: IsoDat
   return updateTasks(db, ids, { focusDate })
 }
 
-export async function reorderTasks(db: Db, orderedIds: readonly string[]): Promise<void> {
-  if (orderedIds.length === 0) return
-  const current = await db
-    .select({ id: tasks.id, position: tasks.position })
-    .from(tasks)
-    .where(inArray(tasks.id, [...orderedIds]))
-  const positions = new Map(current.map((task) => [task.id, task.position]))
-  for (const [index, id] of orderedIds.entries()) {
-    if (!positions.has(id) || positions.get(id) === index) continue
+async function writePositions(db: Db, sequence: readonly Task[]): Promise<void> {
+  for (const { id, position } of positionChanges(sequence)) {
     await db
       .update(tasks)
-      .set({ position: index, ...touched() })
+      .set({ position, ...touched() })
       .where(eq(tasks.id, id))
   }
 }
 
+function pickInOrder(candidates: readonly Task[], orderedIds: readonly string[]): Task[] {
+  const byId = new Map(candidates.map((task) => [task.id, task]))
+  return [...new Set(orderedIds)].flatMap((id) => byId.get(id) ?? [])
+}
+
+function listKey(task: Task): string {
+  return `${task.projectId}/${task.sectionId}`
+}
+
+function siblingsOf(ordered: readonly Task[], candidates: readonly Task[]): Task[] {
+  const orderedIds = new Set(ordered.map((task) => task.id))
+  const lists = new Set(ordered.map(listKey))
+  const isOpenSibling = (task: Task) => task.completedAt === null && task.parentId === null && lists.has(listKey(task))
+  return candidates.filter((task) => orderedIds.has(task.id) || isOpenSibling(task))
+}
+
+export async function reorderTasks(db: Db, orderedIds: readonly string[]): Promise<void> {
+  const candidates = await listAllTasks(db)
+  const ordered = pickInOrder(candidates, orderedIds)
+  await writePositions(db, insertAmongSiblings(ordered, siblingsOf(ordered, candidates)))
+}
+
 export async function reorderAmong(db: Db, orderedIds: readonly string[]): Promise<void> {
-  if (orderedIds.length === 0) return
-  const current = await db
-    .select({ id: tasks.id, position: tasks.position })
-    .from(tasks)
-    .where(inArray(tasks.id, [...orderedIds]))
-  const slots = current.map((task) => task.position).sort((a, b) => a - b)
-  const positions = new Map(current.map((task) => [task.id, task.position]))
-  for (const [index, id] of orderedIds.entries()) {
-    const slot = slots[index]
-    if (slot === undefined || !positions.has(id) || positions.get(id) === slot) continue
-    await db
-      .update(tasks)
-      .set({ position: slot, ...touched() })
-      .where(eq(tasks.id, id))
-  }
+  await writePositions(db, pickInOrder(await listAllTasks(db), orderedIds))
 }
 
 function repeatedPatch(task: Task, current: Recurrence, today: IsoDate): StoredTaskPatch {

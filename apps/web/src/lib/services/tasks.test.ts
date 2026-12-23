@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test"
+import { sortManually } from "@tickleaf/core"
 import { type Db, tasks } from "@tickleaf/db"
 import { eq } from "@tickleaf/db/orm"
 import { createMemoryDb } from "../test-support/memory-db"
@@ -10,7 +11,10 @@ import {
   createTask,
   deleteTasks,
   getTask,
+  listAllTasks,
   reopenTasks,
+  reorderAmong,
+  reorderTasks,
   rescheduleOverdue,
   restoreTasks,
   setFocus,
@@ -281,5 +285,74 @@ describe("actions groupées", () => {
     await restoreTasks(db, await deleteTasks(db, [first.id, second.id]))
     expect(await reload(first.id)).not.toBeNull()
     expect(await reload(second.id)).not.toBeNull()
+  })
+})
+
+describe("ordre manuel", () => {
+  let createdCount = 0
+
+  async function taskAt(title: string, position: number, projectId: string | null = null, sectionId?: string) {
+    const task = await createTask(db, { title, due: null, projectId, sectionId })
+    createdCount += 1
+    const createdAt = `2026-01-01T00:00:${String(createdCount).padStart(2, "0")}.000Z`
+    await db.update(tasks).set({ position, createdAt, syncVersion: 1 }).where(eq(tasks.id, task.id))
+    return task.id
+  }
+
+  async function titlesInOrder(projectId?: string) {
+    const all = await listAllTasks(db)
+    const kept = projectId === undefined ? all : all.filter((task) => task.projectId === projectId)
+    return sortManually(kept).map((task) => task.title)
+  }
+
+  async function writtenTitles() {
+    const rows = await db.select().from(tasks)
+    return rows.filter((row) => row.syncVersion === null).map((row) => row.title)
+  }
+
+  test("ordonne le focus quand des projets partagent une position", async () => {
+    const a = await taskAt("A", 0, "p1")
+    const b = await taskAt("B", 0, "p2")
+    const c = await taskAt("C", 0, "p3")
+    await reorderAmong(db, [c, a, b])
+    expect(await titlesInOrder()).toEqual(["C", "A", "B"])
+    expect(await writtenTitles()).toEqual(["C"])
+  })
+
+  test("garde l’ordre du projet quand une autre tâche du focus bouge", async () => {
+    const a = await taskAt("A", 0, "p1")
+    await taskAt("A2", 1, "p1")
+    const a3 = await taskAt("A3", 2, "p1")
+    const b = await taskAt("B", 5, "p2")
+    await reorderAmong(db, [b, a, a3])
+    expect(await titlesInOrder("p1")).toEqual(["A", "A2", "A3"])
+  })
+
+  test("garde la place des tâches masquées", async () => {
+    const a = await taskAt("A", 0)
+    await taskAt("Masquée", 1)
+    const b = await taskAt("B", 2)
+    const c = await taskAt("C", 3)
+    await reorderTasks(db, [c, a, b])
+    expect(await titlesInOrder()).toEqual(["C", "A", "Masquée", "B"])
+    expect(await writtenTitles()).toEqual(["C"])
+  })
+
+  test("place une tâche venue d’une autre section", async () => {
+    const a = await taskAt("A", 0, "p1", "s1")
+    await taskAt("Masquée", 1, "p1", "s1")
+    const b = await taskAt("B", 2, "p1", "s1")
+    const moved = await taskAt("Déplacée", 0, "p1", "s2")
+    await updateTask(db, moved, { sectionId: "s1" })
+    await reorderTasks(db, [a, moved, b])
+    expect(await titlesInOrder()).toEqual(["A", "Déplacée", "Masquée", "B"])
+  })
+
+  test("ignore les tâches supprimées et n’écrit rien sans changement", async () => {
+    const a = await taskAt("A", 0)
+    const b = await taskAt("B", 1)
+    await reorderTasks(db, [a, "inconnue", b])
+    await reorderTasks(db, [])
+    expect(await writtenTitles()).toEqual([])
   })
 })
