@@ -70,7 +70,7 @@ export default defineConfig(({ mode }) => {
           globPatterns: ["**/*.{js,css,html,svg,png,wasm,woff2}"],
           maximumFileSizeToCacheInBytes: MAX_PRECACHE_BYTES,
           navigateFallback: "index.html",
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [/^\/api\//, /\/microsoft-signin\.html$/],
           cleanupOutdatedCaches: true,
         },
       }),

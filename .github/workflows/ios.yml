@@ -22,6 +22,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  # Identifiant public de l'inscription Microsoft ; vide, l'import depuis Microsoft To Do reste masqué.
+  VITE_MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
   APPLE_PROJECT: apps/desktop/src-tauri/gen/apple
   HOMEBREW_NO_AUTO_UPDATE: 1
   HOMEBREW_NO_INSTALL_CLEANUP: 1

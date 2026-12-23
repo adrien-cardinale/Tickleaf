@@ -11,6 +11,10 @@ concurrency:
   group: desktop-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Identifiant public de l'inscription Microsoft ; vide, l'import depuis Microsoft To Do reste masqué.
+  VITE_MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
+
 jobs:
   check-version:
     name: Check version

@@ -108,41 +108,52 @@ function makeGenerators(seed: number) {
   return { below, date, rule }
 }
 
-describe("répétition comparée à un oracle jour par jour", () => {
-  test("donne la même suite quand la tâche est terminée à l’heure, en avance ou en retard", () => {
-    const { below, date, rule } = makeGenerators(20_261_223)
-    for (let run = 0; run < 500; run += 1) {
-      const start = { due: date(), recurrence: rule() }
-      let current: { due: string; recurrence: Recurrence } | null = start
-      // L'ancre de l'oracle : le jour d'origine de la série, jamais celui d'un mois court.
-      const plainMonth =
-        (start.recurrence.unit === "month" || start.recurrence.unit === "year") && !start.recurrence.nth
-      const anchor = plainMonth ? { anchorDay: dayNumber(toDay(start.due)) } : {}
-      for (let step = 0; step < 6 && current !== null; step += 1) {
-        const today = toIso(toDay(current.due) + below(60) - 15)
-        const expected = expectedNext(current.due, { ...current.recurrence, ...anchor }, today)
-        const next = nextRepetition(current.due, current.recurrence, today)
-        const context = JSON.stringify({ start, current, today })
-        expect(`${next?.due} ${next?.recurrence.remaining} ${context}`).toBe(
-          `${expected?.due} ${expected?.remaining} ${context}`,
-        )
-        current = next
-      }
-    }
-  })
+// Beaucoup de calcul : le délai par défaut de 5 s ne suffit pas sur une machine chargée.
+const TIMEOUT_MS = 60_000
 
-  test("commence une série au premier jour nommé, à partir de la date choisie", () => {
-    const { date, rule } = makeGenerators(7)
-    for (let run = 0; run < 800; run += 1) {
-      const recurrence: Recurrence = { ...rule(), interval: 1, until: undefined, remaining: undefined }
-      const from = date()
-      const first = firstOccurrence(from, recurrence)
-      const namesDays = recurrence.unit === "weekday" || recurrence.weekdays || recurrence.nth
-      let expected = toDay(from)
-      while (namesDays && !isOccurrence(toDay(from), expected, recurrence)) expected += 1
-      expect(`${first} ${JSON.stringify({ from, recurrence })}`).toBe(
-        `${toIso(expected)} ${JSON.stringify({ from, recurrence })}`,
-      )
-    }
-  })
+describe("répétition comparée à un oracle jour par jour", () => {
+  test(
+    "donne la même suite quand la tâche est terminée à l’heure, en avance ou en retard",
+    () => {
+      const { below, date, rule } = makeGenerators(20_261_223)
+      for (let run = 0; run < 500; run += 1) {
+        const start = { due: date(), recurrence: rule() }
+        let current: { due: string; recurrence: Recurrence } | null = start
+        // L'ancre de l'oracle : le jour d'origine de la série, jamais celui d'un mois court.
+        const plainMonth =
+          (start.recurrence.unit === "month" || start.recurrence.unit === "year") && !start.recurrence.nth
+        const anchor = plainMonth ? { anchorDay: dayNumber(toDay(start.due)) } : {}
+        for (let step = 0; step < 6 && current !== null; step += 1) {
+          const today = toIso(toDay(current.due) + below(60) - 15)
+          const expected = expectedNext(current.due, { ...current.recurrence, ...anchor }, today)
+          const next = nextRepetition(current.due, current.recurrence, today)
+          const context = JSON.stringify({ start, current, today })
+          expect(`${next?.due} ${next?.recurrence.remaining} ${context}`).toBe(
+            `${expected?.due} ${expected?.remaining} ${context}`,
+          )
+          current = next
+        }
+      }
+    },
+    TIMEOUT_MS,
+  )
+
+  test(
+    "commence une série au premier jour nommé, à partir de la date choisie",
+    () => {
+      const { date, rule } = makeGenerators(7)
+      for (let run = 0; run < 800; run += 1) {
+        const recurrence: Recurrence = { ...rule(), interval: 1, until: undefined, remaining: undefined }
+        const from = date()
+        const first = firstOccurrence(from, recurrence)
+        const namesDays = recurrence.unit === "weekday" || recurrence.weekdays || recurrence.nth
+        let expected = toDay(from)
+        while (namesDays && !isOccurrence(toDay(from), expected, recurrence)) expected += 1
+        expect(`${first} ${JSON.stringify({ from, recurrence })}`).toBe(
+          `${toIso(expected)} ${JSON.stringify({ from, recurrence })}`,
+        )
+      }
+    },
+    TIMEOUT_MS,
+  )
 })

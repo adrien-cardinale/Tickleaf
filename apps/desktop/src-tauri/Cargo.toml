@@ -14,7 +14,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
-tauri-plugin-http = "2"
+# unsafe-headers : la connexion à Microsoft refuse l’en-tête Origin que le plugin ajoute, il faut pouvoir l’enlever.
+tauri-plugin-http = { version = "2", features = ["unsafe-headers"] }
 tauri-plugin-os = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-deep-link = "2"

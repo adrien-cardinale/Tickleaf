@@ -10,7 +10,8 @@ COPY apps/web/package.json apps/web/
 COPY apps/desktop/package.json apps/desktop/
 RUN bun install --frozen-lockfile
 COPY . .
-RUN bun run --cwd apps/web build
+ARG VITE_MICROSOFT_CLIENT_ID=""
+RUN VITE_MICROSOFT_CLIENT_ID="$VITE_MICROSOFT_CLIENT_ID" bun run --cwd apps/web build
 
 FROM ${BUN_IMAGE} AS runtime
 WORKDIR /app

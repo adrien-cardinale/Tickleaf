@@ -5,7 +5,7 @@ import { toHex } from "@/lib/crypto/envelope"
 import { sha256 } from "@/lib/crypto/primitives"
 import { labels } from "@/lib/labels"
 import { createSerialQueue } from "@/lib/local-db/serial-queue"
-import { newId, nowIso, touched } from "@/lib/services/clock"
+import { newId, newIdLike, nowIso, touched } from "@/lib/services/clock"
 import type { DbAccess } from "@/lib/sync/sync-transport"
 import { FileError, MAX_FILE_BYTES } from "./file-error"
 import type { FileStore } from "./file-store"
@@ -54,10 +54,18 @@ async function nextPosition(db: Db, taskId: string): Promise<number> {
 
 type FileDescription = Pick<Attachment, "name" | "contentType" | "size" | "sha256">
 
-async function insertAttachment(db: Db, taskId: string, file: FileDescription): Promise<Attachment> {
+/** An import chooses the id, so that the same file is known again, and keeps the date of the file. */
+type Origin = Partial<Pick<Attachment, "id" | "createdAt">>
+
+async function insertAttachment(
+  db: Db,
+  taskId: string,
+  file: FileDescription,
+  { id = newId(), createdAt }: Origin = {},
+): Promise<Attachment> {
   const timestamp = nowIso()
   const attachment: Attachment = {
-    id: newId(),
+    id,
     taskId,
     name: file.name,
     contentType: file.contentType,
@@ -65,30 +73,87 @@ async function insertAttachment(db: Db, taskId: string, file: FileDescription): 
     sha256: file.sha256,
     position: await nextPosition(db, taskId),
     spaceId: await spaceOfTask(db, taskId),
-    createdAt: timestamp,
+    createdAt: createdAt ?? timestamp,
     updatedAt: timestamp,
   }
   await db.insert(attachments).values(attachment)
   return attachment
 }
 
-export async function addAttachment(
-  access: DbAccess,
-  files: FileStore,
-  taskId: string,
-  { name, contentType, bytes }: NewAttachment,
-): Promise<Attachment> {
+export type AttachmentToAdd = NewAttachment & Origin & { taskId: string }
+
+type StoredFile = Origin & { taskId: string; file: FileDescription }
+
+async function describeFile({ name, contentType, bytes }: NewAttachment): Promise<FileDescription> {
   if (bytes.length > MAX_FILE_BYTES) throw new FileError("too-large")
-  const file: FileDescription = {
+  return {
     name: name.trim() || labels.files.unnamed,
     contentType: contentType.trim().toLowerCase() || UNKNOWN_CONTENT_TYPE,
     size: bytes.length,
     sha256: await sha256Hex(bytes),
   }
+}
+
+async function storeFile(files: FileStore, addition: AttachmentToAdd): Promise<StoredFile> {
+  const { taskId, id, createdAt } = addition
+  const file = await describeFile(addition)
+  await files.put(file.sha256, addition.bytes)
+  return { taskId, id, createdAt, file }
+}
+
+/** An id that is already there keeps its row, brought back when it was deleted. */
+async function insertOrRestore(db: Db, { taskId, file, ...origin }: StoredFile): Promise<Attachment> {
+  const [existing] = await db
+    .select()
+    .from(attachments)
+    .where(eq(attachments.id, origin.id ?? ""))
+  if (!existing) return insertAttachment(db, taskId, file, origin)
+  if (existing.taskId !== taskId) return insertAttachment(db, taskId, file, { ...origin, id: newIdLike(existing.id) })
+  await setDeletedAt(db, existing.id, null)
+  return existing
+}
+
+async function settle<Result>(task: () => Promise<Result>): Promise<PromiseSettledResult<Result>> {
+  try {
+    return { status: "fulfilled", value: await task() }
+  } catch (reason) {
+    return { status: "rejected", reason }
+  }
+}
+
+/** Adds many files in one transaction. A file that cannot be added has its own failure and does not stop the others. */
+export function addAttachments(
+  access: DbAccess,
+  files: FileStore,
+  additions: readonly AttachmentToAdd[],
+): Promise<PromiseSettledResult<Attachment>[]> {
   return contentQueue(async () => {
-    await files.put(file.sha256, bytes)
-    return access((db) => db.transaction((tx) => insertAttachment(tx, taskId, file)))
+    const stored: PromiseSettledResult<StoredFile>[] = []
+    for (const addition of additions) stored.push(await settle(() => storeFile(files, addition)))
+    if (stored.every(({ status }) => status === "rejected")) {
+      return stored.filter((result) => result.status === "rejected")
+    }
+    return access((db) =>
+      db.transaction(async (tx) => {
+        const added: PromiseSettledResult<Attachment>[] = []
+        for (const result of stored) {
+          added.push(result.status === "rejected" ? result : await settle(() => insertOrRestore(tx, result.value)))
+        }
+        return added
+      }),
+    )
   })
+}
+
+export async function addAttachment(
+  access: DbAccess,
+  files: FileStore,
+  taskId: string,
+  file: NewAttachment,
+): Promise<Attachment> {
+  const [result] = await addAttachments(access, files, [{ ...file, taskId }])
+  if (result?.status !== "fulfilled") throw result?.reason
+  return result.value
 }
 
 /** Gives the target task its own rows for the same files, in the space of that task. The contents follow by themselves. */

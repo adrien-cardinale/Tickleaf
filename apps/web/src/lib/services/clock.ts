@@ -40,6 +40,18 @@ export function newId(): string {
   return typeof crypto.randomUUID === "function" ? crypto.randomUUID() : uuidFromRandomBytes()
 }
 
+/** A new id with the version of another one, which is what tells the files that an import brought. */
+export function newIdLike(id: string): string {
+  const fresh = newId()
+  return `${fresh.slice(0, 14)}${id.charAt(14)}${fresh.slice(15)}`
+}
+
 export function deviceTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone
+}
+
+/** A timestamp later than every version already seen, and equal to the given one whenever that is enough. */
+export function nextStamp(timestamp: string): string {
+  latestUpdateMs = Math.max(latestUpdateMs + 1, Date.parse(timestamp))
+  return new Date(latestUpdateMs).toISOString()
 }

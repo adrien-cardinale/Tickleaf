@@ -12,7 +12,7 @@ import {
   tasks,
 } from "@tickleaf/db"
 import { and, inArray, isNull } from "@tickleaf/db/orm"
-import { newId, nowIso, touched } from "./clock"
+import { newId, newIdLike, nowIso, touched } from "./clock"
 import { changesTo, hasPersonalValue, newOverlay, PERSONAL_FIELDS } from "./personal-fields"
 
 /** Pairs of ids: the row left behind, then its copy. An id never changes log, so crossing one means a new id. */
@@ -48,7 +48,7 @@ function idsOf(rows: readonly { id: string }[]): string[] {
 }
 
 function pairsFor(rows: readonly { id: string }[]): IdPair[] {
-  return rows.map((row) => [row.id, newId()] as const)
+  return rows.map((row) => [row.id, newIdLike(row.id)] as const)
 }
 
 function idIn(ids: Ids, id: string | null): string | null {
