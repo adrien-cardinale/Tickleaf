@@ -26,12 +26,15 @@
 <li><strong>Sealed blobs</strong>: each entry is encrypted with a random 12-byte IV, prefixed by a format version, with the user id bound as additional data.</li>
 <li><strong>Authentication</strong>: <code>Authorization: Bearer &lt;userId&gt;.&lt;secret&gt;</code>. The server stores only the SHA-256 hash of the secret. No password, no session.</li></ul>
 <h2>Local storage</h2>
-<p>The database runs in memory with sql.js. It is saved encrypted in IndexedDB 500 ms after each change, one entry per account. It is also saved when the page is hidden or closed. The desktop app holds its window open until the save ends, up to 3 seconds. A failed save shows an error and retries every 2 seconds. The browser may clear this storage: site data cleanup, private browsing, storage pressure, or long inactivity on Safari. With a server, your tasks come back on another device with the recovery key.</p>
+<p>The database runs in memory with sql.js. It is saved encrypted in IndexedDB 500 ms after each change, one entry per account. It is also saved when the page is hidden or closed. The desktop app holds its window open until the save ends, up to 3 seconds. A failed save shows an error and retries every 2 seconds. The browser may clear this storage: site data cleanup, private browsing, storage pressure, or long inactivity on Safari. Tickleaf asks the browser to keep it. With a server, your tasks come back on another device with the recovery key.</p>
+<p>Only one tab opens an account at a time. Another tab waits and opens when the first one closes.</p>
 <h2>Synchronization</h2>
 <p>The server is a blind, ordered log. Clients do the merging.</p>
 <ol><li><strong>Pull</strong>: the client reads the log from its cursor, decrypts each entry and applies its rows. An unreadable entry stops the sync without moving the cursor.</li>
 <li><strong>Push</strong>: local changes not yet sent go out in batches of 200, each sealed and appended to the log.</li>
-<li><strong>Conflicts</strong>: the most recent change wins. Deletions are soft, so they reach every device.</li></ol>
+<li><strong>Conflicts</strong>: the most recent change wins. Deletions are soft, so they reach every device.</li>
+<li><strong>Compaction</strong>: when the log passes half of the quota and is mostly obsolete, a client replaces it with a snapshot of the current data.</li></ol>
+<p>If the server loses its data, the clients detect it and send back what is missing.</p>
 <p>Sync runs at startup, every 5 minutes, 5 seconds after each change, as soon as the app moves to the background, when it comes back to the foreground, when the network comes back, and on demand. To sync now, choose <strong>Sync now</strong> in the account menu at the bottom of the sidebar, or in <strong>Settings › Sync</strong>.</p>
 <p>The account block shows the sync status, for example <strong>Up to date</strong>, <strong>Offline</strong> or the number of changes waiting. On a phone, the top bar shows it.</p>
 <p>Update every device to the same version. An entry written by a newer version stops the sync and asks you to update the app.</p>

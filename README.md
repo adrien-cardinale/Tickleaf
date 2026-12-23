@@ -192,7 +192,7 @@ A device can hold several accounts. Each account has its own key, its own encryp
 - **Settings › Accounts** lists the accounts, renames them, opens another one (the app reloads) and adds one with the same create, restore or scan steps as the first launch.
 - With two accounts or more, the account menu at the bottom of the sidebar lists them and switches between them.
 - **Settings › This account** offers **Remove from this device**: it erases the key and the local database of the open account, then opens the next account or the welcome screen. Server data stays available to other devices.
-- With a relay, **Delete from the server** also calls `DELETE /api/account`: every device loses the data of this account.
+- With a relay, **Delete from the server** also calls `DELETE /api/account`. Other devices keep their local copy but stop syncing, and the key can no longer be used on this relay.
 
 Account names and relay addresses are stored in clear text in IndexedDB.
 
@@ -268,6 +268,8 @@ Changes go through the same code as the interface, so they show up at once and s
 
 The SQLite database runs in memory with sql.js. It is saved encrypted in IndexedDB (database `tickleaf`, entry `database:<id>`, key in the entry `master-key:<id>`) 500 ms after the last write. `<id>` is the public user id derived from the key. The entry `accounts` lists the accounts and the open one. The `database` and `master-key` entries of an earlier version move under the new names on the next launch.
 
+Only one tab opens an account at a time, through a Web Lock. Another tab waits and opens when the first one closes. Over plain HTTP, browsers hide Web Locks: a weaker `BroadcastChannel` check replaces them.
+
 The page also saves when it is hidden or closed, and pushes pending changes to the relay without waiting. The desktop app holds the window open until the save ends, up to 3 seconds. A failed save shows an error and retries every 2 seconds until it succeeds.
 
-The browser may clear this storage: site data cleanup, private browsing, storage pressure, or long inactivity on Safari. With a relay configured, the data comes back on another device with the recovery key. Without a relay, do not trust Tickleaf with data you cannot afford to lose.
+The browser may clear this storage: site data cleanup, private browsing, storage pressure, or long inactivity on Safari. Tickleaf asks for persistent storage, which the browser may refuse. With a relay configured, the data comes back on another device with the recovery key. Without a relay, do not trust Tickleaf with data you cannot afford to lose.

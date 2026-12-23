@@ -4,6 +4,40 @@ All notable changes to Tickleaf are documented here. The format follows [Keep a 
 
 The section matching the released version is attached automatically as the GitHub release notes.
 
+## [0.9.0] - 2026-12-23
+
+### Added
+
+- A local MCP server in the desktop app. **Settings › MCP server** lets an AI assistant such as Claude Code read and change the tasks of the open account. It is off by default, listens on this computer only and requires a token.
+- A relay whose database was lost or restored is detected, and the devices send back what is missing. This needs an up-to-date relay.
+- The synchronization log shrinks on its own once it passes half of the account quota, so a full account can sync again. This needs an up-to-date relay.
+- Relay: `MAX_TOTAL_BYTES` limits the size of the whole database (10 GiB by default), and `TRUST_PROXY` reads the client address behind a reverse proxy. With Docker Compose, the limits and `ALLOW_SIGNUP` can be set in a `.env` file.
+- Relay: the database is copied to `relay.db.backup-v0` before the migration of this version. The copy needs as much free space as the database.
+
+### Changed
+
+- Only one browser tab opens an account at a time. Another tab shows a message and opens on its own when the first one closes.
+- Relay: the rate limit counts requests per IP address. Behind a reverse proxy, set `TRUST_PROXY=true`, otherwise all clients share one limit.
+- An account deleted from the relay can no longer be used there with the same key. Other devices keep their local tasks, show a message and stop syncing.
+- The app asks the browser to keep its data, to lower the risk of an automatic cleanup.
+
+### Fixed
+
+- Two open tabs no longer erase each other's changes.
+- Devices whose clocks differ no longer end up with different versions of a task.
+- Changing the relay address during a synchronization no longer skips tasks.
+- A monthly task on the 29th, 30th or 31st returns to its day after a shorter month. Tasks that already moved to an earlier day need their date set again.
+- A task added to a project that another device deleted or archived shows in the Inbox instead of disappearing.
+- In **Focus**, tasks from different projects can always be reordered.
+- Quick add keeps web addresses intact, and `#` creates a project only at the start of a word.
+- A task repeated every weekday no longer starts on a weekend, and 29 February is understood in any year.
+- Synchronization no longer gives up on large transfers over a slow connection.
+
+### Security
+
+- The web app served by the relay, the desktop app and the Android app only run their own scripts, through a Content Security Policy.
+- Changing the credentials of a request no longer bypasses the rate limit of the relay.
+
 ## [0.8.0] - 2026-12-12
 
 ### Added

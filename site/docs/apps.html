@@ -46,6 +46,12 @@
 <ol><li>On first launch, create a key, enter one, or scan a QR code on Android.</li>
 <li>Enter the server address on that screen, or later in <strong>Settings › Sync</strong>.</li>
 <li>The app derives its credentials from the key and runs a first sync.</li></ol>
+<h2 id="mcp">Connect an AI assistant</h2>
+<p>The desktop app can open your tasks to an AI assistant through the Model Context Protocol (MCP). The server is off by default.</p>
+<ol><li>Open <strong>Settings › MCP server</strong> and turn it on.</li>
+<li>Copy the command shown there and run it. For Claude Code, it looks like this:</li></ol>
+<pre class="code"><code>claude mcp add --transport http tickleaf http://127.0.0.1:47821/mcp --header "Authorization: Bearer &lt;token&gt;"</code></pre>
+<p>The server runs only while the app is open, on this computer only. Any app that holds the token can read and change your tasks. <strong>Regenerate the token</strong> revokes the old one.</p>
 <h2>Build them</h2>
 <p>You need stable Rust and the <a href="https://v2.tauri.app/start/prerequisites/">Tauri prerequisites</a>, plus the Android SDK, NDK and a JDK for Android.</p>
 <pre class="code"><code>bun run desktop:dev     # desktop window

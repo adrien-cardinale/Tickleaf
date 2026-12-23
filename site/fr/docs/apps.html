@@ -46,6 +46,12 @@
 <ol><li>Au premier lancement, créez une clé, entrez-en une, ou scannez un QR code sur Android.</li>
 <li>Entrez l’adresse du serveur sur cet écran, ou plus tard dans <strong>Paramètres › Synchronisation</strong>.</li>
 <li>L’app dérive ses identifiants de la clé et lance une première synchronisation.</li></ol>
+<h2 id="mcp">Connecter un assistant IA</h2>
+<p>L’app ordinateur peut ouvrir vos tâches à un assistant IA grâce au Model Context Protocol (MCP). Le serveur est désactivé par défaut.</p>
+<ol><li>Ouvrez <strong>Paramètres › Serveur MCP</strong> et activez-le.</li>
+<li>Copiez la commande affichée et lancez-la. Pour Claude Code, elle ressemble à ceci&nbsp;:</li></ol>
+<pre class="code"><code>claude mcp add --transport http tickleaf http://127.0.0.1:47821/mcp --header "Authorization: Bearer &lt;token&gt;"</code></pre>
+<p>Le serveur fonctionne seulement quand l’app est ouverte, et sur cet ordinateur uniquement. Toute app qui possède le jeton peut lire et modifier vos tâches. <strong>Régénérer le jeton</strong> révoque l’ancien.</p>
 <h2>Les compiler</h2>
 <p>Il vous faut Rust stable et les <a href="https://v2.tauri.app/start/prerequisites/">prérequis de Tauri</a>, plus le SDK Android, le NDK et un JDK pour Android.</p>
 <pre class="code"><code>bun run desktop:dev     # fenêtre ordinateur
