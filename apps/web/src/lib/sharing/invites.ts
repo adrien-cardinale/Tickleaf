@@ -6,7 +6,6 @@ import { deriveBytes, deriveVault, fromBase64, fromBase64Url, toBase64Url } from
 import { MASTER_KEY_BYTES } from "@/lib/crypto/master-key"
 import { labels } from "@/lib/labels"
 import { nowIso, touched } from "@/lib/services/clock"
-import { memberRowSchema } from "@/lib/sync/sync-schemas"
 import type { DbAccess } from "@/lib/sync/sync-transport"
 import {
   formatAppInviteLink,
@@ -17,7 +16,7 @@ import {
 } from "./invite-link"
 import { type MemberKeys, memberKeysFor } from "./member-keys"
 import { LogGoneError, nowOf, openRemoteLog, type RemoteEntry, type SharingRemote } from "./remote-log"
-import { readRotation } from "./rotation-notice"
+import { isLogClosed, membersIn, type RemoteMember } from "./remote-members"
 import { forgetLog } from "./space-rows"
 import { freeColor, getSpace, newMember, requireSpace, spaceIdOf } from "./spaces"
 
@@ -157,24 +156,6 @@ export async function readInvitation(remote: SharingRemote, link: string): Promi
   return invitation
 }
 
-type RemoteMember = z.infer<typeof memberRowSchema>
-
-const membersPayloadSchema = z.object({ members: z.array(z.unknown()) })
-
-/** The members a log knows, each in its latest version. Rows that don't look like a member are skipped. */
-export function membersIn(entries: readonly RemoteEntry[]): RemoteMember[] {
-  const latest = new Map<string, RemoteMember>()
-  for (const { plain } of entries) {
-    const payload = membersPayloadSchema.safeParse(plain)
-    for (const row of payload.success ? payload.data.members : []) {
-      const { data: member } = memberRowSchema.safeParse(row)
-      const known = member && latest.get(member.id)
-      if (member && (!known || known.updatedAt <= member.updatedAt)) latest.set(member.id, member)
-    }
-  }
-  return [...latest.values()]
-}
-
 type Joining = { key: string; id: string; invitation: OpenedInvitation; me: MemberKeys; memberName: string }
 
 async function insertSpace(db: Db, { id, key, invitation, me }: Joining): Promise<void> {
@@ -225,7 +206,7 @@ export async function acceptInvite(
   const joined = await access((db) => getSpace(db, id))
   if (joined) return joined
   const entries = await readLog(remote, invitation.serverUrl, key)
-  if (entries.some(({ plain }) => readRotation(plain))) throw new Error(labels.sharing.errors.revokedInvite)
+  if (await isLogClosed(entries)) throw new Error(labels.sharing.errors.revokedInvite)
   const me = await memberKeysFor(remote.masterKey, id)
   const joining = { key: invitation.key, id, invitation, me, memberName }
   return access((db) =>

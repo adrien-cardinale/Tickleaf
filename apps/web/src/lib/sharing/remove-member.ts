@@ -4,20 +4,13 @@ import { deriveVault } from "@/lib/crypto/envelope"
 import { labels } from "@/lib/labels"
 import { touched } from "@/lib/services/clock"
 import type { DbAccess } from "@/lib/sync/sync-transport"
-import { membersIn, revokeAllInvites } from "./invites"
+import { revokeAllInvites } from "./invites"
 import { postToMailboxes, readMailboxes } from "./mailboxes"
 import { type MemberKeys, memberIdOf, ownMemberKeys } from "./member-keys"
 import { LogGoneError, openRemoteLog, type RemoteEntry, type RemoteLog, type SharingRemote } from "./remote-log"
+import { hasGap, memberRotation, membersIn } from "./remote-members"
 import { adoptKey, planRotation, type RotationPlan } from "./rotation"
-import {
-  clearCut,
-  contradict,
-  forgetRotation,
-  isCut,
-  type Rotation,
-  readRotation,
-  recordRotation,
-} from "./rotation-notice"
+import { clearCut, contradict, forgetRotation, isCut, type Rotation, recordRotation } from "./rotation-notice"
 import { settleSpaces } from "./settle"
 import { successorOf } from "./space-rows"
 import { getSpace, listMembers, requireSpace, spaceVault } from "./spaces"
@@ -26,6 +19,7 @@ const MAX_ATTEMPTS = 4
 
 type Peer = { id: string; publicKey: string }
 type LogState = { entries: RemoteEntry[]; gone: boolean }
+type FindRotation = (entries: readonly RemoteEntry[]) => Promise<Rotation | null>
 type Outcome = { announced: Rotation } | { lostTo: Rotation }
 
 async function readState(log: RemoteLog): Promise<LogState> {
@@ -37,12 +31,13 @@ async function readState(log: RemoteLog): Promise<LogState> {
   }
 }
 
-function firstRotation(entries: readonly RemoteEntry[]): Rotation | null {
-  for (const { plain } of entries) {
-    const rotation = readRotation(plain)
-    if (rotation) return rotation
-  }
-  return null
+async function rotationIn(
+  access: DbAccess,
+  spaceId: string,
+  entries: readonly RemoteEntry[],
+): Promise<Rotation | null> {
+  const known = hasGap(entries) ? await access((db) => listMembers(db, spaceId)) : []
+  return memberRotation(entries, new Set(known.map(({ id }) => id)))
 }
 
 // Someone may have joined since the last sync: the log knows them before this device does.
@@ -53,17 +48,27 @@ function everyone(local: readonly (Peer & { deletedAt: string | null })[], entri
 }
 
 // The log orders the announcements: when two members change the key at once, the first entry wins for everybody.
-async function announce(log: RemoteLog, entries: readonly RemoteEntry[], rotation: Rotation): Promise<Outcome> {
+async function announce(
+  log: RemoteLog,
+  entries: readonly RemoteEntry[],
+  rotation: Rotation,
+  findRotation: FindRotation,
+): Promise<Outcome> {
   const lastRead = entries.at(-1)?.seq ?? 0
   await log.append({ rotation })
-  const winner = firstRotation(await log.read(lastRead))
+  const winner = await findRotation([...entries, ...(await log.read(lastRead))])
   return winner && winner.spaceId !== rotation.spaceId ? { lostTo: winner } : { announced: rotation }
 }
 
-async function announceUnlessGone(log: RemoteLog, { entries, gone }: LogState, rotation: Rotation): Promise<Outcome> {
+async function announceUnlessGone(
+  log: RemoteLog,
+  { entries, gone }: LogState,
+  rotation: Rotation,
+  findRotation: FindRotation,
+): Promise<Outcome> {
   if (gone) return { announced: rotation }
   try {
-    return await announce(log, entries, rotation)
+    return await announce(log, entries, rotation, findRotation)
   } catch (error) {
     if (error instanceof LogGoneError) return { announced: rotation }
     throw error
@@ -87,7 +92,7 @@ async function earlierRotation(
   { space, memberId }: Removal,
   { entries, gone }: LogState,
 ): Promise<Rotation | null> {
-  const announced = firstRotation(entries)
+  const announced = await rotationIn(access, space.id, entries)
   const isUnsure = gone || (await access((db) => isCut(db, space.id)))
   const posted = isUnsure ? await readMailboxes(access, remote, space) : []
   const known = [...(announced ? [announced] : []), ...posted]
@@ -117,7 +122,9 @@ async function rotateWithout(
   // The new log comes first: if the relay refuses it, nothing was announced and nothing changes.
   const newLog = openRemoteLog(remote, space.serverUrl, await deriveVault(plan.key))
   await newLog.append({})
-  const outcome = await announceUnlessGone(oldLog, state, plan.rotation)
+  const outcome = await announceUnlessGone(oldLog, state, plan.rotation, (entries) =>
+    rotationIn(access, space.id, entries),
+  )
   if ("lostTo" in outcome) {
     await newLog.remove().catch(() => undefined)
     return outcome

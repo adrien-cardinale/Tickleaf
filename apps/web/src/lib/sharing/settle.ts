@@ -8,7 +8,17 @@ import { type MemberKeys, ownMemberKeys } from "./member-keys"
 import type { SharingRemote } from "./remote-log"
 import { nowOf } from "./remote-log"
 import { followRotation } from "./rotation"
-import { clearCut, contradict, isCut, isGone, recordGone, recordRotation, rotationOf } from "./rotation-notice"
+import {
+  clearCut,
+  contradict,
+  forgetRotation,
+  isCut,
+  isGone,
+  isRotationByMember,
+  recordGone,
+  recordRotation,
+  rotationOf,
+} from "./rotation-notice"
 import { hasRows, purgeSpace, relabelSpace, successorOf } from "./space-rows"
 import { listMembers, listSpaces } from "./spaces"
 
@@ -148,12 +158,18 @@ async function lookForNewKey(access: DbAccess, remote: SharingRemote, space: Spa
     return false
   }
   const announced = await access(async (db) => ((await isCut(db, space.id)) ? rotationOf(db, space.id) : null))
-  const found = [...(announced ? [announced] : []), ...(await readMailboxes(access, remote, space))]
+  const isByMember = announced !== null && (await access((db) => isRotationByMember(db, space.id, announced)))
+  const found = [...(isByMember ? [announced] : []), ...(await readMailboxes(access, remote, space))]
   await access((db) =>
     db.transaction(async (tx) => {
       // Two members who contradict each other: better to stop than to send my tasks to someone who was removed. The log
       // stays marked as cut, or the next check would follow what is left of the two.
       if (contradict(found)) return recordGone(tx, space.id)
+      if (announced && !isByMember) {
+        // Someone who is not a member closed the log and hid what came before, maybe the real change of key.
+        await forgetRotation(tx, space.id)
+        if (found.length === 0) return recordGone(tx, space.id)
+      }
       if (found[0]) await recordRotation(tx, space.id, found[0])
       await clearCut(tx, space.id)
     }),

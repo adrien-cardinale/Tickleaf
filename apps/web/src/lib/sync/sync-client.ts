@@ -4,6 +4,7 @@ import { labels } from "@/lib/labels"
 import {
   isCut,
   isGone,
+  isRotationByMember,
   type Rotation,
   readRotation,
   recordCut,
@@ -29,7 +30,11 @@ const PULL_PAGE_SIZE = 100
 const MAX_RESTARTS = 2
 
 type DecodedEntry = { seq: number; payload: SyncPayload; partial: boolean }
-type DecodedPage = { entries: DecodedEntry[]; rotation: Rotation | null }
+/** `rotation` closes the log after these entries, if whoever wrote it is a member at that point. */
+type LogPart = { entries: DecodedEntry[]; rotation: Rotation | null }
+/** `failure`: what follows a change of key only has to be readable when that change counts for nothing. */
+type DecodedPage = { parts: LogPart[]; failure: unknown }
+type RecordedPage = { applied: number; entries: DecodedEntry[]; rotated: boolean }
 
 async function decryptEntry(vault: Vault, data: string): Promise<unknown> {
   try {
@@ -50,17 +55,28 @@ function decodeEntry(seq: number, plain: unknown, scope: LogScope): DecodedEntry
   throw new SyncError(decoded === null ? messages.unreadable(seq) : messages.invalidEntry(seq), "unreadable")
 }
 
-// A rotation notice closes the log of a space: whatever follows it belongs to the log of the new key.
 async function decodePage(vault: Vault, page: LogPage, scope: LogScope): Promise<DecodedPage> {
-  const entries: DecodedEntry[] = []
+  const parts: LogPart[] = []
+  let entries: DecodedEntry[] = []
+  let failure: unknown
   for (const { seq, data } of page.entries) {
     const plain = await decryptEntry(vault, data)
     const rotation = scope === null ? null : readRotation(plain)
-    if (rotation) return { entries, rotation }
-    const entry = decodeEntry(seq, plain, scope)
-    if (entry) entries.push(entry)
+    if (rotation) {
+      parts.push({ entries, rotation })
+      entries = []
+      continue
+    }
+    try {
+      const entry = decodeEntry(seq, plain, scope)
+      if (entry) entries.push(entry)
+    } catch (error) {
+      if (parts.length === 0) throw error
+      failure = error
+      break
+    }
   }
-  return { entries, rotation: null }
+  return { parts: [...parts, { entries, rotation: null }], failure }
 }
 
 async function applyEntries(db: Db, scope: LogScope, entries: DecodedEntry[]): Promise<number> {
@@ -79,13 +95,29 @@ function startsAfterGap(since: number, { entries: [first] }: LogPage): boolean {
   return first !== undefined && first.seq !== since + 1
 }
 
+/** Applies the entries up to the change of key that closes the log, if there is one. */
+async function applyParts(db: Db, scope: LogScope, { parts, failure }: DecodedPage): Promise<RecordedPage> {
+  const recorded: RecordedPage = { applied: 0, entries: [], rotated: false }
+  for (const { entries, rotation } of parts) {
+    recorded.applied += await applyEntries(db, scope, entries)
+    recorded.entries.push(...entries)
+    if (scope === null || rotation === null) continue
+    // In a log cut short, the row that makes its author a member may be missing: maintainSpaces decides.
+    if (!(await isCut(db, scope)) && !(await isRotationByMember(db, scope, rotation))) continue
+    await recordRotation(db, scope, rotation)
+    return { ...recorded, rotated: true }
+  }
+  if (failure !== undefined) throw failure
+  return recorded
+}
+
 async function recordPage(
   db: Db,
   scope: LogScope,
   since: number,
   page: LogPage,
-  { entries, rotation }: DecodedPage,
-): Promise<number | null> {
+  decoded: DecodedPage,
+): Promise<RecordedPage | null> {
   const { logId } = await readSyncSettings(db, scope)
   if (!continuesLog(logId, since, page)) {
     await restartFromLog(db, page.logId, scope)
@@ -94,19 +126,18 @@ async function recordPage(
   await rememberLogId(db, page.logId, scope)
   const isEmptyLog = since === 0 && page.entries.length === 0
   if (isEmptyLog) await markAllRowsPending(db, scope)
-  const applied = await applyEntries(db, scope, entries)
-  if (scope !== null && applied > 0) {
+  // Whoever was removed from a space can still erase the notice that closes its log.
+  if (scope !== null && startsAfterGap(since, page)) await recordCut(db, scope)
+  const recorded = await applyParts(db, scope, decoded)
+  if (scope !== null && recorded.applied > 0) {
     await noteMergedLists(
       db,
       scope,
-      entries.map(({ payload }) => payload),
+      recorded.entries.map(({ payload }) => payload),
     )
   }
-  if (rotation && scope !== null) await recordRotation(db, scope, rotation)
-  // Whoever was removed from a space can still erase the notice that closes its log.
-  if (scope !== null && startsAfterGap(since, page)) await recordCut(db, scope)
   await writeSyncSetting(db, "cursor", page.cursor, scope)
-  return applied
+  return recorded
 }
 
 function usageOf({ usedBytes, maxBytes }: LogPage): LogUsage | null {
@@ -119,13 +150,13 @@ async function pullPage(run: SyncRun): Promise<{ hasMore: boolean }> {
   const page = await fetchLogPage(config, since, config.pullPageSize ?? PULL_PAGE_SIZE)
   if (page.hasMore && page.cursor <= since) throw new SyncError(labels.sync.errors.invalidResponse, "server")
   const decoded = await decodePage(config.vault, page, scope)
-  const applied = await config.access((db) => db.transaction((tx) => recordPage(tx, scope, since, page, decoded)))
-  if (applied === null) throw new LogReplacedError()
-  report.pulled += applied
-  for (const { payload } of decoded.entries) report.attachments += payload.attachments.length
+  const recorded = await config.access((db) => db.transaction((tx) => recordPage(tx, scope, since, page, decoded)))
+  if (recorded === null) throw new LogReplacedError()
+  report.pulled += recorded.applied
+  for (const { payload } of recorded.entries) report.attachments += payload.attachments.length
   report.cursor = page.cursor
   run.usage = usageOf(page)
-  run.rotated = decoded.rotation !== null
+  run.rotated = recorded.rotated
   return { hasMore: page.hasMore && !run.rotated }
 }
 

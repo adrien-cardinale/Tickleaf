@@ -29,6 +29,7 @@ export { removeMember } from "./remove-member"
 export {
   isCut,
   isGone,
+  isRotationByMember,
   type Rotation,
   readRotation,
   recordCut,
