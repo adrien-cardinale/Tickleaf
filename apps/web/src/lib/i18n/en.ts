@@ -471,6 +471,8 @@ export const en: Dictionary = {
       unauthorized: "Access denied: the key doesn’t match this account on the server.",
       registrationClosed: "This server doesn’t accept new accounts.",
       quota: "Server storage is full for this account.",
+      tooManyRequests: "Too many requests sent to the server. Sync will resume in a few minutes.",
+      accountDeleted: "This account was deleted from the server. Your tasks stay on this device but no longer sync.",
       serverStatus: (status: number) => `The server responded with error ${status}.`,
       invalidResponse: "Unexpected server response.",
       unreadable: (seq: number) =>

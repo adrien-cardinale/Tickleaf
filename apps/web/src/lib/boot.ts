@@ -6,14 +6,17 @@ import { guardWindowClose } from "@/lib/local-db/close-guard"
 import { setLocalDatabase } from "@/lib/local-db/current-database"
 import { openLocalDb } from "@/lib/local-db/open-local-db"
 import { restoreMcpServer } from "@/lib/mcp/mcp-server"
+import { seedUpdateClock } from "@/lib/services/clock"
 import { seedStarterData } from "@/lib/services/seed"
 import { startSyncScheduler } from "@/lib/sync/sync-store"
+import { latestUpdatedAt } from "@/lib/sync/sync-tables"
 
 let booted: Promise<void> | null = null
 
 async function openDatabase(): Promise<void> {
   const { account, vault } = await openActiveAccount()
   const database = await openLocalDb(account.id, vault)
+  seedUpdateClock(await database.run(latestUpdatedAt))
   if (account.seedPending) {
     if (database.isNew) await database.run((db) => seedStarterData(db, todayIso()))
     await changeAccount(account.id, { seedPending: false })

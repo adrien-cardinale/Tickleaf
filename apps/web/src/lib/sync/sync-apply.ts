@@ -1,5 +1,6 @@
 import { type Db, favoritePlaces, projects, sections, tasks } from "@tickleaf/db"
 import { eq, sql } from "@tickleaf/db/orm"
+import { observeUpdate } from "../services/clock"
 import type {
   FavoritePlaceRowPayload,
   ProjectRowPayload,
@@ -14,7 +15,10 @@ export type StampedRow = { id: string; updatedAt: string }
 
 export function keepsLocal(local: LocalVersion, incoming: { updatedAt: string }, seq: number): boolean {
   if (local.syncVersion === seq) return true
-  return Date.parse(local.updatedAt) > Date.parse(incoming.updatedAt)
+  const localTime = Date.parse(local.updatedAt)
+  const incomingTime = Date.parse(incoming.updatedAt)
+  if (localTime !== incomingTime) return localTime > incomingTime
+  return local.syncVersion !== null && local.syncVersion > seq
 }
 
 async function applyProject(db: Db, row: ProjectRowPayload, seq: number): Promise<boolean> {
@@ -53,7 +57,12 @@ async function applyFavoritePlace(db: Db, row: FavoritePlaceRowPayload, seq: num
   return true
 }
 
+function observeUpdates({ projects, sections, tasks, favoritePlaces }: SyncPayload): void {
+  for (const row of [...projects, ...sections, ...tasks, ...favoritePlaces]) observeUpdate(row.updatedAt)
+}
+
 export async function applyPayload(db: Db, payload: SyncPayload, seq: number): Promise<number> {
+  observeUpdates(payload)
   let applied = 0
   for (const row of payload.projects) if (await applyProject(db, row, seq)) applied += 1
   for (const row of payload.sections) if (await applySection(db, row, seq)) applied += 1

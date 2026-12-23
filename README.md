@@ -167,7 +167,10 @@ The server is a blind, ordered log; clients do the merging.
 
 1. **Pull**: the client reads the log from its cursor, page by page, decrypts each entry and applies its rows. An unreadable entry aborts the sync without moving the cursor: the key does not match, or the data is corrupted.
 2. **Push**: local rows not yet sent (`sync_version` is `NULL`) go out in batches of 200, each sealed and appended to the log. Accepted rows get their sequence number as `sync_version`.
-3. **Conflicts**: the row with the most recent `updatedAt` wins. Deletions are soft (`deleted_at`) so they propagate between devices.
+3. **Conflicts**: the row with the most recent `updatedAt` wins. Deletions are soft (`deleted_at`) so they propagate between devices. `updatedAt` always moves past the latest value seen on any device, so an edit wins over the version it replaces even when a clock is wrong. Completion, creation and deletion dates keep the real time.
+4. **Compaction**: once the log passes half of the account quota and at least half of it is obsolete, a client uploads a snapshot of every row, deletions included, then deletes the entries the snapshot replaces. The old entries go only after the relay has accepted the whole snapshot, and an interrupted compaction resumes at the next sync. A push refused for lack of space triggers the same compaction when the data fits in 90% of the quota.
+
+Each log has an identifier. When it changes, or when the log ends before the client's cursor, the relay has lost data: the client reads the log again from the start and sends back what is missing. When the account was deleted from the relay, the client stops with a message and sends nothing. Changing the relay address stops the running sync first, then starts over on the new relay.
 
 Synchronization runs at startup, every 5 minutes, 5 seconds after each change, as soon as the tab goes to the background, when it comes back to the foreground, when the network comes back, and on demand from the account menu at the bottom of the sidebar.
 

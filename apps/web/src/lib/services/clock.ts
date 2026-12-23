@@ -1,9 +1,27 @@
-export function nowIso(): string {
-  return new Date().toISOString()
+let latestUpdateMs = 0
+
+export function observeUpdate(timestamp: string): void {
+  const observed = Date.parse(timestamp)
+  if (observed > latestUpdateMs) latestUpdateMs = observed
 }
 
+export function seedUpdateClock(latestUpdate: string | null): void {
+  latestUpdateMs = 0
+  if (latestUpdate !== null) observeUpdate(latestUpdate)
+}
+
+export function nowIso(): string {
+  const timestamp = new Date().toISOString()
+  observeUpdate(timestamp)
+  return timestamp
+}
+
+// updatedAt is a logical clock for conflict resolution: it must pass every version already seen,
+// even when another device's clock runs ahead. It can therefore differ from completedAt or deletedAt.
 export function touched(timestamp: string = nowIso()) {
-  return { updatedAt: timestamp, syncVersion: null }
+  observeUpdate(timestamp)
+  latestUpdateMs += 1
+  return { updatedAt: new Date(latestUpdateMs).toISOString(), syncVersion: null }
 }
 
 function uuidFromRandomBytes(): string {

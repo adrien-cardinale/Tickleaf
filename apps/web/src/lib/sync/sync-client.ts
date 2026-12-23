@@ -1,103 +1,22 @@
 import type { Db } from "@tickleaf/db"
-import { and, asc, gt, isNull } from "@tickleaf/db/orm"
-import { z } from "zod"
 import type { Vault } from "@/lib/crypto/envelope"
 import { labels } from "@/lib/labels"
-import { applyPayload, stampAcceptedRow } from "./sync-apply"
+import { applyPayload } from "./sync-apply"
+import { compactWhenBloated, pushMakingRoom } from "./sync-compaction"
+import { continuesLog, LogReplacedError, rememberLogId, restartFromLog } from "./sync-log-identity"
+import { createSyncRun, type LogUsage, type SyncReport, type SyncRun } from "./sync-run"
 import { PAYLOAD_VERSION, payloadHeaderSchema, payloadSchema, type SyncPayload } from "./sync-schemas"
 import { readSyncSettings, writeSyncSetting } from "./sync-settings"
-import { SYNC_TABLES, type SyncTableEntry, type SyncTableName } from "./sync-tables"
+import { markAllRowsPending } from "./sync-tables"
+import { fetchLogPage, type LogPage, type SyncConfig, SyncError } from "./sync-transport"
 
-export const PUSH_BATCH_SIZE = 200
-export const PULL_PAGE_SIZE = 100
-const REQUEST_TIMEOUT_MS = 15_000
+export type { SyncReport } from "./sync-run"
+export { type DbAccess, deleteRemoteAccount, type FetchLike, type SyncConfig, SyncError } from "./sync-transport"
 
-export type FetchLike = (url: string, init: RequestInit) => Promise<Response>
-export type DbAccess = <Result>(task: (db: Db) => Promise<Result>) => Promise<Result>
+const PULL_PAGE_SIZE = 100
+const MAX_RESTARTS = 2
 
-export type SyncConfig = {
-  serverUrl: string
-  vault: Vault
-  fetch: FetchLike
-  access: DbAccess
-  pushBatchSize?: number
-  pullPageSize?: number
-}
-
-export type SyncReport = { pulled: number; pushed: number; cursor: number }
-
-export type SyncErrorKind = "network" | "unauthorized" | "server" | "unreadable"
-
-export class SyncError extends Error {
-  constructor(
-    message: string,
-    readonly kind: SyncErrorKind,
-  ) {
-    super(message)
-  }
-}
-
-const pullResponseSchema = z.object({
-  cursor: z.number().int().min(0),
-  hasMore: z.boolean(),
-  entries: z.array(z.object({ seq: z.number().int().min(1), data: z.string() })),
-})
-
-const pushResponseSchema = z.object({ seq: z.number().int().min(1) })
-
-type PushedRow = { id: string; updatedAt: string; syncVersion?: number | null }
-type PushBatch = { rows: Map<SyncTableEntry, PushedRow[]>; rowCount: number }
-type PushCursor = { exhausted: Set<SyncTableName>; lastIds: Map<SyncTableName, string> }
 type DecodedEntry = { seq: number; payload: SyncPayload }
-
-const STATUS_MESSAGES: Record<number, string> = {
-  403: labels.sync.errors.registrationClosed,
-  413: labels.sync.errors.quota,
-}
-
-async function serverMessageOf(response: Response): Promise<string> {
-  try {
-    const body: unknown = await response.json()
-    if (body && typeof body === "object" && "error" in body && typeof body.error === "string") return body.error
-  } catch {}
-  return labels.sync.errors.serverStatus(response.status)
-}
-
-async function ensureOk(response: Response): Promise<void> {
-  if (response.ok) return
-  if (response.status === 401) throw new SyncError(labels.sync.errors.unauthorized, "unauthorized")
-  throw new SyncError(STATUS_MESSAGES[response.status] ?? (await serverMessageOf(response)), "server")
-}
-
-function authorizationOf(vault: Vault): string {
-  const { userId, secret } = vault.credentials
-  return `Bearer ${userId}.${secret}`
-}
-
-async function send(config: SyncConfig, path: string, init: RequestInit): Promise<Response> {
-  try {
-    return await config.fetch(`${config.serverUrl}${path}`, {
-      ...init,
-      headers: { Authorization: authorizationOf(config.vault), "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    })
-  } catch {
-    throw new SyncError(labels.sync.errors.network, "network")
-  }
-}
-
-async function requestJson<Schema extends z.ZodType>(
-  config: SyncConfig,
-  path: string,
-  init: RequestInit,
-  schema: Schema,
-): Promise<z.output<Schema>> {
-  const response = await send(config, path, init)
-  await ensureOk(response)
-  const parsed = schema.safeParse(await response.json().catch(() => null))
-  if (!parsed.success) throw new SyncError(labels.sync.errors.invalidResponse, "server")
-  return parsed.data
-}
 
 async function decryptEntry(vault: Vault, data: string): Promise<unknown> {
   try {
@@ -107,7 +26,7 @@ async function decryptEntry(vault: Vault, data: string): Promise<unknown> {
   }
 }
 
-export async function decodeEntry(vault: Vault, entry: { seq: number; data: string }): Promise<DecodedEntry> {
+async function decodeEntry(vault: Vault, entry: { seq: number; data: string }): Promise<DecodedEntry> {
   const plain = await decryptEntry(vault, entry.data)
   if (plain === undefined) throw new SyncError(labels.sync.errors.unreadable(entry.seq), "unreadable")
   const header = payloadHeaderSchema.safeParse(plain)
@@ -119,119 +38,73 @@ export async function decodeEntry(vault: Vault, entry: { seq: number; data: stri
   return { seq: entry.seq, payload: payload.data }
 }
 
-async function pullPage(config: SyncConfig, since: number) {
-  const path = `/api/log?since=${since}&limit=${config.pullPageSize ?? PULL_PAGE_SIZE}`
-  const page = await requestJson(config, path, { method: "GET" }, pullResponseSchema)
+async function decodePage(vault: Vault, page: LogPage): Promise<DecodedEntry[]> {
   const decoded: DecodedEntry[] = []
-  for (const entry of page.entries) decoded.push(await decodeEntry(config.vault, entry))
-  const applied = await config.access((db) =>
-    db.transaction(async (tx) => {
-      let count = 0
-      for (const entry of decoded) count += await applyPayload(tx, entry.payload, entry.seq)
-      await writeSyncSetting(tx, "cursor", page.cursor)
-      return count
-    }),
-  )
-  return { cursor: page.cursor, hasMore: page.hasMore, applied }
+  for (const entry of page.entries) decoded.push(await decodeEntry(vault, entry))
+  return decoded
 }
 
-async function pullAll(config: SyncConfig, since: number): Promise<{ cursor: number; pulled: number }> {
-  let cursor = since
-  let pulled = 0
-  for (;;) {
-    const page = await pullPage(config, cursor)
-    pulled += page.applied
-    if (page.hasMore && page.cursor <= cursor) throw new SyncError(labels.sync.errors.invalidResponse, "server")
-    cursor = page.cursor
-    if (!page.hasMore) return { cursor, pulled }
+async function recordPage(db: Db, since: number, page: LogPage, entries: DecodedEntry[]): Promise<number | null> {
+  const { logId } = await readSyncSettings(db)
+  if (!continuesLog(logId, since, page)) {
+    await restartFromLog(db, page.logId)
+    return null
   }
+  await rememberLogId(db, page.logId)
+  const isEmptyLog = since === 0 && entries.length === 0
+  if (isEmptyLog) await markAllRowsPending(db)
+  let applied = 0
+  for (const entry of entries) applied += await applyPayload(db, entry.payload, entry.seq)
+  await writeSyncSetting(db, "cursor", page.cursor)
+  return applied
 }
 
-async function readPendingRows(db: Db, entry: SyncTableEntry, afterId: string, limit: number): Promise<PushedRow[]> {
-  const { table } = entry
-  return db
-    .select()
-    .from(table)
-    .where(and(isNull(table.syncVersion), gt(table.id, afterId)))
-    .orderBy(asc(table.id))
-    .limit(limit)
+function usageOf({ usedBytes, maxBytes }: LogPage): LogUsage | null {
+  return usedBytes === undefined || maxBytes === undefined ? null : { usedBytes, maxBytes }
 }
 
-async function readPushBatch(db: Db, cursor: PushCursor, size: number): Promise<PushBatch | null> {
-  const batch: PushBatch = { rows: new Map(), rowCount: 0 }
-  for (const entry of SYNC_TABLES) {
-    const room = size - batch.rowCount
-    if (room <= 0) break
-    if (cursor.exhausted.has(entry.name)) continue
-    const rows = await readPendingRows(db, entry, cursor.lastIds.get(entry.name) ?? "", room)
-    if (rows.length < room) cursor.exhausted.add(entry.name)
-    const last = rows.at(-1)
-    if (!last) continue
-    cursor.lastIds.set(entry.name, last.id)
-    batch.rows.set(entry, rows)
-    batch.rowCount += rows.length
+async function pullPage(run: SyncRun): Promise<{ hasMore: boolean }> {
+  const { config, report } = run
+  const { cursor: since } = await config.access(readSyncSettings)
+  const page = await fetchLogPage(config, since, config.pullPageSize ?? PULL_PAGE_SIZE)
+  if (page.hasMore && page.cursor <= since) throw new SyncError(labels.sync.errors.invalidResponse, "server")
+  const entries = await decodePage(config.vault, page)
+  const applied = await config.access((db) => db.transaction((tx) => recordPage(tx, since, page, entries)))
+  if (applied === null) throw new LogReplacedError()
+  report.pulled += applied
+  report.cursor = page.cursor
+  run.usage = usageOf(page)
+  return { hasMore: page.hasMore }
+}
+
+async function pullChanges(run: SyncRun): Promise<void> {
+  let hasMore = true
+  while (hasMore) hasMore = (await pullPage(run)).hasMore
+  run.missedChanges = false
+}
+
+async function exchange(run: SyncRun): Promise<void> {
+  await pullChanges(run)
+  const { compacted } = await pushMakingRoom(run)
+  if (compacted || run.missedChanges) await pullChanges(run)
+  await compactWhenBloated(run)
+}
+
+async function completesOnSameLog(run: SyncRun): Promise<boolean> {
+  try {
+    await exchange(run)
+    return true
+  } catch (error) {
+    if (error instanceof LogReplacedError) return false
+    throw error
   }
-  return batch.rowCount > 0 ? batch : null
-}
-
-function withoutSyncVersion({ syncVersion: _, ...row }: PushedRow) {
-  return row
-}
-
-function serializeBatch(batch: PushBatch): string {
-  const payload: Record<string, unknown> = { v: PAYLOAD_VERSION }
-  for (const [entry, rows] of batch.rows) payload[entry.name] = rows.map(withoutSyncVersion)
-  return JSON.stringify(payload)
-}
-
-type PushSummary = { cursor: number; pushed: number; missedChanges: boolean }
-
-async function stampBatch(db: Db, batch: PushBatch, seq: number): Promise<void> {
-  for (const [entry, rows] of batch.rows) {
-    for (const row of rows) await stampAcceptedRow(db, entry, row, seq)
-  }
-}
-
-async function pushBatch(config: SyncConfig, batch: PushBatch, summary: PushSummary): Promise<void> {
-  const body = JSON.stringify({ data: await config.vault.encryptText(serializeBatch(batch)) })
-  const { seq } = await requestJson(config, "/api/log", { method: "POST", body }, pushResponseSchema)
-  const contiguous = !summary.missedChanges && seq === summary.cursor + 1
-  await config.access((db) =>
-    db.transaction(async (tx) => {
-      await stampBatch(tx, batch, seq)
-      if (contiguous) await writeSyncSetting(tx, "cursor", seq)
-    }),
-  )
-  summary.pushed += batch.rowCount
-  if (contiguous) summary.cursor = seq
-  else summary.missedChanges = true
-}
-
-async function pushAll(config: SyncConfig, cursor: number): Promise<PushSummary> {
-  const summary: PushSummary = { cursor, pushed: 0, missedChanges: false }
-  const pushCursor: PushCursor = { exhausted: new Set(), lastIds: new Map() }
-  const size = config.pushBatchSize ?? PUSH_BATCH_SIZE
-  for (;;) {
-    const batch = await config.access((db) => readPushBatch(db, pushCursor, size))
-    if (!batch) return summary
-    await pushBatch(config, batch, summary)
-  }
-}
-
-export async function deleteRemoteAccount(config: SyncConfig): Promise<void> {
-  await ensureOk(await send(config, "/api/account", { method: "DELETE" }))
 }
 
 export async function synchronize(config: SyncConfig): Promise<SyncReport> {
-  const { cursor: storedCursor } = await config.access(readSyncSettings)
-  const pulled = await pullAll(config, storedCursor)
-  const pushed = await pushAll(config, pulled.cursor)
-  const report = { pulled: pulled.pulled, pushed: pushed.pushed, cursor: pushed.cursor }
-  if (pushed.missedChanges) {
-    const caughtUp = await pullAll(config, pushed.cursor)
-    report.pulled += caughtUp.pulled
-    report.cursor = caughtUp.cursor
+  const run = createSyncRun(config)
+  for (let restarts = 0; !(await completesOnSameLog(run)); restarts += 1) {
+    if (restarts >= MAX_RESTARTS) throw new SyncError(labels.sync.errors.invalidResponse, "server")
   }
   await config.access((db) => writeSyncSetting(db, "lastAt", new Date().toISOString()))
-  return report
+  return run.report
 }

@@ -478,6 +478,9 @@ export const fr = {
       unauthorized: "Accès refusé : la clé ne correspond pas à ce compte sur le serveur.",
       registrationClosed: "Ce serveur n’accepte pas de nouveaux comptes.",
       quota: "Espace du serveur épuisé pour ce compte.",
+      tooManyRequests: "Trop de requêtes envoyées au serveur. La synchronisation reprendra dans quelques minutes.",
+      accountDeleted:
+        "Ce compte a été supprimé du serveur. Vos tâches restent sur cet appareil, mais ne se synchronisent plus.",
       serverStatus: (status: number) => `Le serveur a répondu avec l’erreur ${status}.`,
       invalidResponse: "Réponse inattendue du serveur.",
       unreadable: (seq: number) =>

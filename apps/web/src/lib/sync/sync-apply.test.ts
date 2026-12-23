@@ -56,6 +56,12 @@ describe("keepsLocal", () => {
     expect(keepsLocal(local, { updatedAt: "2026-01-01T00:00:00.000Z" }, 3)).toBe(false)
   })
 
+  test("à date égale, garde la version la plus haute du journal", () => {
+    const local = { updatedAt: "2026-01-01T00:00:00.000Z", syncVersion: 5 }
+    expect(keepsLocal(local, { updatedAt: "2026-01-01T00:00:00.000Z" }, 3)).toBe(true)
+    expect(keepsLocal({ ...local, syncVersion: null }, { updatedAt: "2026-01-01T00:00:00.000Z" }, 3)).toBe(false)
+  })
+
   test("ignore l'écho de sa propre entrée", () => {
     const local = { updatedAt: "2026-01-01T00:00:00.000Z", syncVersion: 3 }
     expect(keepsLocal(local, { updatedAt: "2026-01-01T00:00:00.000Z" }, 3)).toBe(true)

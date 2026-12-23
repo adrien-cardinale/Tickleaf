@@ -9,8 +9,10 @@ import { invalidateData, onLocalWrite } from "@/lib/queries"
 import { runtimeFetch } from "@/lib/runtime"
 import { resolveServerUrl } from "./server-url"
 import { deleteRemoteAccount, type SyncConfig, SyncError, type SyncReport, synchronize } from "./sync-client"
-import { readSyncSettings, writeSyncSetting } from "./sync-settings"
-import { countPendingRows, markAllRowsPending } from "./sync-tables"
+import { restartFromLog } from "./sync-log-identity"
+import { createSyncRunner } from "./sync-runner"
+import { readSyncSettings } from "./sync-settings"
+import { countPendingRows } from "./sync-tables"
 
 const SYNC_INTERVAL_MS = 5 * 60 * 1000
 const WRITE_DELAY_MS = 5 * 1000
@@ -29,7 +31,7 @@ export type SyncOutcome = { ok: true; report: SyncReport } | { ok: false; messag
 
 let state: SyncState = { status: "idle", serverUrl: null, lastAt: null, lastError: null, pendingCount: 0 }
 const listeners = new Set<() => void>()
-let running: Promise<SyncOutcome> | null = null
+const runner = createSyncRunner<SyncOutcome>()
 let queryClient: QueryClient | null = null
 let writeTimer: ReturnType<typeof setTimeout> | null = null
 let started = false
@@ -71,13 +73,14 @@ async function refreshSyncState(): Promise<void> {
   })
 }
 
-function syncConfigFor(serverUrl: string): SyncConfig {
+function syncConfigFor(serverUrl: string, signal?: AbortSignal): SyncConfig {
   const database = getLocalDatabase()
   return {
     serverUrl,
     vault: getVault(),
     fetch: runtimeFetch,
     access: (task) => database.run(task),
+    signal,
   }
 }
 
@@ -89,7 +92,7 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : labels.sync.errors.unexpected
 }
 
-async function runSynchronization(): Promise<SyncOutcome> {
+async function runSynchronization(signal: AbortSignal): Promise<SyncOutcome> {
   const serverUrl = resolveServerUrl()
   if (serverUrl === null) {
     await refreshSyncState()
@@ -97,7 +100,7 @@ async function runSynchronization(): Promise<SyncOutcome> {
   }
   setState({ status: "syncing", serverUrl })
   try {
-    const report = await synchronize(syncConfigFor(serverUrl))
+    const report = await synchronize(syncConfigFor(serverUrl, signal))
     if (report.pulled > 0 && queryClient) await invalidateData(queryClient)
     setState({ status: "idle", lastError: null })
     return { ok: true, report }
@@ -111,14 +114,11 @@ async function runSynchronization(): Promise<SyncOutcome> {
 }
 
 export function syncNow(): Promise<SyncOutcome> {
-  running ??= runSynchronization().finally(() => {
-    running = null
-  })
-  return running
+  return runner.joinOrStart(runSynchronization)
 }
 
 function syncInBackground(): void {
-  if (!paused && isSyncConfigured()) void syncNow()
+  if (!paused && isSyncConfigured()) void syncNow().catch(() => undefined)
 }
 
 function scheduleAfterWrite(): void {
@@ -130,16 +130,19 @@ function scheduleAfterWrite(): void {
   }, WRITE_DELAY_MS)
 }
 
-export async function changeServerUrl(serverUrl: string | null): Promise<SyncOutcome> {
+async function adoptServerUrl(serverUrl: string | null): Promise<void> {
   const account = getCurrentAccount()
   await changeAccount(account.id, { serverUrl })
   setCurrentAccount({ ...account, serverUrl })
-  await getLocalDatabase().run(async (db) => {
-    await writeSyncSetting(db, "cursor", 0)
-    await markAllRowsPending(db)
-  })
+  await getLocalDatabase().run((db) => db.transaction((tx) => restartFromLog(tx, null)))
   setState({ lastError: null, status: "idle" })
-  return syncNow()
+}
+
+export function changeServerUrl(serverUrl: string | null): Promise<SyncOutcome> {
+  return runner.replace(async (signal) => {
+    await adoptServerUrl(serverUrl)
+    return runSynchronization(signal)
+  })
 }
 
 let intervalTimer: ReturnType<typeof setInterval> | null = null
@@ -157,7 +160,7 @@ function stopTimers(): void {
 export async function stopSync(): Promise<void> {
   paused = true
   stopTimers()
-  await running?.catch(() => undefined)
+  await runner.settled()
 }
 
 export async function deleteServerAccount(): Promise<void> {
