@@ -2,10 +2,9 @@ import { fileURLToPath } from "node:url"
 import tailwindcss from "@tailwindcss/vite"
 import { tanstackRouter } from "@tanstack/router-plugin/vite"
 import react from "@vitejs/plugin-react"
-import { defineConfig, type Plugin, runnerImport } from "vite"
+import { defineConfig, type Plugin } from "vite"
 import { VitePWA } from "vite-plugin-pwa"
 import desktopPackage from "../../desktop/package.json" with { type: "json" }
-import { languageFiles } from "../scripts/language-files.ts"
 import { RELAY_ORIGIN } from "./shared/world.ts"
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
@@ -31,19 +30,31 @@ function appInFrame(): Plugin {
   }
 }
 
-async function incompleteLanguages(): Promise<readonly string[]> {
-  const file = here("../src/lib/i18n/completeness.ts")
-  const { module } = await runnerImport<typeof import("../src/lib/i18n/completeness.ts")>(file)
-  return module.incompleteLanguages
+/** Few files, with the same names at each build: a new version of the page is sent by hand. */
+const FILES = {
+  entryFileNames: "assets/[name].js",
+  chunkFileNames: "assets/[name].js",
+  assetFileNames: "assets/[name][extname]",
+  // The app reads its texts while its modules start: large files must not change that order.
+  strictExecutionOrder: true,
+  codeSplitting: {
+    groups: [
+      { name: "french", test: /i18n\/fr\.ts$/, priority: 4 },
+      { name: "english", test: /i18n\/en\.ts$/, priority: 4 },
+      { name: "relay", test: /apps\/server\/|trial\/node\/|node_modules\/hono\//, priority: 3 },
+      { name: "shared", minShareCount: 2, test: /./, priority: 2 },
+      { name: "app", test: /apps\/web\/(?:src|trial\/phone)\/|packages\/|node_modules\//, priority: 1 },
+    ],
+  },
 }
 
-export default defineConfig(async () => ({
+export default defineConfig({
   root: here("."),
   // The files are wherever the page is published.
   base: "./",
   define: {
     __APP_VERSION__: JSON.stringify(desktopPackage.version),
-    __INCOMPLETE_LANGUAGES__: JSON.stringify(await incompleteLanguages()),
+    __INCOMPLETE_LANGUAGES__: "[]",
     "import.meta.env.VITE_MICROSOFT_CLIENT_ID": JSON.stringify("sample"),
   },
   plugins: [
@@ -58,10 +69,10 @@ export default defineConfig(async () => ({
     react(),
     tailwindcss(),
     VitePWA({ disable: true }),
-    languageFiles(),
   ],
   resolve: {
     alias: {
+      "./translations": here("./shared/translations.ts"),
       "@": APP,
       "bun:sqlite": here("./node/bun-sqlite.ts"),
       "node:fs": here("./node/files.ts"),
@@ -74,14 +85,6 @@ export default defineConfig(async () => ({
     target: "es2022",
     outDir: here("./dist"),
     emptyOutDir: true,
-    rollupOptions: {
-      input: { index: here("./index.html"), phone: here("./phone.html") },
-      // Same names at each build: a new version of the page only sends the files that changed.
-      output: {
-        entryFileNames: "assets/[name].js",
-        chunkFileNames: "assets/[name].js",
-        assetFileNames: "assets/[name][extname]",
-      },
-    },
+    rollupOptions: { input: { index: here("./index.html"), phone: here("./phone.html") }, output: FILES },
   },
-}))
+})

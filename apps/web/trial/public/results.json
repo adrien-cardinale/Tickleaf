@@ -1,5 +1,5 @@
 {
-  "note": "Les quatre premières mesures viennent de tests cachés, écrits par un autre agent que ceux qui ont écrit le code. Les comptes sont fabriqués : ils trouvent les erreurs, ils ne remplacent pas de vraies familles.",
+  "note": "Les cinq premières mesures viennent de tests cachés, écrits par un autre agent que ceux qui ont écrit le code. Les comptes sont fabriqués : ils trouvent les erreurs, ils ne remplacent pas de vraies familles.",
   "items": [
     {
       "value": "1 000 sur 1 000",
@@ -18,7 +18,12 @@
     {
       "value": "200 sur 200",
       "label": "familles suivies de l’import à la liste partagée",
-      "detail": "Le chemin entier, avec 1 000 appareils simulés."
+      "detail": "Le chemin entier, avec 1 000 appareils simulés et la vraie fusion de l’application."
+    },
+    {
+      "value": "160 sur 160",
+      "label": "cas difficiles",
+      "detail": "Rappels personnels, fichiers, annulation, tâches supprimées avant le partage. À part : 97 sur 100 quand deux proches réunissent la même liste hors ligne au même moment."
     },
     {
       "value": "40",
@@ -28,7 +33,7 @@
     {
       "value": "En cours",
       "label": "iPhone et iPad",
-      "detail": "L’application tourne dans les simulateurs d’Apple. Des tests d’interface échouent encore."
+      "detail": "L’application tourne dans les simulateurs d’Apple. Une partie des tests d’interface passe, d’autres restent à confirmer."
     }
   ]
 }
