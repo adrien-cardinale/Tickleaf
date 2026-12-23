@@ -1,8 +1,9 @@
 import { Database } from "bun:sqlite"
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { backupPathOf } from "./backup"
 import { openStore } from "./store"
 
 const OLD_SCHEMA = `
@@ -57,5 +58,51 @@ describe("migration d'une ancienne base", () => {
     expect(second.status("alice")).toEqual(before)
     expect(before).toMatchObject({ lastSeq: 3, usedBytes: 16 })
     second.close()
+  })
+})
+
+describe("sauvegarde avant migration", () => {
+  const backups = () => readdirSync(directory).filter((name) => name.includes("backup"))
+
+  function columnsOf(databasePath: string): string[] {
+    const db = new Database(databasePath, { readonly: true })
+    const columns = db.query<{ name: string }, []>("pragma table_info(users)").all()
+    db.close()
+    return columns.map((column) => column.name)
+  }
+
+  test("garde l'ancienne base complète, journal WAL compris", () => {
+    createOldDatabase()
+    const writer = new Database(path)
+    writer.run("pragma journal_mode = wal")
+    writer.run("insert into log values ('bob', 2, 'QUJD', '')")
+    openStore(path).close()
+    writer.close()
+    expect(columnsOf(backupPathOf(path, 0))).toEqual(["id", "secret_hash", "created_at"])
+    const backup = new Database(backupPathOf(path, 0), { readonly: true })
+    expect(backup.query("select count(*) as total from log").get()).toEqual({ total: 4 })
+    backup.close()
+    expect(backups()).toEqual(["relay.db.backup-v0"])
+  })
+
+  test("ne sauvegarde ni une base neuve ni une base à jour", () => {
+    openStore(path).close()
+    openStore(path).close()
+    expect(backups()).toEqual([])
+  })
+
+  test("ne migre pas quand la sauvegarde échoue", () => {
+    createOldDatabase()
+    mkdirSync(join(backupPathOf(path, 0), "occupé"), { recursive: true })
+    expect(() => openStore(path)).toThrow()
+    expect(columnsOf(path)).toEqual(["id", "secret_hash", "created_at"])
+  })
+
+  test("une sauvegarde restaurée se migre à nouveau", () => {
+    createOldDatabase()
+    openStore(path).close()
+    const restored = openStore(backupPathOf(path, 0))
+    expect(restored.status("alice")).toMatchObject({ lastSeq: 2, usedBytes: 12 })
+    restored.close()
   })
 })

@@ -53,7 +53,7 @@ function openDatabase(path: string): Database {
   const db = new Database(path, { create: true })
   db.run("pragma journal_mode = wal")
   db.run("pragma foreign_keys = on")
-  prepareSchema(db)
+  prepareSchema(db, path)
   return db
 }
 

@@ -157,6 +157,8 @@ All routes live under `/api`. `data` is the base64 of a sealed blob (8 MiB max p
 
 The log lives in SQLite in WAL mode. A relay updated from an earlier version migrates its database on startup.
 
+Before a migration, the relay copies the database next to it, as `relay.db.backup-v<n>`, where `<n>` is the previous schema version. If the copy fails, for example on a full disk, the relay does not start and leaves the database unchanged. The copy needs as much free space as the database. The relay never deletes it: remove it once the new version works. To restore it, stop the relay, delete `relay.db`, `relay.db-wal` and `relay.db-shm`, then rename the copy to `relay.db`.
+
 ## Content Security Policy
 
 The relay sends a Content Security Policy with the web app, and `tauri.conf.json` declares one for the desktop and Android apps. Scripts come from the app only. The external hosts are `tile.openstreetmap.org` (map tiles) and `nominatim.openstreetmap.org` (place search). A new external host must be added to `apps/server/src/security-headers.ts` and to `tauri.conf.json`.

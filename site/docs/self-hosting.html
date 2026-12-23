@@ -44,6 +44,8 @@ docker run -d -p 3000:3000 -v tickleaf-data:/app/data tickleaf</code></pre>
 <tr><td><code>ALLOWED_ORIGINS</code></td><td>empty</td><td>Allowed CORS origins, comma-separated.</td></tr>
 </tbody></table>
 <p>With Compose, put these variables in a <code>.env</code> file next to <code>docker-compose.yml</code>. Close signups once your devices are connected: while they are open, anyone who can reach the relay can use disk space.</p>
+<h2>Updates</h2>
+<p>Before it migrates its database, the relay saves a copy next to it, named <code>relay.db.backup-v&lt;n&gt;</code>. If the copy fails, the relay does not start and leaves the database unchanged. Delete the copy once the new version works.</p>
 <h2>Use it from this site</h2>
 <p>The app hosted on this site can sync with your relay. Add this site’s origin to <code>ALLOWED_ORIGINS</code>, then enter your relay address in the app. The desktop and Android apps need no CORS setting.</p>
 <nav class="pager"><a href="accounts.html">← Accounts and devices</a><a href="apps.html">Desktop and Android apps →</a></nav></main></div>
