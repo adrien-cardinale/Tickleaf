@@ -21,10 +21,10 @@ async function requireProject(db: Db, id: string): Promise<Project> {
  */
 export async function shareProject(db: Db, projectId: string, spaceId: string): Promise<Project> {
   const project = await requireProject(db, projectId)
-  if (project.spaceId === spaceId) return project
+  const space = await requireSpace(db, spaceId)
+  if (project.spaceId === space.id) return project
   if (project.spaceId !== null) throw new Error(labels.sharing.errors.alreadyShared)
-  await requireSpace(db, spaceId)
-  return (await moveProjectToSpace(db, projectId, spaceId)).project
+  return (await moveProjectToSpace(db, projectId, space.id)).project
 }
 
 /** Gives me a personal copy of a shared list, subprojects included, and takes the list away from the other members. */

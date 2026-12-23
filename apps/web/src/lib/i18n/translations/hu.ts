@@ -1034,6 +1034,8 @@ export const translation: Translation = {
   leftGroup: {
     title: (group) => `Már nem vagy tagja ennek a csoportnak: „${group}”`,
     description: "A listái még ezen az eszközön vannak. Tarts meg belőlük egy másolatot magadnak, vagy töröld őket.",
+    unsentDescription:
+      "A listáit egy másik eszközön törölted, de az itt végzett módosítások sosem lettek elküldve. Tarts meg belőlük egy másolatot magadnak, vagy töröld őket itt is.",
     keep: "Másolat megtartása",
     kept: "Ezek a listák mostantól csak a tieid",
     erase: "Törlés",

@@ -19,6 +19,7 @@ import {
 } from "../test-support/family"
 import { SERVER_URL, syncDevice } from "../test-support/space-devices"
 import { acceptInvite, listInvites, parseInviteLink, readInvitation, turnOffInvite } from "./index"
+import { deleteExpiredInvites } from "./invites"
 import { readerIdOf, takeInvitationKey } from "./remote-invitations"
 import { openRemoteLog } from "./remote-log"
 
@@ -105,6 +106,17 @@ describe("invitation tenue par le relais", () => {
     now += 2 * 24 * 60 * 60 * 1000
     await expect(readInvitation(bo.remote, link)).rejects.toThrow(errors.expiredInvite)
     await expect(acceptInvite(bo.access, bo.remote, link, "Bo")).rejects.toThrow(errors.expiredInvite)
+  })
+
+  test("reste dite expirée une fois que l’appareil de son auteur l’a rangée", async () => {
+    let now = Date.now()
+    openRelay({ now: () => new Date(now) })
+    const { ana } = await family()
+    const { link } = await invite(ana, { expiresInDays: 1 })
+    now += 2 * 24 * 60 * 60 * 1000
+    await deleteExpiredInvites({ ...ana.remote, now: () => new Date(now) }, await onlySpace(ana))
+    expect(await listInvites(ana.remote, await onlySpace(ana))).toHaveLength(1)
+    await expect(readInvitation(ana.remote, link)).rejects.toThrow(errors.expiredInvite)
   })
 
   test("qui a le lien ne peut ni la remplacer, ni l’effacer", async () => {

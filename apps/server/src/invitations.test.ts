@@ -114,6 +114,26 @@ describe("invitation sur le relais", () => {
     expect((await withdraw()).body).toEqual({ readers: [READER] })
   })
 
+  test("retirée après sa date, elle reste une invitation expirée", async () => {
+    await create()
+    now += 8 * DAY * 1000
+    expect((await withdraw()).status).toBe(200)
+    expect(await call("GET", "/log")).toMatchObject({ status: 410, body: { reason: "expired" } })
+    expect((await withdraw()).status).toBe(200)
+    expect(await takeKey()).toMatchObject({ status: 410, body: { reason: "expired" } })
+  })
+
+  test("son auteur peut dire qu’elle a expiré, mais pas pour une invitation déjà retirée", async () => {
+    await create()
+    expect((await call("DELETE", "/invitation?expired=true", { secret: OWNER_SECRET })).status).toBe(200)
+    expect(await call("GET", "/log")).toMatchObject({ status: 410, body: { reason: "expired" } })
+    await call("POST", "/log", { id: OTHER, body: { data: "QUJD", invitation } })
+    const again = { secret: OWNER_SECRET, id: OTHER }
+    await call("DELETE", "/invitation", again)
+    await call("DELETE", "/invitation?expired=true", again)
+    expect(await call("GET", "/log", { id: OTHER })).toMatchObject({ status: 410, body: { reason: "deleted" } })
+  })
+
   test("ne retient pas plus de lecteurs qu’il n’en faut, sans oublier qu’il y en a eu d’autres", async () => {
     await create()
     for (let index = 0; index < 250; index += 1) await takeKey(index.toString(16).padStart(32, "0"))

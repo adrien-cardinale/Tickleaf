@@ -1,11 +1,16 @@
 import { type Db, spaces } from "@tickleaf/db"
-import { deriveBytes, deriveVault, fromBase64, toBase64, toHex, type Vault } from "@/lib/crypto/envelope"
+import { deriveBytes, deriveVault, fromBase64, toBase64, toBase64Url, toHex, type Vault } from "@/lib/crypto/envelope"
 import { sha256, x25519PublicKey, x25519SharedSecret } from "@/lib/crypto/primitives"
 
 const MEMBER_ID_CHARS = 32
 const encoder = new TextEncoder()
 
 export type MemberKeys = { id: string; publicKey: string; privateKey: Uint8Array }
+
+/** Left in my own row when I leave. No other member can make it up: all my devices know that I was not left out. */
+export async function farewellOf({ privateKey }: Pick<MemberKeys, "privateKey">): Promise<string> {
+  return toBase64Url(await deriveBytes(privateKey, "space-farewell"))
+}
 
 /** A member id is the hash of its public key: nobody can put another key on someone else's row unnoticed. */
 export async function memberIdOf(publicKey: string): Promise<string> {

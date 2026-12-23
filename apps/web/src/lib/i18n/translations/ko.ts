@@ -1021,6 +1021,8 @@ export const translation: Translation = {
   leftGroup: {
     title: (group) => `더 이상 ‘${group}’ 그룹에 속해 있지 않습니다`,
     description: "그룹의 목록이 아직 이 기기에 있습니다. 나만의 사본을 보관하거나 지우세요.",
+    unsentDescription:
+      "다른 기기에서 그룹의 목록을 지웠지만, 여기에서 변경한 내용은 전송된 적이 없습니다. 나만의 사본을 보관하거나 여기에서도 지우세요.",
     keep: "사본 보관",
     kept: "이제 이 목록은 나만의 것입니다",
     erase: "지우기",

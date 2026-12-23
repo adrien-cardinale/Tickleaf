@@ -9,17 +9,23 @@ import { useProjects, useSpaces } from "@/lib/queries"
 
 const text = labels.join
 
-/** Where one lands with several lists, or with a copy of one of them to bring together. */
-export function JoinedLists({ spaceId }: { spaceId: string }) {
+/**
+ * Where one lands with several lists, or with a copy of one of them to bring together. `memberId` says which group:
+ * unlike the id of the space, it stays when the key changes.
+ */
+export function JoinedLists({ memberId }: { memberId: string }) {
   const { data: projects = [] } = useProjects()
   const { data: spaces = [] } = useSpaces()
-  const lists = projects.filter((project) => project.spaceId === spaceId && project.parentId === null)
-  const name = spaces.find(({ id }) => id === spaceId)?.name ?? ""
+  const space = spaces.find((one) => one.memberId === memberId)
+  const lists = projects.filter((project) => project.spaceId === space?.id && project.parentId === null)
 
   return (
-    <WelcomeLayout title={text.welcome(name)} description={lists.length > 0 ? text.listsReady : text.listsLater}>
+    <WelcomeLayout
+      title={text.welcome(space?.name ?? "")}
+      description={lists.length > 0 ? text.listsReady : text.listsLater}
+    >
       <CardContent className="space-y-5">
-        <MergeOffers spaceId={spaceId} />
+        {space && <MergeOffers spaceId={space.id} />}
         {lists.length > 0 && <ListLinks lists={lists} />}
         <Button variant="outline" className="w-full" asChild>
           <Link to="/today">{text.continue}</Link>

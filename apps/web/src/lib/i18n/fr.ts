@@ -1033,6 +1033,8 @@ export const fr = {
   leftGroup: {
     title: (group: string) => `Vous ne faites plus partie de « ${group} »`,
     description: "Ses listes sont encore sur cet appareil. Gardez-en une copie pour vous, ou effacez-les.",
+    unsentDescription:
+      "Vous avez effacé ses listes sur un autre appareil, mais des changements faits ici n’ont jamais été envoyés. Gardez-en une copie pour vous, ou effacez-les ici aussi.",
     keep: "Garder une copie",
     kept: "Ces listes sont maintenant à vous seul",
     erase: "Effacer",

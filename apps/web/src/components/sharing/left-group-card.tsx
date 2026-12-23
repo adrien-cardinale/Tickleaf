@@ -35,7 +35,7 @@ export function LeftGroupCard() {
         <UserRoundX className="mt-0.5 size-5 shrink-0 text-foreground-secondary" aria-hidden="true" />
         <div className="min-w-0 space-y-1">
           <h2 className="font-semibold break-words">{title}</h2>
-          <p className="text-muted-foreground">{text.description}</p>
+          <p className="text-muted-foreground">{group.isErasedElsewhere ? text.unsentDescription : text.description}</p>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">

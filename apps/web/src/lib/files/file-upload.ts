@@ -1,3 +1,5 @@
+import { attachments } from "@tickleaf/db"
+import { and, eq, isNull } from "@tickleaf/db/orm"
 import { readAttachment } from "./attachments"
 import { allChunks, chunkCount, sealChunk, sealedChunkBytes } from "./file-chunks"
 import { downloadContent, keepContent } from "./file-download"
@@ -79,10 +81,22 @@ export async function mayReceive({ options }: FileSyncRun, row: FileRow): Promis
   return row.spaceId === null || (await options.access((db) => provenanceOf(db, row))).isKnown
 }
 
+// A long run can outlive the key of a space: whoever was removed since then still reads the old log.
+async function isStillThere({ options }: FileSyncRun, { id, spaceId }: FileRow): Promise<boolean> {
+  const inLog = spaceId === null ? isNull(attachments.spaceId) : eq(attachments.spaceId, spaceId)
+  const rows = await options.access((db) =>
+    db
+      .select({ id: attachments.id })
+      .from(attachments)
+      .where(and(eq(attachments.id, id), inLog)),
+  )
+  return rows.length > 0
+}
+
 async function sendRow(run: FileSyncRun, log: OpenLog, row: FileRow): Promise<void> {
   if (!hasRoomFor(log, row)) throw new FileError("quota")
   const bytes = await contentFor(run, row)
-  if (bytes) await uploadIfRoom(run, log, row, bytes)
+  if (bytes && (await isStillThere(run, row))) await uploadIfRoom(run, log, row, bytes)
 }
 
 // Smallest first: most of the files get through even when the largest does not fit.

@@ -26,11 +26,13 @@ export function createInvitationRoutes({ store, waiters }: { store: Store; waite
         const key = store.takeInvitationKey(credentials.userId, body.data.reader)
         return key === null ? c.json({ error: NOT_AN_INVITATION }, 404) : c.json({ key }, 200)
       })
-      // The secret is that of its author, not the one of the link.
+      // The secret is that of its author, not the one of the link. Their clock may run ahead of this one: with
+      // `expired`, whoever opens the link is told that its time was over.
       .delete("/", async (c) => {
         const credentials = await parseCredentials(c.req.header("Authorization"))
         if (!credentials) return c.json({ error: UNAUTHORIZED }, 401)
-        const result = store.withdrawInvitation(credentials.userId, credentials.secretHash)
+        const reason = c.req.query("expired") === "true" ? "expired" : "deleted"
+        const result = store.withdrawInvitation(credentials.userId, credentials.secretHash, reason)
         if (result === "unauthorized") return c.json({ error: UNAUTHORIZED }, 401)
         if (result === "unknown") return c.json({ error: NOT_AN_INVITATION }, 404)
         waiters.wake(credentials.userId)

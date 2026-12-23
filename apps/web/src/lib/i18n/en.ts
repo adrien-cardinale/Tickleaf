@@ -996,6 +996,8 @@ export const en: Dictionary = {
   leftGroup: {
     title: (group: string) => `You are no longer part of “${group}”`,
     description: "Its lists are still on this device. Keep a copy for yourself, or erase them.",
+    unsentDescription:
+      "You erased its lists on another device, but changes made here were never sent. Keep a copy for yourself, or erase them here too.",
     keep: "Keep a copy",
     kept: "These lists are now yours alone",
     erase: "Erase",

@@ -5,6 +5,7 @@ import { countPendingRows } from "@/lib/sync/sync-tables"
 import type { DbAccess } from "@/lib/sync/sync-transport"
 import { revokeAllInvites } from "./invites"
 import { dropLeftSpace } from "./left-spaces"
+import { farewellOf, ownMemberKeys } from "./member-keys"
 import { isFull, LogGoneError, openRemoteLog, type RemoteLog, type SharingRemote } from "./remote-log"
 import { ownMemberRow } from "./remote-members"
 import { settleSpaces } from "./settle-spaces"
@@ -76,16 +77,18 @@ export async function leaveSpace(
   if (!space) return access((db) => dropLeftSpace(db, known.memberId))
   const unsent = await access((db) => countPendingRows(db, space.id))
   if (unsent > 0 && !losingChanges) throw new UnsentChangesError(labels.share.leaveUnsent)
-  const farewell = await access((db) => tombstoneOf(db, space))
+  const farewell = await access((db) => tombstoneOf(db, remote.masterKey, space))
   if (farewell) await sayFarewell(await logOf(remote, space), farewell)
   await revokeAllInvites(remote, space).catch(() => undefined)
   await access((db) => db.transaction((tx) => purgeSpace(tx, space.id)))
 }
 
-async function tombstoneOf(db: Db, space: SpaceRow) {
+async function tombstoneOf(db: Db, masterKey: Uint8Array, space: SpaceRow) {
   const me = await ownMemberRow(db, space)
   if (!me) return null
+  const keys = (await ownMemberKeys(db, masterKey)).get(me.id)
+  const farewell = keys ? await farewellOf(keys) : null
   const { updatedAt } = touched()
-  const clocks = { ...me.clocks, deletedAt: updatedAt, leftFrom: updatedAt }
-  return { ...me, deletedAt: nowIso(), leftFrom: space.id, updatedAt, clocks }
+  const clocks = { ...me.clocks, deletedAt: updatedAt, leftFrom: updatedAt, farewell: updatedAt }
+  return { ...me, deletedAt: nowIso(), leftFrom: space.id, farewell, updatedAt, clocks }
 }

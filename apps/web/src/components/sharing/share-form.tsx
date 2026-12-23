@@ -106,13 +106,14 @@ export function ShareForm({ lists, choosing = false, onShared }: ShareFormProps)
   const server = useServerAddress()
   const radioName = useId()
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set())
+  // By my member id: that of the space changes with its key, maybe while this form is open.
   const [chosen, setChosen] = useState<string | null>(null)
   const [groupName, setGroupName] = useState<string>(text.groupNameDefault)
   const [typedName, setTypedName] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const group = chosen ?? spaces.at(-1)?.id ?? NEW_GROUP
+  const group = chosen ?? spaces.at(-1)?.memberId ?? NEW_GROUP
   const isNew = group === NEW_GROUP
   const memberName = typedName ?? knownName
   const selected = lists.filter(({ id }) => !excluded.has(id))
@@ -126,7 +127,11 @@ export function ShareForm({ lists, choosing = false, onShared }: ShareFormProps)
   }
 
   const choice = (): GroupChoice => {
-    if (!isNew) return { id: group }
+    if (!isNew) {
+      const space = spaces.find(({ memberId }) => memberId === group)
+      if (!space) throw new Error(labels.sharing.errors.spaceNotFound)
+      return { id: space.id }
+    }
     const serverUrl = server.read()
     if (serverUrl === null) throw new Error(labels.onboarding.invalidServer)
     return { name: groupName.trim(), memberName: memberName.trim(), serverUrl }
@@ -156,8 +161,8 @@ export function ShareForm({ lists, choosing = false, onShared }: ShareFormProps)
             <GroupOption
               key={space.id}
               name={radioName}
-              value={space.id}
-              checked={group === space.id}
+              value={space.memberId}
+              checked={group === space.memberId}
               onChoose={setChosen}
             >
               <span className="min-w-0 flex-1 truncate">

@@ -10,6 +10,7 @@ export {
   MAX_INVITE_DAYS,
   revokeInvite,
 } from "./invites"
+export { inviteToSpace, syncToLatest } from "./latest-space"
 export { leaveSpace, UnsentChangesError } from "./leave-space"
 export { answerLeftSpace, type LeftSpace, listLeftSpaces } from "./left-spaces"
 export { findOwnCopies, type OwnCopy } from "./list-copies"
@@ -46,6 +47,7 @@ export {
   listSpaces,
   type NewSpace,
   renameSpace,
+  requireSpace,
   spaceVault,
   updateOwnMember,
 } from "./spaces"

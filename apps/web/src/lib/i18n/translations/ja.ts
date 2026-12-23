@@ -1051,6 +1051,8 @@ export const translation: Translation = {
   leftGroup: {
     title: (group) => `「${group}」のメンバーではなくなりました`,
     description: "グループのリストは、まだこのデバイスにあります。自分用にコピーを残すか、消去してください。",
+    unsentDescription:
+      "グループのリストは別のデバイスで消去されましたが、ここで行った変更は一度も送信されていません。自分用にコピーを残すか、ここでも消去してください。",
     keep: "コピーを残す",
     kept: "これらのリストはあなただけのものになりました",
     erase: "消去",

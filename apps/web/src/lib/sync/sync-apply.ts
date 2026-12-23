@@ -1,11 +1,20 @@
 import { clockOf, DEFAULT_CLOCK, type ImportSource, isIsoDate } from "@tickleaf/core"
 import { type Db, type PERSONAL_FIELDS, type TaskRow, taskOverlays, tasks } from "@tickleaf/db"
 import { and, eq, isNotNull, isNull } from "@tickleaf/db/orm"
-import { observeUpdate } from "../services/clock"
+import { observeUpdate, touched } from "../services/clock"
 import { type MergeableRow, mergeRows, pickFields } from "./sync-merge"
 import { type DatedRow, justAfter, latestOf, moveOwnReminder } from "./sync-reminders"
 import { CLOCKS_VERSION, type SyncPayload } from "./sync-schemas"
-import { fieldsOf, type LogScope, PERSONAL_LOG, rowsOfLog, type SyncTableEntry, tablesOf } from "./sync-tables"
+import {
+  fieldsOf,
+  type LogScope,
+  PERSONAL_LOG,
+  rowsOfLog,
+  SYNC_TABLES,
+  type SyncTableEntry,
+  type SyncTableName,
+  tablesOf,
+} from "./sync-tables"
 
 export type LocalVersion = { updatedAt: string; syncVersion: number | null }
 export type StampedRow = { id: string; updatedAt: string }
@@ -144,6 +153,32 @@ async function applyRow(
     (await moveOwnReminder(db, local as unknown as TaskRow, row as unknown as DatedRow))
   if (isReminderMoved || entry.name === "taskOverlays") await showOverlay(db, row.id)
   return merge.changed ? "applied" : "unchanged"
+}
+
+/**
+ * Writes a row that this device brings into a log itself, although another one may bring the same: merged with the one
+ * that is there, field by field, then sent.
+ */
+export async function bringRow(
+  db: Db,
+  name: SyncTableName,
+  brought: MergeableRow,
+  scope: LogScope = PERSONAL_LOG,
+): Promise<void> {
+  const entry = SYNC_TABLES.find((candidate) => candidate.name === name)
+  if (!entry) return
+  const fields = fieldsOf(entry, scope)
+  const incoming = pickFields(brought, fields)
+  const local = await findLocal(db, entry, incoming.id)
+  if (!local) await insertRow(db, entry, incoming, 0, scope)
+  else {
+    if (belongsElsewhere(entry, local, scope)) return
+    const { row, learned } = mergeRows(local, incoming, fields)
+    if (!learned) return
+    // A new date: the version being sent right now must not pass for this one.
+    await updateRow(db, entry, { ...row, updatedAt: touched().updatedAt }, 0)
+  }
+  await markPending(db, entry, incoming.id)
 }
 
 export async function applyEntry(
