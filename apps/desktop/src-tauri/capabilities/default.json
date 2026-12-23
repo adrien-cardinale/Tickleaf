@@ -13,7 +13,13 @@
     "notification:default",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://github.com/*" }]
+      "allow": [
+        { "url": "https://github.com/*" },
+        { "url": "https://www.microsoft.com/link*" },
+        { "url": "https://microsoft.com/devicelogin*" },
+        { "url": "https://login.microsoft.com/device*" },
+        { "url": "https://login.microsoftonline.com/*" }
+      ]
     }
   ]
 }
