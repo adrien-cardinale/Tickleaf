@@ -146,7 +146,9 @@ One word for one thing in the whole file. Copy this table in a comment at the to
 | label | free tag, typed `@label` | étiquette | Etikett | تصنيف |
 | place | position where a reminder shows | lieu | Ort | مكان |
 | assigned to | the member who does the task | assignée à | zugewiesen an | مُسندة إلى |
-| shared space | encrypted group of shared lists | espace partagé | geteilter Bereich | مساحة مشتركة |
+| list | another word for a project, on the screens to share and import | liste | Liste | قائمة |
+| group | the people who share lists together | groupe | Gruppe | مجموعة |
+| step | subtask, as Microsoft To Do calls it, on the import screen | étape | Schritt | خطوة |
 | account | one key and its tasks, not a login | compte | Konto | حساب |
 | recovery key | the only way to read the tasks elsewhere | clé de récupération | Wiederherstellungsschlüssel | مفتاح الاسترداد |
 | server | stores encrypted data only | serveur | Server | خادم |
