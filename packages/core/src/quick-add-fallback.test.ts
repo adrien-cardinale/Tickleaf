@@ -49,4 +49,17 @@ describe("saisie rapide dans une langue sans vocabulaire propre", () => {
       expect(parse(title)).toMatchObject({ title, due: null, dueTime: null })
     }
   })
+
+  test("garde entiers les noms écrits avec des signes au-dessus ou au-dessous des lettres", () => {
+    expect(parse("ซื้อหลอดไฟ #บ้าน @ด่วน", "th")).toMatchObject({
+      title: "ซื้อหลอดไฟ",
+      projectName: "บ้าน",
+      labels: ["ด่วน"],
+    })
+    expect(parse("दूध #घर_के_काम @ज़रूरी", "hi")).toMatchObject({
+      title: "दूध",
+      projectName: "घर_के_काम",
+      labels: ["ज़रूरी"],
+    })
+  })
 })
