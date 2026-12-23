@@ -30,6 +30,9 @@ export const DELETED_IN_SOURCE_DELAY = 1
 /** Someone's work on a task keeps it when another relative finds, at the same moment, that it left the source. */
 export const KEPT_DELAY = 2
 
+/** Someone's deletion of a subtask holds when another relative finds, at the same moment, that its task is back. */
+export const DELETED_BY_SOMEBODY_DELAY = 3
+
 const PRIMES = [0x9e3779b1, 0x85ebca77, 0xc2b2ae3d, 0x27d4eb2f]
 
 function hash32(text: string, seed: number): number {

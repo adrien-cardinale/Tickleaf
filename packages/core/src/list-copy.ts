@@ -88,8 +88,9 @@ export function stampOf(row: StampedRow, field: string): Stamp {
   const settled = source.settled?.[field]
   if (clock !== undefined && settled?.clock === clock) {
     if (settled.withheld) return WITHHELD
-    if (!settled.editedAt) return { edited: false, at: importedAt }
-    return { edited: true, at: timeOf(settled.editedAt), ...(settled.revived ? { revived: true } : {}) }
+    const revived = settled.revived ? ({ revived: true } as const) : {}
+    if (!settled.editedAt) return { edited: false, at: importedAt, ...revived }
+    return { edited: true, at: timeOf(settled.editedAt), ...revived }
   }
   const at = timeOf(clock)
   const isEdit = source.mergedSince ? at >= floorOf(row) + READING_WINDOW : at > importedAt

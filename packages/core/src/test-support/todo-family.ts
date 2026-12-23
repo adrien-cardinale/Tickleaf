@@ -315,6 +315,8 @@ export class Family {
     const history = this.history(this.uids.get(task.id) ?? "", null)
     // In the shared list, nothing tells who had written what.
     if (copy.project.id !== SHARED) history.leftBy.add(copy.project.id)
+    // But a step born here and deleted there with its task was seen by the one who deleted it, and only existed here.
+    else if (history.bornHere) history.leftBy.add(history.bornHere.by)
     if (uidLogged) history.deletions.push(at)
   }
 
@@ -323,6 +325,7 @@ export class Family {
     task.clocks = { ...task.clocks, deletedAt: iso(at) }
     const history = this.history(this.uids.get(task.id) ?? "", null)
     history.leftBy.delete(copy.project.id)
+    if (copy.project.id === SHARED && history.bornHere) history.leftBy.delete(history.bornHere.by)
     history.restorations.push(at)
   }
 
@@ -579,7 +582,12 @@ export class Family {
       const at = Math.max(0, ...deletions)
       if (parent === null || at === 0) return false
       const first = Math.min(...readings.map((reading) => reading.changedAt))
-      return readings.some((reading) => reading.at > at && reading.changedAt <= at && reading.changedAt > first)
+      const task = this.histories.get(parent)?.readings ?? []
+      // Its task dates it, unless something else changed there since.
+      const isDated = (readAt: number) => task.some((reading) => reading.at === readAt && reading.changedAt <= at)
+      return readings.some(
+        (reading) => reading.at > at && reading.changedAt <= at && reading.changedAt > first && !isDated(reading.at),
+      )
     })
   }
 

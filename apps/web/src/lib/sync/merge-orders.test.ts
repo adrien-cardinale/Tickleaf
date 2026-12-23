@@ -279,6 +279,61 @@ describe("une tâche supprimée ici, puis changée dans To Do", () => {
   )
 })
 
+describe("une étape supprimée ici, qu'un proche lit ensuite cochée ou décochée", () => {
+  const [step] = milk.checklistItems
+  const milkWith = (isChecked: boolean, date: number) => ({
+    ...milk,
+    lastModifiedDateTime: day(date).toISOString(),
+    checklistItems: [{ ...step, isChecked, ...(isChecked ? { checkedDateTime: day(date).toISOString() } : {}) }],
+  })
+
+  for (const [action, before, after] of [
+    ["cochée", milk, milkWith(true, 6)],
+    ["décochée", milkWith(true, 3), milkWith(false, 6)],
+  ] as const) {
+    inEveryOrder(
+      `${action} avant la suppression, elle reste supprimée`,
+      PEOPLE,
+      async ({ bo, cléo, ève }) => {
+        await importInto(cléo, "cléo", { home: [bread, before as FakeTask] }, 4)
+        await importInto(bo, "bo", { home: [bread, before as FakeTask] }, 5)
+        goTo(7)
+        const { id } = await taskIn(bo, HOME, "Lait")
+        const own = (await listAllTasks(bo.db)).find(({ parentId }) => parentId === id)
+        if (!own) throw new Error("Étape absente")
+        await deleteTask(bo.db, own.id)
+        await importInto(ève, "ève", { home: [bread, after as FakeTask] }, 9)
+      },
+      ["Lait||", "Pain||étape 1"],
+    )
+  }
+})
+
+describe("une étape ajoutée puis supprimée avec sa tâche, dans la liste partagée", () => {
+  test("elle ne revient pas avec la tâche, qu'un proche apporte changée ou que l'import la ramène", async () => {
+    for (const isImported of [false, true]) {
+      const [bo, cléo] = [await newDevice(), await newDevice()]
+      await importInto(bo, "bo", { home: [bread, milk] }, 4)
+      await importInto(cléo, "cléo", { home: [bread, newMilk] }, 9)
+      goTo(5)
+      await openSpace([bo, cléo])
+      goTo(6)
+      const { id } = await listOf(bo, HOME, true)
+      const task = (await listAllTasks(bo.db)).find(({ projectId, title }) => projectId === id && title === "Lait")
+      if (!task) throw new Error("Tâche absente")
+      await createSubtask(bo.db, task.id, "étape de Bo")
+      goTo(7)
+      await deleteTask(bo.db, task.id)
+      if (isImported) await importInto(bo, "bo", { home: [bread, newMilk] }, 10)
+      goTo(12)
+      await syncAll([bo, cléo])
+      await mergeInto(cléo)
+      await syncAll([bo, cléo])
+      for (const one of [bo, cléo]) expect(await sharedList(one)).toEqual(["Lait entier||étape 2", "Pain||étape 1"])
+    }
+  })
+})
+
 describe("importer de nouveau une liste partagée où un proche a apporté une tâche", () => {
   const more = { id: "s5", displayName: "étape 5", isChecked: false, createdDateTime: day(5).toISOString() }
   const later = [{ ...bread, checklistItems: [...bread.checklistItems, more] }, milk]

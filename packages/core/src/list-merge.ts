@@ -29,7 +29,7 @@ import {
   timeOf,
   withoutEdits,
 } from "./list-copy"
-import { clockFor, DELETED_IN_SOURCE_DELAY, derivedId, KEPT_DELAY } from "./merge-clocks"
+import { clockFor, DELETED_BY_SOMEBODY_DELAY, DELETED_IN_SOURCE_DELAY, derivedId, KEPT_DELAY } from "./merge-clocks"
 import { type AmbiguousTasks, pairTasks, type TaskPair } from "./task-match"
 import type { FieldClocks, ImportSource, Project, SettledValue } from "./types"
 
@@ -59,6 +59,7 @@ type Deletion = { at: number; missing: boolean }
 type Side = {
   node: TaskNode
   task: CopiedTask
+  parent: CopiedTask | null
   deletion: Deletion | null
   touched: boolean
   touchedBelow: boolean
@@ -121,9 +122,21 @@ function isNobodysDeletion({ clocks, deletedAt, source }: CopiedTask): boolean {
   return timeOf(clocks.deletedAt) < timeOf(deletedAt)
 }
 
+/** Deleted by the one who deleted its task, at one stroke: a merge that makes it follow gives it a clock of its own. */
+function wasDeletedWithTask({ clocks, deletedAt }: CopiedTask, parent: CopiedTask | null): boolean {
+  const clock = clocks.deletedAt
+  return clock === undefined || clock === parent?.clocks.deletedAt || timeOf(clock) === timeOf(deletedAt)
+}
+
+/**
+ * Null for a subtask that only follows its parent. One born here that somebody deleted along with the task does not come
+ * back with it: the source, which brings the task back, never had it.
+ */
 function deletionOf(task: CopiedTask, parent: CopiedTask | null): Deletion | null {
   const at = timeOf(task.deletedAt)
-  if (at === NEVER || at === timeOf(parent?.deletedAt)) return null
+  if (at === NEVER) return null
+  const isBornHere = task.source === null
+  if (at === timeOf(parent?.deletedAt) && !(isBornHere && wasDeletedWithTask(task, parent))) return null
   return { at, missing: isNobodysDeletion(task) }
 }
 
@@ -139,6 +152,7 @@ function sideOf(node: TaskNode | null, parent: Side | null, movedIn: MovedIn): S
   return {
     node,
     task: node.task,
+    parent: parent?.task ?? null,
     deletion: deletionOf(node.task, parent?.task ?? null),
     touched: isTouched(node.task, movedIn),
     touchedBelow: isTouchedBelow(node, movedIn),
@@ -150,10 +164,12 @@ function sidesOf({ shared, mine }: Sides): Side[] {
   return [shared, mine].filter((side) => side !== null)
 }
 
+/** Something that may have changed after the deletion: not a completion that is dated before. */
 function showsAnotherContent(task: CopiedTask, deleted: CopiedTask): boolean {
   return COMMON_FIELDS.some(
     (field) =>
       field !== "position" &&
+      !(field === "completedAt" && task.completedAt !== null) &&
       isAsRead(task, field) &&
       isAsRead(deleted, field) &&
       canonical(task[field]) !== canonical(deleted[field]),
@@ -161,12 +177,22 @@ function showsAnotherContent(task: CopiedTask, deleted: CopiedTask): boolean {
 }
 
 function changedAfter(side: Side, sides: readonly Side[], deletedAt: number): boolean {
-  if (side.isLeft) return false
+  if (side.isLeft && side.deletion !== null) return false
   const changedAt = changedInSource(side.task)
   if (changedAt !== null) return changedAt > deletedAt
   if (!stampOf(side.task, "completedAt").edited && timeOf(side.task.completedAt) > deletedAt) return true
   if ((side.deletion !== null && !side.deletion.missing) || readOf(side.task) <= deletedAt) return false
-  return sides.some((other) => other.deletion?.at === deletedAt && showsAnotherContent(side.task, other.task))
+  return latestChange(side) > deletedAt && showsMoreThan(side, sides, deletedAt)
+}
+
+function showsMoreThan({ task }: Side, sides: readonly Side[], deletedAt: number): boolean {
+  return sides.some((other) => timeOf(other.task.deletedAt) === deletedAt && showsAnotherContent(task, other.task))
+}
+
+/** When a task last changed, at the latest. The source does not date the changes of a step, but they date its task. */
+function latestChange({ task, parent }: Side): number {
+  const isDated = parent !== null && readOf(parent) >= readOf(task)
+  return changedInSource(task) ?? (isDated ? changedInSource(parent) : null) ?? readOf(task)
 }
 
 function restoredAfter(side: Side, deletedAt: number): boolean {
@@ -338,7 +364,7 @@ function withSettled(source: ImportSource, row: Omit<Row, "source">, stamps: Map
     const isPlain = edited === stamp.edited && (!edited || at === stamp.at) && !stamp.revived
     if (clock === undefined || isWithheld(stamp) || isPlain) continue
     const revived = stamp.revived ? { revived: true } : {}
-    settled[field] = stamp.edited ? { clock, editedAt: isoOf(stamp.at), ...revived } : { clock }
+    settled[field] = { clock, ...(stamp.edited ? { editedAt: isoOf(stamp.at) } : {}), ...revived }
   }
   const isPlain = Object.keys(settled).length === 0
   return withoutUndefined({ ...source, settled: isPlain ? undefined : settled })
@@ -403,18 +429,30 @@ function settleSource(draft: Draft<Row>, shared: Row, mine: Row | null, stored: 
 }
 
 function deletionClock(deletion: Deletion, row: Row): number {
-  return deletion.missing
-    ? currentClock(row, "deletedAt") + DELETED_IN_SOURCE_DELAY
-    : clockFor({ edited: true, at: deletion.at }, row, "deletedAt")
+  const base = currentClock(row, "deletedAt")
+  if (deletion.missing) return base + DELETED_IN_SOURCE_DELAY
+  return Math.max(clockFor({ edited: true, at: deletion.at }, row, "deletedAt"), base + DELETED_BY_SOMEBODY_DELAY)
 }
 
-function lastChange(sides: readonly Side[]): number {
-  return Math.max(...sides.map(({ task }) => changedInSource(task) ?? readOf(task)))
+/** The last change of a task that was deleted before. A completion has its own date, if nothing else is new. */
+function lastChange(sides: readonly Side[], deletedAt: number): number {
+  const changes = sides.map((side) => {
+    const isDone = changedInSource(side.task) === null && timeOf(side.task.completedAt) > deletedAt
+    return isDone && !showsMoreThan(side, sides, deletedAt) ? timeOf(side.task.completedAt) : latestChange(side)
+  })
+  return Math.max(...changes)
 }
 
 function restoringStamp(sides: readonly Side[]): Stamp {
   const stamps = sides.filter(({ task }) => task.deletedAt === null).map(({ task }) => stampOf(task, "deletedAt"))
   return stamps.reduce((best, stamp) => (compareStamps(stamp, best) > 0 ? stamp : best), { edited: false, at: NEVER })
+}
+
+/** A subtask that comes back because its task does, without having changed itself: nobody's own deletion is undone. */
+function onlyFollows(merged: Merged, shared: Side, deletedAt: number): boolean {
+  const sides = sidesOf(merged)
+  if (shared.deletion !== null || restoringStamp(sides).edited) return false
+  return !sides.some((side) => changedAfter(side, sides, deletedAt))
 }
 
 function settleDeletion(draft: Draft<TaskValues>, merged: Merged, shared: Side, deletion: Deletion | null): void {
@@ -433,12 +471,16 @@ function settleDeletion(draft: Draft<TaskValues>, merged: Merged, shared: Side, 
   }
   const restoring = restoringStamp(sidesOf(merged))
   draft.stamps.set("deletedAt", restoring)
-  if (known !== NEVER) {
+  if (known !== NEVER && onlyFollows(merged, shared, known)) {
+    draft.values.deletedAt = null
+    draft.stamps.set("deletedAt", { edited: false, at: readOf(shared.task), revived: true })
+    draft.clocks.deletedAt = isoOf(base + KEPT_DELAY)
+  } else if (known !== NEVER) {
     draft.values.deletedAt = null
     const change: Stamp = {
       edited: true,
       revived: true,
-      at: Math.max(known + 1, lastChange(sidesOf(merged)), restoring.edited ? restoring.at : NEVER),
+      at: Math.max(known + 1, lastChange(sidesOf(merged), known), restoring.edited ? restoring.at : NEVER),
     }
     const isNobodys = isNobodysDeletion(shared.task)
     if (!isNobodys) draft.stamps.set("deletedAt", change)
