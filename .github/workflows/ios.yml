@@ -83,6 +83,11 @@ jobs:
             test -e "$app/$file" || { echo "Absent du paquet : $file" >&2; exit 1; }
           done
           plutil -extract CFBundleURLTypes json -o - "$app/Info.plist" | grep -q tickleaf
+          version=$(plutil -extract CFBundleShortVersionString raw -o - "$app/Info.plist")
+          if [[ "$version" != "$(jq -r .version apps/desktop/package.json)" ]]; then
+            echo "Version du paquet inattendue : $version" >&2
+            exit 1
+          fi
           ditto -c -k --keepParent "$app" Tickleaf-simulator.zip
 
       # À comparer avec PrivacyInfo.xcprivacy : Apple refuse une API à motif obligatoire non déclarée.
