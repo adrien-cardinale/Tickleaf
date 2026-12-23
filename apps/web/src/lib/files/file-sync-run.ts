@@ -1,7 +1,7 @@
 import type { AttachmentRow, Db } from "@tickleaf/db"
 import { attachments, spaces, tasks } from "@tickleaf/db"
 import { eq, isNotNull } from "@tickleaf/db/orm"
-import { FileError, type FileErrorKind, isFileError } from "./file-error"
+import { FileError, type FileErrorKind, isFileError, MAX_FILE_BYTES } from "./file-error"
 import { createFileLogs, type FileContext, type FileLog, type FileLogs, holdsWhole } from "./file-logs"
 
 // Half of what a relay accepts per minute by default: the tasks must still get through.
@@ -51,6 +51,14 @@ export type FileSyncRun = {
 
 class PausedError extends Error {}
 
+// What a relay accepts as the id of a file.
+const FILE_ID = /^[\w-]{8,64}$/
+
+// Rows of a shared list come from other people: one that no relay could hold must not stop or exhaust the exchange.
+function isTransferable({ id, size }: FileRow): boolean {
+  return FILE_ID.test(id) && size <= MAX_FILE_BYTES
+}
+
 export async function readFileRows(db: Db): Promise<FileRow[]> {
   const rows = await db
     .select({ attachment: attachments, taskDeletedAt: tasks.deletedAt })
@@ -71,7 +79,7 @@ export async function createFileSyncRun(options: FileSyncOptions): Promise<FileS
     options,
     logs: createFileLogs(options, options.signal),
     now: (options.now ?? new Date()).getTime(),
-    rows: await options.access(readFileRows),
+    rows: (await options.access(readFileRows)).filter(isTransferable),
     retiredSpaces: await options.access(readRetiredSpaces),
     transfersLeft: options.maxTransfers ?? MAX_TRANSFERS,
     storageFull: false,

@@ -622,4 +622,14 @@ describe("listes partagées", () => {
     await sync(relative, { now: inDays(8) })
     expect(remoteFiles(space)).toHaveLength(1)
   })
+
+  test("une ligne qu'aucun relais ne peut garder n'arrête ni ne fige l'échange", async () => {
+    const file = await addFile(phone, randomBytes(10))
+    await phone.db.insert(attachments).values([
+      { ...file, id: "fichier-geant", size: Number.MAX_SAFE_INTEGER },
+      { ...file, id: "../account" },
+    ])
+    expect(await sync(phone)).toMatchObject({ uploaded: 1, missing: [], logs: [{ state: "ok" }] })
+    expect(remoteFiles().map(({ id }) => id)).toEqual([file.id])
+  })
 })
