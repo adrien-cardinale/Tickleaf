@@ -1,0 +1,78 @@
+import { readAttachment } from "./attachments"
+import { allChunks, chunkCount, sealChunk, sealedChunkBytes } from "./file-chunks"
+import { downloadContent, keepContent } from "./file-download"
+import { FileError, isFileError } from "./file-error"
+import { type FileLog, holdsWhole } from "./file-logs"
+import { attempt, canTransfer, countTransfer, type FileRow, type FileSyncRun, type OpenLog } from "./file-sync-run"
+import { sendChunk } from "./file-transport"
+
+function chunksToSend({ remoteFiles }: OpenLog, { id, size }: FileRow): number[] {
+  return remoteFiles.missingChunks.get(id) ?? allChunks(size)
+}
+
+function hasRoomFor(log: OpenLog, row: FileRow): boolean {
+  const { usedBytes, maxBytes, isFull } = log.remoteFiles
+  const needed = chunksToSend(log, row).reduce((total, index) => total + sealedChunkBytes(row, index), 0)
+  return !isFull && (maxBytes === 0 || usedBytes + needed <= maxBytes)
+}
+
+async function upload(run: FileSyncRun, log: OpenLog, row: FileRow, bytes: Uint8Array): Promise<void> {
+  const { remote, remoteFiles } = log
+  const total = chunkCount(row.size)
+  const remaining = [...chunksToSend(log, row)]
+  for (const index of [...remaining]) {
+    countTransfer(run)
+    await sendChunk(remote, { id: row.id, index, total }, await sealChunk(remote.vault, row.id, bytes, index))
+    remaining.shift()
+    remoteFiles.missingChunks.set(row.id, [...remaining])
+    remoteFiles.usedBytes += sealedChunkBytes(row, index)
+  }
+  run.report.uploaded += 1
+}
+
+async function uploadIfRoom(run: FileSyncRun, log: OpenLog, row: FileRow, bytes: Uint8Array): Promise<void> {
+  try {
+    await upload(run, log, row, bytes)
+  } catch (error) {
+    if (isFileError(error, "quota")) log.remoteFiles.isFull = true
+    throw error
+  }
+}
+
+export async function downloadAndKeep(run: FileSyncRun, row: FileRow): Promise<Uint8Array | null> {
+  try {
+    const bytes = await downloadContent(run.options, run.logs, row, () => countTransfer(run))
+    if (!(await keepContent(run.options.files, row, bytes))) run.storageFull = true
+    run.report.downloaded += 1
+    return bytes
+  } catch (error) {
+    if (!isFileError(error, "corrupt")) throw error
+    run.report.corrupt.push(row.id)
+    return null
+  }
+}
+
+// What another log cannot give now says nothing about the relay of this file, and its owner may still send it.
+export async function fetchFromElsewhere(run: FileSyncRun, row: FileRow): Promise<Uint8Array | null> {
+  try {
+    return await downloadAndKeep(run, row)
+  } catch (error) {
+    if (!(error instanceof FileError) || isFileError(error, "interrupted")) throw error
+    return null
+  }
+}
+
+async function sendRow(run: FileSyncRun, log: OpenLog, row: FileRow): Promise<void> {
+  if (!hasRoomFor(log, row)) throw new FileError("quota")
+  const bytes = (await readAttachment(run.options.files, row)) ?? (await fetchFromElsewhere(run, row))
+  if (bytes) await uploadIfRoom(run, log, row, bytes)
+}
+
+// Smallest first: most of the files get through even when the largest does not fit.
+export async function sendMissingFiles(run: FileSyncRun, log: FileLog, live: FileRow[]): Promise<void> {
+  const bySize = [...live].sort((left, right) => left.size - right.size)
+  for (const row of bySize) {
+    if (!canTransfer(run, log)) return
+    if (!holdsWhole(log, row.id)) await attempt(run, log, (openLog) => sendRow(run, openLog, row))
+  }
+}

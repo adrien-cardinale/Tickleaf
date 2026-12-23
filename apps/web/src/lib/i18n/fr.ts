@@ -645,6 +645,20 @@ export const fr = {
     dueTimeWithoutDate: "Une heure d’échéance demande une date d’échéance",
     taskNotFound: (id: string) => `Tâche ${id} introuvable`,
   },
+  files: {
+    unnamed: "Fichier",
+    errors: {
+      unsupported:
+        "Le serveur ne prend pas encore en charge les fichiers. Ils restent sur l’appareil où ils ont été ajoutés, jusqu’à la mise à jour du serveur.",
+      quota: "Plus assez d’espace sur le serveur pour les fichiers. Ils restent sur l’appareil où ils ont été ajoutés.",
+      waiting: "Les fichiers partiront après la première synchronisation des tâches.",
+      missing: "Ce fichier n’est pas encore disponible. Un appareil qui le possède doit d’abord l’envoyer.",
+      corrupt: "Ce fichier est arrivé abîmé ou modifié. Il n’a pas été ouvert.",
+      storageFull: "Plus assez d’espace sur cet appareil pour enregistrer le fichier.",
+      tooLarge: (maxMegabytes: number) => `Fichier trop volumineux : ${maxMegabytes} Mo au maximum.`,
+      interrupted: "Transfert interrompu. Il reprendra plus tard.",
+    },
+  },
   accounts: {
     defaultLabel: (n: number) => `Compte ${n}`,
     switcher: "Changer de compte",

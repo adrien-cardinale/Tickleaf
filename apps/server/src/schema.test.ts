@@ -61,6 +61,26 @@ describe("migration d'une ancienne base", () => {
   })
 })
 
+describe("migration d'une base sans fichiers", () => {
+  test("sauvegarde la version 1, puis accepte des fichiers sans toucher au journal", () => {
+    createOldDatabase()
+    openStore(path).close()
+    const db = new Database(path)
+    db.run("drop table file_chunks")
+    db.run("drop table files")
+    db.run("alter table users drop column file_bytes")
+    db.run("pragma user_version = 1")
+    db.close()
+
+    const store = openStore(path)
+    expect(store.files.putChunk("alice", { fileId: "fichier", index: 0, total: 1 }, new Uint8Array(5))).toBe("ok")
+    expect(store.status("alice")).toMatchObject({ lastSeq: 2, usedBytes: 12 })
+    expect(store.files.list("alice", "", 10).usedBytes).toBe(17)
+    store.close()
+    expect(readdirSync(directory)).toContain("relay.db.backup-v1")
+  })
+})
+
 describe("sauvegarde avant migration", () => {
   const backups = () => readdirSync(directory).filter((name) => name.includes("backup"))
 

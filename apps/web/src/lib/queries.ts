@@ -4,6 +4,7 @@ import type { Db } from "@tickleaf/db"
 import { useCallback } from "react"
 import { toast } from "sonner"
 import { displayedTasks } from "@/lib/displayed-tasks"
+import { listAttachments } from "@/lib/files/attachments"
 import { labels } from "@/lib/labels"
 import { getLocalDatabase } from "@/lib/local-db/current-database"
 import { listFavoritePlaces } from "@/lib/services/favorite-places"
@@ -16,6 +17,7 @@ export const queryKeys = {
   projects: ["projects"] as const,
   sections: ["sections"] as const,
   favoritePlaces: ["favorite-places"] as const,
+  attachments: ["attachments"] as const,
 }
 
 const localWriteListeners = new Set<() => void>()
@@ -35,6 +37,7 @@ export async function invalidateData(queryClient: QueryClient): Promise<void> {
     queryClient.invalidateQueries({ queryKey: queryKeys.tasks }),
     queryClient.invalidateQueries({ queryKey: queryKeys.sections }),
     queryClient.invalidateQueries({ queryKey: queryKeys.favoritePlaces }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.attachments }),
   ])
 }
 
@@ -42,7 +45,7 @@ export function runDb<Result>(task: (db: Db) => Promise<Result>): Promise<Result
   return getLocalDatabase().run(task)
 }
 
-async function settleLocalWrite(queryClient: QueryClient): Promise<void> {
+export async function settleLocalWrite(queryClient: QueryClient): Promise<void> {
   notifyLocalWrite()
   await invalidateData(queryClient)
 }
@@ -76,6 +79,11 @@ export const sectionsQuery = queryOptions({
 export const favoritePlacesQuery = queryOptions({
   queryKey: queryKeys.favoritePlaces,
   queryFn: () => runDb(listFavoritePlaces),
+})
+
+export const attachmentsQuery = queryOptions({
+  queryKey: queryKeys.attachments,
+  queryFn: () => runDb(listAttachments),
 })
 
 export function useTasks(): { data: Task[] | undefined } {
