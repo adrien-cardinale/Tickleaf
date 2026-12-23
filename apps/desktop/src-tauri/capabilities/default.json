@@ -13,7 +13,21 @@
     "deep-link:default",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://github.com/*" }]
+      "allow": [
+        { "url": "https://*" },
+        { "url": "http://*" },
+        { "url": "mailto:*" },
+        { "url": "tel:*" },
+        { "url": "message:*" },
+        { "url": "ms-outlook:*" },
+        { "url": "msteams:*" },
+        { "url": "onenote:*" },
+        { "url": "obsidian:*" },
+        { "url": "notion:*" },
+        { "url": "slack:*" },
+        { "url": "things:*" },
+        { "url": "evernote:*" }
+      ]
     }
   ]
 }

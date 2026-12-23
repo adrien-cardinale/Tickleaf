@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { compareTasks } from "./sort"
 import type { Task } from "./types"
-import { buildTodayView, buildUpcomingView, countTasks } from "./views"
+import { buildTodayView, buildUpcomingView, countTasks, matchesSearch } from "./views"
 
 const TODAY = "2026-10-16"
 const NOW = new Date(2026, 9, 16, 12, 0)
@@ -87,5 +87,27 @@ describe("views", () => {
   test("leaves subtasks out of the counts", () => {
     const counts = countTasks([task({ due: TODAY }), task({ parentId: "parent" })], TODAY)
     expect(counts).toEqual({ inbox: 1, today: 1, focus: 0, upcoming: 0, matrix: 0, completed: 0, byProject: {} })
+  })
+})
+
+describe("recherche", () => {
+  const item = task({ title: "Peindre la porte", description: "Deux couches", labels: ["Maison", "Travaux d’été"] })
+
+  test("cherche dans le titre, la description et les étiquettes", () => {
+    expect(matchesSearch(item, "  PORTE ")).toBe(true)
+    expect(matchesSearch(item, "couches")).toBe(true)
+    expect(matchesSearch(item, "maison")).toBe(true)
+    expect(matchesSearch(item, "jardin")).toBe(false)
+    expect(matchesSearch(item, "")).toBe(true)
+  })
+
+  test("filtre par étiquette avec @", () => {
+    expect(matchesSearch(item, "@mais")).toBe(true)
+    expect(matchesSearch(item, "@porte")).toBe(false)
+    expect(matchesSearch(item, "@maison porte")).toBe(true)
+    expect(matchesSearch(item, "@maison jardin")).toBe(false)
+    expect(matchesSearch(item, '@"travaux d’été"')).toBe(true)
+    expect(matchesSearch(item, "@")).toBe(true)
+    expect(matchesSearch(task({}), "@")).toBe(false)
   })
 })

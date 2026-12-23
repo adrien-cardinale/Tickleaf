@@ -5,13 +5,16 @@ import {
   type IsoDate,
   type Language,
   localDueTime,
+  type NthWeekday,
   type Place,
   type Recurrence,
+  recurrenceRule,
   type Task,
+  type Weekday,
 } from "@tickleaf/core"
 import { format, type Locale } from "date-fns"
 import { enUS, fr } from "date-fns/locale"
-import { activeLanguage } from "@/lib/i18n/locale"
+import { activeLanguage, LOCALE_TAGS } from "@/lib/i18n/locale"
 import { labels } from "@/lib/labels"
 
 export const DATE_LOCALES: Record<Language, Locale> = { fr, en: enUS }
@@ -45,8 +48,64 @@ export function formatDateTime(timestamp: string, language: Language = activeLan
   return formatIn(new Date(timestamp), "dateTime", language)
 }
 
-export function recurrenceLabel(recurrence: Recurrence): string {
-  return labels.recurrence[recurrence.unit](recurrence.interval)
+export function formatDate(value: IsoDate, language: Language = activeLanguage): string {
+  return format(fromIsoDate(value), "PP", { locale: DATE_LOCALES[language] })
+}
+
+export function weekdayName(weekday: Weekday, width: "wide" | "narrow" = "wide"): string {
+  return DATE_LOCALES[activeLanguage].localize.day(weekday, { width })
+}
+
+export function sortFromMonday(weekdays: readonly Weekday[]): Weekday[] {
+  return [...weekdays].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+}
+
+export function joinWords(words: readonly string[]): string {
+  return new Intl.ListFormat(LOCALE_TAGS[activeLanguage], { type: "conjunction" }).format(words)
+}
+
+function weekdayNames(weekdays: readonly Weekday[]): string {
+  return joinWords(sortFromMonday(weekdays).map((weekday) => weekdayName(weekday)))
+}
+
+const WORKDAYS_KEY = "12345"
+const WEEKEND_KEY = "06"
+
+function weekdaysKey(weekdays: readonly Weekday[]): string {
+  return [...weekdays].sort().join("")
+}
+
+function weekdaysLabel(interval: number, weekdays: readonly Weekday[]): string {
+  if (interval === 1 && weekdaysKey(weekdays) === WORKDAYS_KEY) return labels.recurrence.weekday(1)
+  return labels.recurrence.onWeekdays(interval, weekdayNames(weekdays))
+}
+
+/** "Friday", "weekday", "weekend day" or "day": what an nth rule counts. */
+export function nthDayName(weekdays: readonly Weekday[]): string {
+  if (weekdays.length === 7) return labels.recurrence.anyDay
+  const key = weekdaysKey(weekdays)
+  if (key === WORKDAYS_KEY) return labels.recurrence.workday
+  if (key === WEEKEND_KEY) return labels.recurrence.weekendDay
+  return weekdayNames(weekdays)
+}
+
+function nthLabel(every: string, unit: Recurrence["unit"], nth: NthWeekday, due: IsoDate | null): string {
+  const day = labels.recurrence.nth(nth.index, nthDayName(nth.weekdays))
+  if (unit === "month" || due === null) return labels.recurrence.onDay(every, day)
+  const month = DATE_LOCALES[activeLanguage].localize.month((Number(due.slice(5, 7)) - 1) as 0, { width: "wide" })
+  return labels.recurrence.onDayOfMonth(every, day, month)
+}
+
+/** The due date tells the month of a yearly rule such as "the first Monday of September". */
+export function recurrenceLabel(recurrence: Recurrence, due: IsoDate | null = null): string {
+  const { unit, interval, weekdays, nth, until, remaining } = recurrenceRule(recurrence)
+  const every = labels.recurrence[unit](interval)
+  let label = every
+  if (weekdays !== undefined) label = weekdaysLabel(interval, weekdays)
+  if (nth !== undefined) label = nthLabel(every, unit, nth, due)
+  if (until !== undefined) label = labels.recurrence.until(label, formatDate(until))
+  if (remaining !== undefined) label = labels.recurrence.remaining(label, remaining)
+  return label
 }
 
 export function placeLabel(place: Place): string {

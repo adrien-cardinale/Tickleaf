@@ -181,6 +181,14 @@ Files live in the same database, so the backups made before a migration contain 
 
 Before a migration, the relay copies the database next to it, as `relay.db.backup-v<n>`, where `<n>` is the previous schema version. If the copy fails, for example on a full disk, the relay does not start and leaves the database unchanged. The copy needs as much free space as the database. The relay never deletes it: remove it once the new version works. To restore it, stop the relay, delete `relay.db`, `relay.db-wal` and `relay.db-shm`, then rename the copy to `relay.db`.
 
+## Repeats, labels and links
+
+A task repeats every N days, weeks, months or years, on chosen weekdays (`every monday and thursday`, `chaque lundi et jeudi`), or on a named day of the month or year (`every last friday`, `chaque dernier vendredi`). A repeat can end on a date (`until 3 march`, `jusqu'au 3 mars`) or after a number of times. Occurrences missed while the task was overdue are skipped and count in that number. Completing the last occurrence completes the task for good.
+
+Labels are typed in quick add as `@label` or `@"two words"`; `@focus` keeps its own meaning. Each label used by an open task has its view in the sidebar, and `@label` in the search field filters the current view.
+
+Links open only with `http`, `https`, `mailto`, `tel` and the schemes of a few known apps, listed in `apps/web/src/lib/links/safe-link.ts`. Any other link is shown but cannot be opened.
+
 ## Attached files
 
 Only the description of a file (name, type, size, SHA-256) goes through the log. Its content is stored apart, both on the device, in an encrypted IndexedDB database, and on the relay.
@@ -274,7 +282,7 @@ Account names and relay addresses are stored in clear text in IndexedDB.
 
 ## Export
 
-**Settings › Export** downloads every task of the open account as CSV: `;` separator, UTF-8 with BOM, one row per task, subtasks included with the title of their parent task. Columns, named in the active language: Title, Description, Project, Parent task, Due date, Time (in the exporting device's time zone), Repeat, Place (name, or coordinates without one), Priority, Focus (focus date), Status, Completed on, Created on. The Android app saves the file in its Download folder and shows the path. The iOS app opens the share sheet.
+**Settings › Export** downloads every task of the open account as CSV: `;` separator, UTF-8 with BOM, one row per task, subtasks included with the title of their parent task. Columns, named in the active language: Title, Description, Project, Parent task, Due date, Time (in the exporting device's time zone), Repeat, Place (name, or coordinates without one), Priority, Focus (focus date), Status, Completed on, Created on, Labels, Links, Assigned to. The Android app saves the file in its Download folder and shows the path. The iOS app opens the share sheet.
 
 ## Due time
 
@@ -330,7 +338,7 @@ The server speaks Streamable HTTP, protocol versions `2026-07-28` (stateless) an
 | `list_projects` | Active projects with their sections. |
 | `list_tasks` | Top-level tasks of a view (`all`, `inbox`, `today`, `upcoming`), filtered by project or text. |
 | `get_task` | One task with its subtasks. |
-| `create_task` | New task: title, description, due date and time, priority, project, section, parent, repeat, reminder, focus. |
+| `create_task` | New task: title, description, due date and time, priority, project, section, parent, repeat, reminder, focus, labels, links. |
 | `update_task` | Changes fields of a task; `null` clears a field. |
 | `complete_task`, `reopen_task` | Completes or reopens a task. A repeating task moves to its next occurrence. |
 | `delete_task` | Deletes a task and its subtasks (soft delete, synced). |

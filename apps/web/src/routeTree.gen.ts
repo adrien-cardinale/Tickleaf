@@ -18,6 +18,7 @@ import { Route as AppMatrixRouteImport } from './routes/_app/matrix'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTodayRouteImport } from './routes/_app/today'
 import { Route as AppUpcomingRouteImport } from './routes/_app/upcoming'
+import { Route as AppLabelLabelRouteImport } from './routes/_app/label.$label'
 import { Route as AppProjectProjectIdRouteImport } from './routes/_app/project.$projectId'
 
 const AppRoute = AppRouteImport.update({
@@ -64,6 +65,11 @@ const AppUpcomingRoute = AppUpcomingRouteImport.update({
   path: '/upcoming',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLabelLabelRoute = AppLabelLabelRouteImport.update({
+  id: '/label/$label',
+  path: '/label/$label',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProjectProjectIdRoute = AppProjectProjectIdRouteImport.update({
   id: '/project/$projectId',
   path: '/project/$projectId',
@@ -79,6 +85,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AppSettingsRoute
   '/today': typeof AppTodayRoute
   '/upcoming': typeof AppUpcomingRoute
+  '/label/$label': typeof AppLabelLabelRoute
   '/project/$projectId': typeof AppProjectProjectIdRoute
 }
 export interface FileRoutesByTo {
@@ -90,6 +97,7 @@ export interface FileRoutesByTo {
   '/today': typeof AppTodayRoute
   '/upcoming': typeof AppUpcomingRoute
   '/': typeof AppIndexRoute
+  '/label/$label': typeof AppLabelLabelRoute
   '/project/$projectId': typeof AppProjectProjectIdRoute
 }
 export interface FileRoutesById {
@@ -103,6 +111,7 @@ export interface FileRoutesById {
   '/_app/today': typeof AppTodayRoute
   '/_app/upcoming': typeof AppUpcomingRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/label/$label': typeof AppLabelLabelRoute
   '/_app/project/$projectId': typeof AppProjectProjectIdRoute
 }
 export interface FileRouteTypes {
@@ -116,6 +125,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/today'
     | '/upcoming'
+    | '/label/$label'
     | '/project/$projectId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -127,6 +137,7 @@ export interface FileRouteTypes {
     | '/today'
     | '/upcoming'
     | '/'
+    | '/label/$label'
     | '/project/$projectId'
   id:
     | '__root__'
@@ -139,6 +150,7 @@ export interface FileRouteTypes {
     | '/_app/today'
     | '/_app/upcoming'
     | '/_app/'
+    | '/_app/label/$label'
     | '/_app/project/$projectId'
   fileRoutesById: FileRoutesById
 }
@@ -211,6 +223,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUpcomingRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/label/$label': {
+      id: '/_app/label/$label'
+      path: '/label/$label'
+      fullPath: '/label/$label'
+      preLoaderRoute: typeof AppLabelLabelRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/project/$projectId': {
       id: '/_app/project/$projectId'
       path: '/project/$projectId'
@@ -230,6 +249,7 @@ interface AppRouteChildren {
   AppTodayRoute: typeof AppTodayRoute
   AppUpcomingRoute: typeof AppUpcomingRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppLabelLabelRoute: typeof AppLabelLabelRoute
   AppProjectProjectIdRoute: typeof AppProjectProjectIdRoute
 }
 
@@ -242,6 +262,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppTodayRoute: AppTodayRoute,
   AppUpcomingRoute: AppUpcomingRoute,
   AppIndexRoute: AppIndexRoute,
+  AppLabelLabelRoute: AppLabelLabelRoute,
   AppProjectProjectIdRoute: AppProjectProjectIdRoute,
 }
 

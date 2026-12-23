@@ -11,7 +11,7 @@ const pageItems = [...navigationItems, settingsItem]
 
 function useTrail(): Trail | null {
   const matchRoute = useMatchRoute()
-  const { projectId } = useParams({ strict: false })
+  const { projectId, label } = useParams({ strict: false })
   const { data: projects = [] } = useProjects()
 
   if (projectId !== undefined) {
@@ -19,6 +19,8 @@ function useTrail(): Trail | null {
     if (!project) return { ancestors: [], current: labels.views.project.fallbackTitle }
     return { ancestors: ancestorsOf(projects, project.id), current: project.name, color: project.color }
   }
+
+  if (label !== undefined) return { ancestors: [], current: label }
 
   const page = pageItems.find((item) => matchRoute({ to: item.to }))
   return page ? { ancestors: [], current: page.title } : null

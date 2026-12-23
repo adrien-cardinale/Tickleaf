@@ -18,9 +18,12 @@ import {
   dueTimeField,
   idField,
   isoDateField,
+  labelsField,
+  linksField,
   priorityField,
   recurrenceField,
   reminderField,
+  ruleFromInput,
 } from "./schemas"
 import { defineTool, type McpTool } from "./tool"
 
@@ -54,6 +57,8 @@ const createTaskInput = z.object({
     .describe(`${DESCRIPTIONS.sectionId} Without project_id, the task goes to the section's project.`),
   parent_id: idField.optional().describe(DESCRIPTIONS.parentId),
   recurrence: recurrenceField.optional().describe(DESCRIPTIONS.recurrence),
+  labels: labelsField.optional().describe(DESCRIPTIONS.labels),
+  links: linksField.optional().describe(DESCRIPTIONS.links),
   reminder_at: reminderField.optional().describe(DESCRIPTIONS.reminderAt),
   focus_date: isoDateField.optional().describe(DESCRIPTIONS.focusDate),
 })
@@ -68,7 +73,9 @@ async function insertTask(db: Db, input: CreateTaskInput): Promise<Task> {
     due: input.due ?? null,
     dueTime: input.due_time ?? null,
     priority: input.priority,
-    recurrence: input.recurrence ?? null,
+    recurrence: input.recurrence === undefined ? null : ruleFromInput(input.recurrence),
+    labels: input.labels,
+    links: input.links,
     focusDate: input.focus_date ?? null,
     ...placement,
   })
@@ -111,6 +118,8 @@ const updateTaskInput = z.object({
     .optional()
     .describe(`${DESCRIPTIONS.sectionId} null removes the section. Without project_id, the task follows the section.`),
   recurrence: recurrenceField.nullable().optional().describe(`${DESCRIPTIONS.recurrence} null stops repeating.`),
+  labels: labelsField.optional().describe(DESCRIPTIONS.labels),
+  links: linksField.optional().describe(DESCRIPTIONS.links),
   reminder_at: reminderField.nullable().optional().describe(`${DESCRIPTIONS.reminderAt} null removes the reminder.`),
   focus_date: isoDateField.nullable().optional().describe(`${DESCRIPTIONS.focusDate} null removes the focus.`),
 })
@@ -130,7 +139,9 @@ async function patchTask(db: Db, input: UpdateTaskInput): Promise<Task> {
     due: input.due,
     dueTime: input.due_time,
     priority: input.priority,
-    recurrence: input.recurrence,
+    recurrence: input.recurrence && ruleFromInput(input.recurrence),
+    labels: input.labels,
+    links: input.links,
     reminderAt: reminderPatch(input.reminder_at),
     focusDate: input.focus_date,
     ...(await movedPlacement(db, task, input)),
@@ -159,7 +170,7 @@ function completeTaskTool(access: McpDataAccess): McpTool {
     name: "complete_task",
     title: "Complete a task",
     description:
-      "Mark a task as done, with its open subtasks, and return it. A repeating task stays open: its due date moves to the next occurrence and its subtasks reopen. A completed task is returned unchanged.",
+      "Mark a task as done, with its open subtasks, and return it. A repeating task stays open: its due date moves to the next occurrence and its subtasks reopen, except on the last occurrence of the series. A completed task is returned unchanged.",
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     input: idInput,
     run: async ({ id }) => {

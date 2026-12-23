@@ -1,21 +1,16 @@
 import {
-  type IsoDate,
   isFocused,
   isPriority,
   isReminderPast,
   localDueTime,
   PRIORITIES,
   type Project,
-  RECURRENCE_UNITS,
   REMINDER_OFFSETS,
-  type Recurrence,
-  type RecurrenceUnit,
   reminderAtFor,
   reminderOffset,
   type Section,
   subtaskProgress,
   type Task,
-  upcomingWorkday,
 } from "@tickleaf/core"
 import { Trash2, X } from "lucide-react"
 import { type ComponentProps, type FormEvent, useState } from "react"
@@ -31,19 +26,22 @@ import { useWorkspace } from "@/components/workspace-context"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useTaskActions } from "@/hooks/use-task-actions"
 import { useToday } from "@/hooks/use-today"
-import { foreignDueTimeZone, formatDateTime, formatTimestamp, recurrenceLabel } from "@/lib/format"
+import { foreignDueTimeZone, formatDateTime, formatTimestamp } from "@/lib/format"
 import { labels } from "@/lib/labels"
 import { useProjects, useSections, useSubtasks, useTasks } from "@/lib/queries"
 import { ensureNotificationPermission } from "@/lib/reminders/reminder-notifications"
 import { isTauri } from "@/lib/runtime"
 import { deviceTimeZone } from "@/lib/services/clock"
 import { cn } from "@/lib/utils"
+import { AssigneeField } from "./assignee-field"
+import { FilesField } from "./files-field"
+import { LabelsField } from "./labels-field"
+import { LinksField } from "./links-field"
 import { PlaceField } from "./place-field"
+import { RecurrenceField } from "./recurrence-field"
 
 const INBOX_VALUE = "inbox"
 const NO_SECTION_VALUE = "none"
-const NO_RECURRENCE_VALUE = "none"
-const RECURRENCE_PRESETS: readonly Recurrence[] = RECURRENCE_UNITS.map((unit) => ({ unit, interval: 1 }))
 
 type TaskDetailFormProps = {
   task: Task
@@ -162,59 +160,6 @@ function SubtasksField({ task }: { task: Task }) {
           placeholder={labels.detail.subtaskPlaceholder}
         />
       </form>
-    </div>
-  )
-}
-
-function recurrenceValue(recurrence: Recurrence): string {
-  return `${recurrence.interval}:${recurrence.unit}`
-}
-
-function parseRecurrenceValue(value: string): Recurrence | null {
-  const [interval, unit] = value.split(":")
-  if (!(RECURRENCE_UNITS as readonly string[]).includes(unit ?? "")) return null
-  return { unit: unit as RecurrenceUnit, interval: Number(interval) }
-}
-
-function firstDue(recurrence: Recurrence, today: IsoDate): IsoDate {
-  return recurrence.unit === "weekday" ? upcomingWorkday(today) : today
-}
-
-function RecurrenceField({ task }: { task: Task }) {
-  const { update } = useTaskActions()
-  const today = useToday()
-  const current = task.recurrence
-  const options = current === null || current.interval === 1 ? RECURRENCE_PRESETS : [...RECURRENCE_PRESETS, current]
-
-  const changeRecurrence = (value: string) => {
-    const recurrence = parseRecurrenceValue(value)
-    void update(
-      task.id,
-      recurrence !== null && task.due === null ? { recurrence, due: firstDue(recurrence, today) } : { recurrence },
-    )
-  }
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor="task-recurrence" className="text-xs text-muted-foreground">
-        {labels.detail.fieldRecurrence}
-      </Label>
-      <Select
-        value={current === null ? NO_RECURRENCE_VALUE : recurrenceValue(current)}
-        onValueChange={changeRecurrence}
-      >
-        <SelectTrigger id="task-recurrence" className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={NO_RECURRENCE_VALUE}>{labels.recurrence.none}</SelectItem>
-          {options.map((option) => (
-            <SelectItem key={recurrenceValue(option)} value={recurrenceValue(option)}>
-              {recurrenceLabel(option)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
     </div>
   )
 }
@@ -441,6 +386,10 @@ function TaskDetailForm({ task, projects, sections }: TaskDetailFormProps) {
       {task.due !== null && <DueTimeField task={task} />}
       {(task.dueTime !== null || task.reminderAt !== null) && <ReminderField task={task} />}
       <RecurrenceField task={task} />
+      <AssigneeField task={task} />
+      <LabelsField task={task} />
+      <LinksField task={task} />
+      <FilesField task={task} />
       <PlaceField task={task} />
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="task-project" className="text-xs text-muted-foreground">
