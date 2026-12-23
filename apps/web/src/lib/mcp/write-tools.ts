@@ -1,7 +1,15 @@
 import { type IsoDate, type Task, todayIso } from "@tickleaf/core"
 import type { Db } from "@tickleaf/db"
 import { z } from "zod"
-import { completeTask, createTask, deleteTask, reopenTask, type TaskPatch, updateTask } from "@/lib/services/tasks"
+import {
+  completeTask,
+  createTask,
+  deleteTask,
+  idAfterChange,
+  reopenTask,
+  type TaskPatch,
+  updateTask,
+} from "@/lib/services/tasks"
 import type { McpDataAccess } from "./data-access"
 import { taskOutput } from "./output"
 import { movedPlacement, newTaskPlacement, requireTask } from "./placement"
@@ -128,8 +136,7 @@ async function patchTask(db: Db, input: UpdateTaskInput): Promise<Task> {
     ...(await movedPlacement(db, task, input)),
   })
   if (Object.keys(patch).length === 0) throw new Error("Nothing to update: pass at least one field besides id")
-  await updateTask(db, input.id, patch)
-  return requireTask(db, input.id)
+  return requireTask(db, idAfterChange(await updateTask(db, input.id, patch)))
 }
 
 function updateTaskTool(access: McpDataAccess): McpTool {
@@ -137,7 +144,7 @@ function updateTaskTool(access: McpDataAccess): McpTool {
     name: "update_task",
     title: "Update a task",
     description:
-      "Change fields of a task and return it. Omitted fields stay unchanged; null clears a field where allowed. Moving the due date moves the reminder with it, unless reminder_at is passed too.",
+      "Change fields of a task and return it. Omitted fields stay unchanged; null clears a field where allowed. Moving the due date moves the reminder with it, unless reminder_at is passed too. Moving a task into or out of a shared list gives it a new id: use the returned one.",
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     input: updateTaskInput,
     run: async (input) => {

@@ -1,0 +1,254 @@
+import type { FieldClocks } from "@tickleaf/core"
+import {
+  type AttachmentRow,
+  attachments,
+  type Db,
+  type ProjectRow,
+  projects,
+  sections,
+  type TaskOverlayRow,
+  type TaskRow,
+  taskOverlays,
+  tasks,
+} from "@tickleaf/db"
+import { and, inArray, isNull } from "@tickleaf/db/orm"
+import { newId, nowIso, touched } from "./clock"
+import { changesTo, hasPersonalValue, newOverlay, PERSONAL_FIELDS } from "./personal-fields"
+
+/** Pairs of ids: the row left behind, then its copy. An id never changes log, so crossing one means a new id. */
+export type IdPair = readonly [from: string, to: string]
+
+export type Relocation = { projects: IdPair[]; sections: IdPair[]; tasks: IdPair[]; attachments: IdPair[] }
+
+export type TaskPlacement = Partial<
+  Omit<TaskRow, "id" | "spaceId" | "createdAt" | "updatedAt" | "syncVersion" | "clocks">
+>
+
+type Ids = ReadonlyMap<string, string>
+
+// Well under SQLite's limit of 32,766 values per statement, with 26 columns in a task.
+const ROWS_PER_STATEMENT = 500
+
+function chunksOf<Item>(items: readonly Item[]): Item[][] {
+  const chunks: Item[][] = []
+  for (let index = 0; index < items.length; index += ROWS_PER_STATEMENT) {
+    chunks.push(items.slice(index, index + ROWS_PER_STATEMENT))
+  }
+  return chunks
+}
+
+async function selectByIds<Row>(ids: readonly string[], select: (chunk: string[]) => Promise<Row[]>): Promise<Row[]> {
+  const rows: Row[] = []
+  for (const chunk of chunksOf(ids)) rows.push(...(await select(chunk)))
+  return rows
+}
+
+function idsOf(rows: readonly { id: string }[]): string[] {
+  return rows.map((row) => row.id)
+}
+
+function pairsFor(rows: readonly { id: string }[]): IdPair[] {
+  return rows.map((row) => [row.id, newId()] as const)
+}
+
+function idIn(ids: Ids, id: string | null): string | null {
+  return id === null ? null : (ids.get(id) ?? null)
+}
+
+function movedRow<Row extends { id: string; createdAt: string; clocks: FieldClocks }>(
+  row: Row,
+  ids: Ids,
+  spaceId: string | null,
+) {
+  return { ...row, id: ids.get(row.id) ?? newId(), spaceId, deletedAt: null, ...touched() }
+}
+
+async function withSubtasks(db: Db, rows: readonly TaskRow[], spaceId: string | null): Promise<TaskRow[]> {
+  const known = new Set(idsOf(rows))
+  const children = await selectByIds(idsOf(rows), (ids) =>
+    db
+      .select()
+      .from(tasks)
+      .where(and(inArray(tasks.parentId, ids), isNull(tasks.deletedAt))),
+  )
+  return [...rows, ...children.filter((child) => !known.has(child.id) && child.spaceId === spaceId)]
+}
+
+async function overlaysOf(db: Db, taskIds: readonly string[]): Promise<Map<string, TaskOverlayRow>> {
+  const rows = await selectByIds(taskIds, (ids) =>
+    db
+      .select()
+      .from(taskOverlays)
+      .where(and(inArray(taskOverlays.id, ids), isNull(taskOverlays.deletedAt))),
+  )
+  return new Map(rows.map((row) => [row.id, row]))
+}
+
+function splitClocks(clocks: FieldClocks): { personal: FieldClocks; shared: FieldClocks } {
+  const isPersonal = ([field]: [string, string]) => (PERSONAL_FIELDS as readonly string[]).includes(field)
+  const entries = Object.entries(clocks)
+  return {
+    personal: Object.fromEntries(entries.filter(isPersonal)),
+    shared: Object.fromEntries(entries.filter((entry) => !isPersonal(entry))),
+  }
+}
+
+type TaskCopy = { task: TaskRow; overlay: TaskOverlayRow | null }
+
+function copyOfTask(
+  row: TaskRow,
+  overlay: TaskOverlayRow | undefined,
+  placement: TaskPlacement,
+  ids: Ids,
+  spaceId: string | null,
+): TaskCopy {
+  const copy = { ...movedRow({ ...row, ...placement }, ids, spaceId), assigneeId: placement.assigneeId ?? null }
+  const changed = Object.keys(changesTo(row, placement)).map((field) => [field, copy.updatedAt])
+  const clocks: FieldClocks = { ...row.clocks, ...overlay?.clocks, ...Object.fromEntries(changed) }
+  if (spaceId === null) return { task: { ...copy, clocks }, overlay: null }
+  const { personal, shared } = splitClocks(clocks)
+  return {
+    task: { ...copy, clocks: shared },
+    overlay: hasPersonalValue(copy) ? { ...newOverlay(copy.id, copy), clocks: personal } : null,
+  }
+}
+
+async function insertInChunks<Row>(rows: readonly Row[], insert: (chunk: Row[]) => Promise<unknown>): Promise<void> {
+  for (const chunk of chunksOf(rows)) await insert(chunk)
+}
+
+type RelocatedTable = typeof projects | typeof sections | typeof tasks | typeof attachments | typeof taskOverlays
+
+async function setDeletedAt(
+  db: Db,
+  table: RelocatedTable,
+  ids: readonly string[],
+  deletedAt: string | null,
+): Promise<void> {
+  const stamp = { deletedAt, ...touched() }
+  for (const chunk of chunksOf(ids)) await db.update(table).set(stamp).where(inArray(table.id, chunk))
+}
+
+async function copyAttachments(db: Db, taskIds: Ids, spaceId: string | null): Promise<IdPair[]> {
+  const rows: AttachmentRow[] = await selectByIds([...taskIds.keys()], (ids) =>
+    db
+      .select()
+      .from(attachments)
+      .where(and(inArray(attachments.taskId, ids), isNull(attachments.deletedAt))),
+  )
+  const pairs = pairsFor(rows)
+  const ids = new Map(pairs)
+  const copies = rows.map((row) => ({
+    ...movedRow(row, ids, spaceId),
+    taskId: taskIds.get(row.taskId) ?? row.taskId,
+  }))
+  await insertInChunks(copies, (chunk) => db.insert(attachments).values(chunk))
+  await setDeletedAt(db, attachments, idsOf(rows), nowIso())
+  return pairs
+}
+
+type TaskTarget = { spaceId: string | null; placementOf: (row: TaskRow) => TaskPlacement }
+
+async function copyTasks(db: Db, roots: readonly TaskRow[], { spaceId, placementOf }: TaskTarget): Promise<Relocation> {
+  const rows = await withSubtasks(db, roots, roots[0]?.spaceId ?? null)
+  const pairs = pairsFor(rows)
+  const ids: Ids = new Map(pairs)
+  const overlays = await overlaysOf(db, idsOf(rows))
+  const copies = rows.map((row) => {
+    const placement = { ...placementOf(row), parentId: idIn(ids, row.parentId) }
+    return copyOfTask(row, overlays.get(row.id), placement, ids, spaceId)
+  })
+  await insertInChunks(copies, (chunk) => db.insert(tasks).values(chunk.map(({ task }) => task)))
+  const newOverlays = copies.flatMap(({ overlay }) => overlay ?? [])
+  await insertInChunks(newOverlays, (chunk) => db.insert(taskOverlays).values(chunk))
+  const copiedAttachments = await copyAttachments(db, ids, spaceId)
+  await setDeletedAt(db, tasks, idsOf(rows), nowIso())
+  await setDeletedAt(db, taskOverlays, [...overlays.keys()], nowIso())
+  return { projects: [], sections: [], tasks: pairs, attachments: copiedAttachments }
+}
+
+/** Re-creates a task, its subtasks and its attachments in another log, under new ids, and tombstones the originals. */
+export function relocateTask(
+  db: Db,
+  row: TaskRow,
+  spaceId: string | null,
+  placement: TaskPlacement,
+): Promise<Relocation> {
+  const placementOf = (candidate: TaskRow) => (candidate.id === row.id ? placement : {})
+  return db.transaction((tx) => copyTasks(tx, [row], { spaceId, placementOf }))
+}
+
+// A member of two spaces could point a row of one at a project of the other: such rows stay where they are.
+async function contentOf(db: Db, projectIds: readonly string[], spaceId: string | null) {
+  const inSpace = <Row extends { spaceId: string | null }>(rows: Row[]) => rows.filter((row) => row.spaceId === spaceId)
+  const sectionRows = await selectByIds(projectIds, (ids) =>
+    db
+      .select()
+      .from(sections)
+      .where(and(inArray(sections.projectId, ids), isNull(sections.deletedAt))),
+  )
+  const taskRows = await selectByIds(projectIds, (ids) =>
+    db
+      .select()
+      .from(tasks)
+      .where(and(inArray(tasks.projectId, ids), isNull(tasks.deletedAt))),
+  )
+  return { sectionRows: inSpace(sectionRows), taskRows: inSpace(taskRows) }
+}
+
+/** Same as relocateTask for a project with its subprojects (`rows`, the root first), sections and tasks. */
+export function relocateProjects(
+  db: Db,
+  rows: readonly ProjectRow[],
+  spaceId: string | null,
+  parentId: string | null,
+): Promise<Relocation> {
+  return db.transaction(async (tx) => {
+    const projectPairs = pairsFor(rows)
+    const projectIds: Ids = new Map(projectPairs)
+    const oldIds = idsOf(rows)
+    const { sectionRows, taskRows } = await contentOf(tx, oldIds, rows[0]?.spaceId ?? null)
+    const sectionPairs = pairsFor(sectionRows)
+    const sectionIds: Ids = new Map(sectionPairs)
+    const projectCopies = rows.map((row, index) => ({
+      ...movedRow(row, projectIds, spaceId),
+      parentId: index === 0 ? parentId : idIn(projectIds, row.parentId),
+    }))
+    const sectionCopies = sectionRows.map((row) => ({
+      ...movedRow(row, sectionIds, spaceId),
+      projectId: projectIds.get(row.projectId) ?? row.projectId,
+    }))
+    await insertInChunks(projectCopies, (chunk) => tx.insert(projects).values(chunk))
+    await insertInChunks(sectionCopies, (chunk) => tx.insert(sections).values(chunk))
+    const moved = await copyTasks(tx, taskRows, {
+      spaceId,
+      placementOf: (row) => ({
+        projectId: idIn(projectIds, row.projectId),
+        sectionId: idIn(sectionIds, row.sectionId),
+      }),
+    })
+    await setDeletedAt(tx, sections, idsOf(sectionRows), nowIso())
+    await setDeletedAt(tx, projects, oldIds, nowIso())
+    return { ...moved, projects: projectPairs, sections: sectionPairs }
+  })
+}
+
+/** Brings the original rows back and tombstones the copies, whatever was done to them since. */
+export function undoRelocation(db: Db, relocation: Relocation): Promise<void> {
+  const from = (pairs: readonly IdPair[]) => pairs.map(([id]) => id)
+  const to = (pairs: readonly IdPair[]) => pairs.map(([, id]) => id)
+  return db.transaction(async (tx) => {
+    const timestamp = nowIso()
+    const tables = [
+      [projects, relocation.projects],
+      [sections, relocation.sections],
+      [tasks, relocation.tasks],
+      [taskOverlays, relocation.tasks],
+      [attachments, relocation.attachments],
+    ] as const
+    for (const [table, pairs] of tables) {
+      await setDeletedAt(tx, table, to(pairs), timestamp)
+      await setDeletedAt(tx, table, from(pairs), null)
+    }
+  })
+}

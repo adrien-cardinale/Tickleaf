@@ -644,6 +644,23 @@ export const fr = {
     invalidDueTime: (value: string) => `Heure d’échéance ${value} invalide`,
     dueTimeWithoutDate: "Une heure d’échéance demande une date d’échéance",
     taskNotFound: (id: string) => `Tâche ${id} introuvable`,
+    projectNotFound: (id: string) => `Projet ${id} introuvable`,
+  },
+  sharing: {
+    errors: {
+      sharedListMove:
+        "Une liste partagée reste dans son espace. Arrêtez d’abord le partage pour la ranger parmi vos projets.",
+      alreadyShared: "Cette liste est déjà partagée avec un autre groupe.",
+      spaceNotFound: "Espace partagé introuvable",
+      memberNotFound: "Ce membre ne fait pas partie de l’espace",
+      ownRemoval: "Pour partir vous-même, quittez l’espace",
+      noServer: "Un relais est nécessaire pour partager. Indiquez son adresse.",
+      invalidInvite: "Lien d’invitation invalide : vérifiez qu’il est complet",
+      newerInvite: "Cette invitation demande une version plus récente de Tickleaf. Mettez l’application à jour.",
+      expiredInvite: "Cette invitation a expiré. Demandez un nouveau lien.",
+      revokedInvite: "Cette invitation n’est plus valable. Demandez un nouveau lien.",
+      busy: "L’espace change en ce moment sur un autre appareil. Réessayez dans un instant.",
+    },
   },
   accounts: {
     defaultLabel: (n: number) => `Compte ${n}`,

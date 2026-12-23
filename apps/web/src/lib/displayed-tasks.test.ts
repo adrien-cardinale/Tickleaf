@@ -33,6 +33,19 @@ describe("tâches orphelines", () => {
     expect((await displayed())[0]?.parentId).toBeNull()
   })
 
+  test("ne montre pas dans un projet ou sous une tâche ce qui vient d’un autre espace", async () => {
+    const project = await createProject(db, "Maison")
+    const parent = await createTask(db, { title: "Appel", due: null, projectId: project.id })
+    const stranger = { ...parent, spaceId: "f".repeat(32) }
+    const intruders = [
+      { ...stranger, id: "a" },
+      { ...stranger, id: "b", projectId: null, parentId: parent.id },
+    ]
+    const [, first, second] = withOrphansInInbox([parent, ...intruders], [project])
+    expect(first?.projectId).toBeNull()
+    expect(second?.parentId).toBeNull()
+  })
+
   test("ne change rien tant que les projets ne sont pas chargés", async () => {
     await createTask(db, { title: "Appel", due: null, projectId: "supprimé" })
     const tasks = await listAllTasks(db)

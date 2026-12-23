@@ -1,25 +1,28 @@
 import type { Project, Task } from "@tickleaf/core"
 
-type Identified = { id: string }
+type Placed = { id: string; spaceId: string | null }
+type SpaceById = ReadonlyMap<string, string | null>
 
-function withoutMissingParent(task: Task, taskIds: ReadonlySet<string>): Task {
-  if (task.parentId === null || taskIds.has(task.parentId)) return task
+// A parent or a project of another space counts as missing: a member of two spaces must not slip tasks from one into
+// the other.
+function withoutMissingParent(task: Task, spaceOfTasks: SpaceById): Task {
+  if (task.parentId === null || spaceOfTasks.get(task.parentId) === task.spaceId) return task
   return { ...task, parentId: null }
 }
 
-function withoutMissingProject(task: Task, projectIds: ReadonlySet<string>): Task {
-  if (task.projectId === null || projectIds.has(task.projectId)) return task
+function withoutMissingProject(task: Task, spaceOfProjects: SpaceById): Task {
+  if (task.projectId === null || spaceOfProjects.get(task.projectId) === task.spaceId) return task
   return { ...task, projectId: null, sectionId: null }
 }
 
-function idsOf(items: readonly Identified[]): Set<string> {
-  return new Set(items.map((item) => item.id))
+function spaceById(items: readonly Placed[]): SpaceById {
+  return new Map(items.map((item) => [item.id, item.spaceId]))
 }
 
 export function withOrphansInInbox(tasks: Task[], activeProjects: readonly Project[]): Task[] {
-  const taskIds = idsOf(tasks)
-  const projectIds = idsOf(activeProjects)
-  return tasks.map((task) => withoutMissingProject(withoutMissingParent(task, taskIds), projectIds))
+  const spaceOfTasks = spaceById(tasks)
+  const spaceOfProjects = spaceById(activeProjects)
+  return tasks.map((task) => withoutMissingProject(withoutMissingParent(task, spaceOfTasks), spaceOfProjects))
 }
 
 let lastTasks: Task[] | undefined
