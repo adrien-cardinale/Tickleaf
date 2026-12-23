@@ -270,6 +270,7 @@ export function mapTask(task: TodoTask, listId: string, context: MappingContext)
   keepLinkDetails(task.linkedResources ?? [], ledger)
   keepUnknownFields(task, ledger)
   source.extra = { ...ledger.extra, list: sourceKey(listId) }
+  if (task.checklistItems === undefined) source.fullReadAt = null
   return { values: { ...values, source }, fields: ledger.fields }
 }
 

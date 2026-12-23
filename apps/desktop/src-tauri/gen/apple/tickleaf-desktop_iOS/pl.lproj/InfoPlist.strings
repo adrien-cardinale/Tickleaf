@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Tickleaf skanuje kod QR z twojego drugiego urządzenia i robi zdjęcia, które dołączasz do zadania.";
+"NSMicrophoneUsageDescription" = "Tickleaf nagrywa dźwięk filmów, które dołączasz do zadania.";
+"NSLocationWhenInUseUsageDescription" = "Tickleaf pokazuje zadania w pobliżu i uzupełnia miejsce zadania.";
+"NSLocalNetworkUsageDescription" = "Tickleaf synchronizuje się z twoim własnym serwerem, gdy działa on w twojej sieci domowej.";
+"NSPhotoLibraryAddUsageDescription" = "Tickleaf zapisuje obraz w twojej bibliotece zdjęć, gdy wybierzesz jego zapisanie.";

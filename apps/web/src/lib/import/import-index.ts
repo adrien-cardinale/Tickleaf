@@ -1,6 +1,6 @@
 import type { ImportSource } from "@tickleaf/core"
 import { type Db, projects, tasks } from "@tickleaf/db"
-import { isNotNull, max } from "@tickleaf/db/orm"
+import { and, isNotNull, isNull, max } from "@tickleaf/db/orm"
 import type { GraphList } from "./graph-types"
 import { isDefaultList } from "./read-account"
 import { sourceKey } from "./source-ids"
@@ -21,7 +21,8 @@ export type ImportIndex = {
   /** Every imported step, deleted ones included, as given by stepKey. */
   steps: Set<string>
   nextProjectPosition: number
-  nextTaskPosition: number
+  /** Position of the last living task of each list, the inbox under null. */
+  lastTaskPositions: Map<string | null, number>
 }
 
 /** Sharing a list leaves a deleted copy of each row behind: the living one wins, then the last one that lived. */
@@ -74,7 +75,11 @@ export async function loadImportIndex(db: Db): Promise<ImportIndex> {
     .from(tasks)
     .where(isNotNull(tasks.source))
   const [lastProject] = await db.select({ value: max(projects.position) }).from(projects)
-  const [lastTask] = await db.select({ value: max(tasks.position) }).from(tasks)
+  const lastTasks = await db
+    .select({ projectId: tasks.projectId, value: max(tasks.position) })
+    .from(tasks)
+    .where(and(isNull(tasks.deletedAt), isNull(tasks.parentId)))
+    .groupBy(tasks.projectId)
   const sourcedTasks = fromMicrosoft(taskRows)
   return {
     lists: indexBySource(fromMicrosoft(projectRows)),
@@ -84,7 +89,7 @@ export async function loadImportIndex(db: Db): Promise<ImportIndex> {
       sourcedTasks.flatMap(({ source }) => (source.extra?.task ? [stepKey(source.extra.task, source.id)] : [])),
     ),
     nextProjectPosition: (lastProject?.value ?? -1) + 1,
-    nextTaskPosition: (lastTask?.value ?? -1) + 1,
+    lastTaskPositions: new Map(lastTasks.map(({ projectId, value }) => [projectId, value ?? -1])),
   }
 }
 

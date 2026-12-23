@@ -81,7 +81,9 @@ jobs:
           # Une signature ad hoc suffit au simulateur, qui refuse un paquet non scellé.
           codesign --force --sign - "$app"
           plutil -p "$app/Info.plist"
-          for file in PrivacyInfo.xcprivacy en.lproj/InfoPlist.strings fr.lproj/InfoPlist.strings Assets.car; do
+          # iOS propose les langues dont le paquet contient un dossier .lproj.
+          languages=$(cd "$APPLE_PROJECT/tickleaf-desktop_iOS" && ls -d ./*.lproj/InfoPlist.strings)
+          for file in PrivacyInfo.xcprivacy Assets.car $languages; do
             test -e "$app/$file" || { echo "Absent du paquet : $file" >&2; exit 1; }
           done
           plutil -extract CFBundleURLTypes json -o - "$app/Info.plist" | grep -q tickleaf
@@ -162,6 +164,20 @@ jobs:
           xcrun simctl io "$UDID" screenshot screenshots/0-first-launch.png
           xcrun simctl terminate "$UDID" ch.tickleaf.app
 
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      - run: bun install --frozen-lockfile
+
+      # Le simulateur partage le réseau du Mac : l'app rejoint une vraie liste, sur un vrai serveur.
+      - name: Share a list from a local server
+        run: |
+          DATABASE_PATH="$RUNNER_TEMP/relay.db" nohup bun apps/server/src/index.ts > "$RUNNER_TEMP/server.log" 2>&1 &
+          curl --retry 20 --retry-delay 1 --retry-connrefused -fsS -o /dev/null http://localhost:3000/api/health
+          invitation=$(bun apps/web/scripts/make-invitation.ts http://localhost:3000)
+          echo "INVITATION=$invitation" >> "$GITHUB_ENV"
+
       - name: Generate the UI test project
         run: |
           command -v xcodegen > /dev/null || brew install xcodegen
@@ -172,6 +188,7 @@ jobs:
       - name: Run the UI tests
         env:
           TEST_RUNNER_SCREENSHOTS: ${{ github.workspace }}/screenshots
+          TEST_RUNNER_INVITATION: ${{ env.INVITATION }}
         run: |
           set -o pipefail
           xcodebuild test -project TickleafUITests.xcodeproj -scheme TickleafUITests \
@@ -186,13 +203,13 @@ jobs:
           xcrun simctl ui "$UDID" appearance dark
           xcrun simctl launch "$UDID" ch.tickleaf.app
           sleep 10
-          xcrun simctl io "$UDID" screenshot screenshots/8-dark.png
+          xcrun simctl io "$UDID" screenshot screenshots/9-dark.png
 
       - name: Collect the crash reports and the app log
         if: failure()
         run: |
           mkdir -p diagnostics
-          cp "$RUNNER_TEMP/tests.log" diagnostics/ || true
+          cp "$RUNNER_TEMP/tests.log" "$RUNNER_TEMP/server.log" diagnostics/ || true
           cp ~/Library/Logs/DiagnosticReports/*Tickleaf* diagnostics/ || true
           xcrun simctl spawn "$UDID" log show --last 30m --predicate 'process == "Tickleaf"' > diagnostics/app.log || true
           xcrun simctl spawn "$UDID" log show --last 30m --info --style compact \
@@ -202,7 +219,7 @@ jobs:
             | grep -vE 'Checking|Capturing|Find the|Check for|Wait for|Requesting snapshot' \
             | cut -c1-300 | tail -400 || true
           echo "::group::Notifications"
-          grep -E 'Add|Sav|Load last|Update timers|Deliver|Trigger|authorization' diagnostics/notifications.log \
+          grep -E 'Tickleaf\[.*(Adding|Got [0-9]+ pending)|Deliver local|authorization prompt|"notification":(Terminated|ForegroundRunning)' diagnostics/notifications.log \
             | cut -c1-400 | tail -150 || true
           echo "::endgroup::"
           echo "::group::App"

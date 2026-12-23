@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Tickleaf optično prebere kodo QR z vaše druge naprave in posname fotografije, ki jih priložite opravilu.";
+"NSMicrophoneUsageDescription" = "Tickleaf snema zvok videoposnetkov, ki jih priložite opravilu.";
+"NSLocationWhenInUseUsageDescription" = "Tickleaf prikaže opravila v vaši bližini in izpolni kraj opravila.";
+"NSLocalNetworkUsageDescription" = "Tickleaf se sinhronizira z vašim lastnim strežnikom, ko ta deluje v vašem domačem omrežju.";
+"NSPhotoLibraryAddUsageDescription" = "Tickleaf shrani sliko v vašo knjižnico fotografij, ko izberete shranjevanje.";

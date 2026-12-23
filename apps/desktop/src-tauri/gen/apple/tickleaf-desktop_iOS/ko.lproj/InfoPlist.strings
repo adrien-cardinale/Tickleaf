@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "다른 기기의 QR 코드를 스캔하고 할 일에 첨부할 사진을 찍는 데 사용합니다.";
+"NSMicrophoneUsageDescription" = "할 일에 첨부할 동영상의 소리를 녹음하는 데 사용합니다.";
+"NSLocationWhenInUseUsageDescription" = "가까운 할 일을 보여 주고 할 일의 장소를 채우는 데 사용합니다.";
+"NSLocalNetworkUsageDescription" = "집 네트워크에서 실행 중인 내 서버와 동기화하는 데 사용합니다.";
+"NSPhotoLibraryAddUsageDescription" = "저장하기로 선택한 이미지를 사진 보관함에 추가하는 데 사용합니다.";

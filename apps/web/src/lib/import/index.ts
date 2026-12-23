@@ -1,7 +1,7 @@
 import type { FileStore } from "@/lib/files"
 import { deviceTimeZone, nextStamp, observeUpdate } from "@/lib/services/clock"
 import type { DbAccess, FetchLike } from "@/lib/sync/sync-client"
-import { applyLists, deleteLists, type ListContext, type Placement } from "./apply-lists"
+import { applyLists, deleteLists, type ListContext, markListsRead, type Placement } from "./apply-lists"
 import { type AppliedTask, applyTasks, chunksOf, deleteTasks, type IncomingTask, type TaskContext } from "./apply-tasks"
 import { confirmMissing, type Disappeared } from "./confirm-missing"
 import { createGraphClient, type GetAccessToken, type GraphClient } from "./graph-client"
@@ -104,10 +104,10 @@ function incomingTasks(lists: readonly TodoList[], placements: readonly Placemen
   return lists.flatMap(({ list, tasks }, position) => {
     const placement = placements[position]
     if (!placement) return []
-    return tasks.flatMap((task) => {
+    return tasks.flatMap((task, rank) => {
       if (seen.has(task.id)) return []
       seen.add(task.id)
-      return [{ task, listId: list.id, listName: list.displayName ?? "", placement }]
+      return [{ task, listId: list.id, listName: list.displayName ?? "", rank, placement }]
     })
   })
 }
@@ -189,6 +189,7 @@ export async function importMicrosoftAccount(options: ImportOptions): Promise<Im
   const placements = await access((db) => db.transaction((tx) => applyLists(tx, reading.lists, context)))
   const applied = await saveTasks(saving, placements)
   await removeDisappeared(saving, gone)
+  await access((db) => db.transaction((tx) => markListsRead(tx, reading.lists, placements, context)))
   await importFiles(applied, {
     client: reading.client,
     access,

@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Tickleaf סורק את קוד ה-QR של המכשיר האחר שלך ומצלם את התמונות שמצרפים למשימה.";
+"NSMicrophoneUsageDescription" = "Tickleaf מקליט את הקול של הסרטונים שמצרפים למשימה.";
+"NSLocationWhenInUseUsageDescription" = "Tickleaf מציג את המשימות שבקרבתך וממלא את המקום של משימה.";
+"NSLocalNetworkUsageDescription" = "Tickleaf מסתנכרן עם השרת שלך כשהוא פועל ברשת הביתית.";
+"NSPhotoLibraryAddUsageDescription" = "Tickleaf שומר תמונה בספריית התמונות שלך כשבוחרים לשמור אותה.";

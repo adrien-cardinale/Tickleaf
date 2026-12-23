@@ -18,15 +18,28 @@ const scheduledSignatures = new Map<number, string>()
 const desktopTimers = new Map<number, ReturnType<typeof setTimeout>>()
 let iosSignature: string | null = null
 let iosSync: Promise<void> = Promise.resolve()
+let permissionRequest: Promise<boolean> | null = null
 
 async function isNotificationAllowed(): Promise<boolean> {
   return isIos() ? isIosNotificationGranted() : isPermissionGranted()
 }
 
+async function requestNotifications(): Promise<boolean> {
+  return isIos() ? requestIosNotifications() : (await requestPermission()) === "granted"
+}
+
+// Choosing a reminder asks, and the scheduler comes a second later: both must wait for the one answer.
+// Seen on iOS: with a second request while the question is on screen, the reminder waited for the next launch.
+function requestNotificationsOnce(): Promise<boolean> {
+  permissionRequest ??= requestNotifications().finally(() => {
+    permissionRequest = null
+  })
+  return permissionRequest
+}
+
 export async function ensureNotificationPermission(): Promise<boolean> {
   if (!isTauri()) return false
-  if (await isNotificationAllowed()) return true
-  return isIos() ? requestIosNotifications() : (await requestPermission()) === "granted"
+  return (await isNotificationAllowed()) || requestNotificationsOnce()
 }
 
 export async function notifyNow(title: string, body: string): Promise<void> {
@@ -102,7 +115,7 @@ function scheduleOnDesktop(reminders: readonly Reminder[], now: Date): void {
 export async function scheduleReminders(reminders: readonly Reminder[], now: Date): Promise<void> {
   if (!isTauri()) return
   if (isIos()) return scheduleWhenAllowedOnIos(reminders)
-  if (!(await isNotificationAllowed())) return
+  if (!(await (permissionRequest ?? isNotificationAllowed()))) return
   if (isAndroid()) await scheduleOnAndroid(reminders)
   else scheduleOnDesktop(reminders, now)
 }

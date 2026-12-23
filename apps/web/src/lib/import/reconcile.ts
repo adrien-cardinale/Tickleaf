@@ -1,4 +1,4 @@
-import { DEFAULT_CLOCK, type FieldClocks, type ImportSource } from "@tickleaf/core"
+import { DEFAULT_CLOCK, type FieldClocks, type ImportSource, type SettledValue, stampOf } from "@tickleaf/core"
 
 type JsonObject = Record<string, unknown>
 
@@ -15,6 +15,7 @@ export function sameValue(a: unknown, b: unknown): boolean {
 }
 
 export type ImportedRow = {
+  createdAt: string
   updatedAt: string
   deletedAt: string | null
   source: ImportSource | null
@@ -27,15 +28,18 @@ export type ImportStamps = { imported: string; kept: string }
 /** Fields that only make sense together: changing one in Tickleaf keeps them all. */
 const FIELD_GROUPS: readonly (readonly string[])[] = [["due", "dueTime", "dueTimeZone"]]
 
-/** Later than every clock: something was changed without saying which field, so all of them count. */
+/**
+ * Later than every clock: something was changed without saying which field, so all of them count. Not in a merged row,
+ * where the merge itself leaves such a date.
+ */
 function hasUnnamedChange(row: ImportedRow, importedAt: string): boolean {
-  return row.updatedAt > Object.values(row.clocks).reduce(latest, importedAt)
+  return row.source?.mergedSince === undefined && row.updatedAt > Object.values(row.clocks).reduce(latest, importedAt)
 }
 
 function changedSinceImport(row: ImportedRow, field: string): boolean {
   const importedAt = row.source?.importedAt
   if (importedAt === undefined || hasUnnamedChange(row, importedAt)) return true
-  return (row.clocks[field] ?? row.clocks[DEFAULT_CLOCK] ?? importedAt) > importedAt
+  return stampOf(row, field).edited
 }
 
 export function wasChangedInTickleaf(row: ImportedRow, field: string): boolean {
@@ -50,9 +54,8 @@ export function wasChangedInTickleaf(row: ImportedRow, field: string): boolean {
 export function wasTouchedInTickleaf(row: ImportedRow, parentField?: "projectId" | "parentId"): boolean {
   const importedAt = row.source?.importedAt
   if (importedAt === undefined || hasUnnamedChange(row, importedAt)) return true
-  return Object.entries(row.clocks).some(
-    ([field, clock]) => clock > importedAt && field !== "position" && field !== parentField,
-  )
+  const ignored = ["position", "source", parentField]
+  return Object.keys(row.clocks).some((field) => !ignored.includes(field) && stampOf(row, field).edited)
 }
 
 export type RowUpdate<Values> = {
@@ -69,8 +72,36 @@ type RowStamp = {
   deletedAt: string | null
 }
 
-function sameSource(a: ImportSource | null, b: ImportSource): boolean {
-  return sameValue({ ...a, importedAt: "" }, { ...b, importedAt: "" })
+/** Null when what is inside could not be read this time: the last full reading still counts. */
+function withLastFullRead(source: ImportSource, last: ImportSource | null): ImportSource {
+  if (source.fullReadAt !== null || last === null) return source
+  return { ...source, fullReadAt: last.fullReadAt === undefined ? last.importedAt : last.fullReadAt }
+}
+
+/** A merged row never has the same: it is written again, as what the merge added counts from this reading on. */
+function sameSource(known: ImportSource | null, read: ImportSource): boolean {
+  const completesIt = read.fullReadAt === undefined && known?.fullReadAt !== undefined
+  return !completesIt && sameValue(comparable(known), comparable(read))
+}
+
+function comparable(source: ImportSource | null): object {
+  return { ...source, importedAt: undefined, fullReadAt: undefined, settled: undefined }
+}
+
+/** What was changed in Tickleaf and that Microsoft does not give: its clock is about to be older than the reading. */
+function settledEdits(row: ImportedRow, given: readonly string[]): Record<string, SettledValue> | undefined {
+  const edits = Object.entries(row.clocks).flatMap(([field, clock]) => {
+    if (field === DEFAULT_CLOCK || field === "source" || given.includes(field)) return []
+    const { edited, at } = stampOf(row, field)
+    return edited ? [[field, { clock, editedAt: new Date(at).toISOString() }] as const] : []
+  })
+  return edits.length > 0 ? Object.fromEntries(edits) : undefined
+}
+
+function sourceFor(row: ImportedRow, given: readonly string[], source: ImportSource): ImportSource {
+  const settled = settledEdits(row, given)
+  const complete = withLastFullRead(source, row.source)
+  return settled ? { ...complete, settled } : complete
 }
 
 function latest(a: string, b: string | undefined): string {
@@ -107,7 +138,8 @@ export function updateRow<Values extends JsonObject>(
   const values = Object.fromEntries(changed.map((field) => [field, incoming[field]])) as Partial<Values>
   const clocks = { ...row.clocks, ...clocksFor([...changed, "source"], stamps.imported), ...keptClocks }
   const updatedAt = Object.values(keptClocks).reduce(latest, latest(stamps.imported, row.updatedAt))
-  const stamp: RowStamp = { source, clocks, updatedAt, syncVersion: null, deletedAt: row.deletedAt }
+  const complete = sourceFor(row, Object.keys(incoming), source)
+  const stamp: RowStamp = { source: complete, clocks, updatedAt, syncVersion: null, deletedAt: row.deletedAt }
   return { changes: { ...values, ...stamp }, kept }
 }
 
@@ -118,8 +150,16 @@ export function reviveRow<Values extends JsonObject>(
   source: ImportSource,
   { imported }: ImportStamps,
 ): Values & RowStamp {
-  const clocks = { ...row.clocks, ...clocksFor([...Object.keys(incoming), "source", "deletedAt"], imported) }
-  return { ...incoming, source, clocks, updatedAt: latest(imported, row.updatedAt), syncVersion: null, deletedAt: null }
+  const given = [...Object.keys(incoming), "deletedAt"]
+  const clocks = { ...row.clocks, ...clocksFor([...given, "source"], imported) }
+  return {
+    ...incoming,
+    source: sourceFor(row, given, source),
+    clocks,
+    updatedAt: latest(imported, row.updatedAt),
+    syncVersion: null,
+    deletedAt: null,
+  }
 }
 
 /** A deleted task comes back only if it changed at Microsoft after that. */

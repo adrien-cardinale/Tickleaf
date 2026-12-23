@@ -20,7 +20,14 @@ import { isImportedId, rowIdFor, sourceKey } from "./source-ids"
 const INSERT_SIZE = 400
 const LOOKUP_SIZE = 1000
 
-export type IncomingTask = { task: TodoTask; listId: string; listName: string; placement: Placement }
+export type IncomingTask = {
+  task: TodoTask
+  listId: string
+  listName: string
+  /** Rank in its list at Microsoft. */
+  rank: number
+  placement: Placement
+}
 
 export type TaskContext = {
   index: ImportIndex
@@ -272,8 +279,11 @@ function reviveTask({ incoming, mapped, context, writes }: Applying, row: TaskRo
 
 function createTask({ incoming, mapped, context, writes }: Applying, rowId: string) {
   const { projectId, spaceId } = incoming.placement
-  const place = { id: rowId, projectId, spaceId, position: context.index.nextTaskPosition }
-  context.index.nextTaskPosition += 1
+  const { lastTaskPositions } = context.index
+  // The rank whenever possible: two relatives who import one list then have the same positions.
+  const position = Math.max(incoming.rank, (lastTaskPositions.get(projectId) ?? -1) + 1)
+  lastTaskPositions.set(projectId, position)
+  const place = { id: rowId, projectId, spaceId, position }
   writes.inserts.push(newRow(mapped, place, context.stamps.imported))
   context.report.tasks.created += 1
   const target = { rowId, spaceId, revived: false, isNew: true, hasNewIdentifier: false }
@@ -327,12 +337,15 @@ export async function applyTasks(db: Db, chunk: readonly IncomingTask[], context
   return applied
 }
 
+/** Marked as read from the source: nobody deleted it here, so what a relative did to it can still bring it back. */
 function deletion(row: TaskRow, { imported }: ImportStamps): Partial<NewTaskRow> {
+  const settled = { ...row.source?.settled, deletedAt: { clock: imported } }
   return {
     deletedAt: imported,
+    source: row.source && { ...row.source, settled },
     updatedAt: imported > row.updatedAt ? imported : row.updatedAt,
     syncVersion: null,
-    clocks: { ...row.clocks, deletedAt: imported },
+    clocks: { ...row.clocks, deletedAt: imported, source: imported },
   }
 }
 

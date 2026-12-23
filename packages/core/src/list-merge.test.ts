@@ -219,6 +219,46 @@ describe("ce qui n'appartient qu'à moi", () => {
   })
 })
 
+describe("copies relues par l'import", () => {
+  const withKey = (list: ListCopy, key: string): ListCopy => ({
+    ...list,
+    project: { ...list.project, source: list.project.source && { ...list.project.source, extra: { list: key } } },
+  })
+  const from = (key: string): Fields => ({ source: { extra: { list: key } } })
+
+  test("une ligne inchangée, qui garde la date d'une ancienne lecture, n'est pas prise pour supprimée", () => {
+    const old = { importedAt: day(5) }
+    const shared = copyReadOn(day(12), "s", { Lait: { source: old }, Pain: { source: old } })
+    const mine = copyReadOn(day(10), "m", { Lait: {}, Pain: edited(day(11), { priority: 1 }) })
+    const result = merged(shared, mine)
+    expect(titles(result)).toEqual(["Lait", "Pain"])
+    expect(repairMergedList(result)).toMatchObject({ patch: [], delete: [] })
+  })
+
+  test("la réparation laisse une liste partagée relue sans changement", () => {
+    const shared = merged(copyReadOn(day(8), "s", { Lait: {} }), copyReadOn(day(10), "m", { Lait: {} }))
+    const source = shared.project.source && { ...shared.project.source, importedAt: day(20) }
+    const reread = { ...shared, project: { ...shared.project, source } }
+    expect(repairMergedList(reread)).toMatchObject({ project: null, create: [], patch: [], delete: [] })
+  })
+
+  test("une tâche venue d'une autre liste n'est pas prise pour supprimée", () => {
+    const shared = withKey(copyReadOn(day(10), "s", { Lait: from("courses"), Vis: from("maison") }), "courses")
+    const mine = withKey(copyReadOn(day(12), "m", { Lait: from("courses") }), "courses")
+    expect(titles(merged(shared, mine))).toEqual(["Lait", "Vis"])
+    expect(titles(merged(mine, shared))).toEqual(["Lait", "Vis"])
+  })
+
+  test("les clés qui suivent l'identifiant restent celles de la tâche partagée", () => {
+    const shared = copyReadOn(day(10), "s", { Lait: { source: { extra: { list: "a", importance: "low" } } } })
+    const mine = copyReadOn(day(12), "m", { Lait: { source: { extra: { list: "b", status: "waiting" } } } })
+    expect(taskNamed(merged(shared, mine), "Lait")?.source).toMatchObject({
+      id: "s-graph-Lait",
+      extra: { list: "a", status: "waiting" },
+    })
+  })
+})
+
 describe("plusieurs proches", () => {
   const shared = copyReadOn(day(10), "s", { Lait: {}, Pain: {} })
   const early = copyReadOn(day(8), "a", { Lait: edited(day(9), { priority: 1 }), Pain: {}, Vis: {} })
@@ -259,6 +299,8 @@ const SITUATIONS: Record<string, Omit<Situation, "sameIds">> = {
   "à cinq": { members: 5, events: 50 },
   "longue histoire": { events: 90 },
   "lectures incomplètes": { partial: true },
+  "copies relues": { reread: true },
+  "copies relues, fusions au même moment": { reread: true, simultaneous: true, members: 4 },
   "fusions au même moment": { simultaneous: true, members: 4 },
   "tâches ajoutées ensemble": { bulk: true },
   "jumelles identiques": { identicalTwins: true },
@@ -270,6 +312,7 @@ const CASES = Number(process.env.MERGE_CASES ?? 20)
 
 /** What To Do does not show cannot be guessed; twins of the same instant can only be told apart by their content. */
 function allowedRate(situation: Omit<Situation, "sameIds">, sameIds: boolean): number {
+  if (situation.reread) return 0.01
   return !sameIds && (situation.bulk || situation.identicalTwins) ? 0.025 : 0.005
 }
 

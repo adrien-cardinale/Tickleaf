@@ -58,6 +58,8 @@ type Merged = Sides & {
   children: Merged[]
   deletion: Deletion | null
   touched: boolean
+  /** My row is still there, but its date is older than the last reading of my list. */
+  isStale: boolean
 }
 
 type Context = {
@@ -66,6 +68,10 @@ type Context = {
   usedIds: Set<string>
   /** My ids to the shared ones, for the pairs that the person confirmed. */
   confirmed: ReadonlyMap<string, string>
+  /** Tasks brought from another list: this one's source knows nothing of them. */
+  movedIn: ReadonlySet<string>
+  /** The sources of the shared rows as they are stored, without the later readings that vouch for them. */
+  stored: ReadonlyMap<string, ImportSource | null>
   /** Repairing a list: every row must have been in the last reading, or have been worked on here. */
   strict: boolean
 }
@@ -77,8 +83,16 @@ const PERSONAL: ReadonlySet<string> = new Set(["reminderAt", "focusDate", "place
 // Two copies read this close to each other tell nothing about what was deleted in between.
 const SAME_READING = 10 * 60_000
 
-function isTouched(task: CopiedTask): boolean {
-  return task.source === null || COMMON_FIELDS.some((field) => stampOf(task, field).edited)
+type MovedIn = ReadonlySet<string>
+
+function isTouched(task: CopiedTask, movedIn: MovedIn): boolean {
+  return task.source === null || movedIn.has(task.id) || COMMON_FIELDS.some((field) => stampOf(task, field).edited)
+}
+
+/** Added by a merge: unlike an imported row, it counts from the day the task was created in the source. */
+function isAddedByMerge({ createdAt, source }: CopiedTask): boolean {
+  const start = parseTime(createdAt)
+  return source !== null && timeOf(source.mergedSince) === start && createdInSource({ source }) === start
 }
 
 /** Found by a merge, whose clock stays low or is marked, and not made by someone at the time of the deletion. */
@@ -95,20 +109,21 @@ function deletionOf(task: CopiedTask, parent: CopiedTask | null): Deletion | nul
   return { at, missing: isNobodysDeletion(task) }
 }
 
-function isTouchedBelow(node: TaskNode): boolean {
+function isTouchedBelow(node: TaskNode, movedIn: MovedIn): boolean {
   return node.children.some(
-    (child) => deletionOf(child.task, node.task) === null && (isTouched(child.task) || isTouchedBelow(child)),
+    (child) =>
+      deletionOf(child.task, node.task) === null && (isTouched(child.task, movedIn) || isTouchedBelow(child, movedIn)),
   )
 }
 
-function sideOf(node: TaskNode | null, parent: Side | null): Side | null {
+function sideOf(node: TaskNode | null, parent: Side | null, movedIn: MovedIn): Side | null {
   if (node === null) return null
   return {
     node,
     task: node.task,
     deletion: deletionOf(node.task, parent?.task ?? null),
-    touched: isTouched(node.task),
-    touchedBelow: isTouchedBelow(node),
+    touched: isTouched(node.task, movedIn),
+    touchedBelow: isTouchedBelow(node, movedIn),
   }
 }
 
@@ -145,23 +160,34 @@ function personalDeletion(sides: readonly Side[]): Deletion | null {
   return { at, missing: false }
 }
 
-// A row still there without having been worked on was in the last reading, whatever its own date says.
-function lastSeen(side: Side | null, listReadAt: number, strict: boolean): number {
+/**
+ * An importer leaves alone the rows that did not change, with the date of an older reading: they are there because the
+ * last reading still had them. Those that someone worked on or deleted here may have left the source, but nothing says
+ * so. A row added by a merge is different: it comes from another copy, and the last reading may not have had it, unless
+ * that merge kept it on purpose.
+ */
+function lastSeen(side: Side | null, listReadAt: number): number {
   if (side === null) return NEVER
-  const readAt = readOf(side.task)
-  const vouchedFor = !strict && side.deletion === null && !side.touched && !side.touchedBelow
-  return vouchedFor ? Math.max(readAt, listReadAt) : readAt
+  const isKept = side.task.deletedAt === null && side.task.clocks.deletedAt !== undefined
+  const isDoubtful = (isAddedByMerge(side.task) && !isKept) || isNobodysDeletion(side.task)
+  return isDoubtful ? readOf(side.task) : Math.max(readOf(side.task), listReadAt)
 }
 
 function deletionInSource({ shared, mine }: Sides, reads: Reads, strict: boolean): Deletion | null {
-  const seenAt = Math.max(lastSeen(shared, reads.shared, strict), lastSeen(mine, reads.mine, strict))
+  const seenAt = Math.max(lastSeen(shared, reads.shared), lastSeen(mine, reads.mine))
   const readAt = Math.max(reads.shared, reads.mine)
-  if (seenAt >= readAt - (strict ? SAME_READING : 0)) return null
-  return shared?.deletion?.missing ? shared.deletion : { at: readAt, missing: true }
+  const known = shared?.deletion?.missing ? shared.deletion : null
+  if (seenAt >= readAt - (strict && !known ? SAME_READING : 0)) return null
+  // Deleted with its parent: it goes on following it, whatever its own date says.
+  if (strict && !known && shared?.task.deletedAt) return null
+  return known ?? { at: readAt, missing: true }
 }
 
 function mergePair(context: Context, pair: TaskPair, parent: Sides, reads: Reads): Merged {
-  const sides = { shared: sideOf(pair.shared, parent.shared), mine: sideOf(pair.mine, parent.mine) }
+  const sides = {
+    shared: sideOf(pair.shared, parent.shared, context.movedIn),
+    mine: sideOf(pair.mine, parent.mine, context.movedIn),
+  }
   const children = mergeSiblings(context, pair.shared?.children ?? [], pair.mine?.children ?? [], sides, {
     shared: pair.shared ? fullReadOf(pair.shared.task) : NEVER,
     mine: pair.mine ? fullReadOf(pair.mine.task) : NEVER,
@@ -169,7 +195,8 @@ function mergePair(context: Context, pair: TaskPair, parent: Sides, reads: Reads
   const touched =
     sidesOf(sides).some((side) => side.touched) || children.some((child) => child.touched && child.deletion === null)
   const deletion = personalDeletion(sidesOf(sides)) ?? (touched ? null : deletionInSource(sides, reads, context.strict))
-  return { ...sides, children, touched, deletion }
+  const isStale = sides.mine !== null && readOf(sides.mine.task) < lastSeen(sides.mine, reads.mine)
+  return { ...sides, children, touched, deletion, isStale }
 }
 
 function mergeSiblings(
@@ -273,7 +300,17 @@ function joinedFullRead(rows: readonly Row[], importedAt: number): string | null
   return readAt === NEVER ? null : isoOf(readAt)
 }
 
-function joinedSource(shared: Row, mine: Row | null, isMerged: boolean, draft: Draft<Row>): ImportSource | null {
+// They go with the id: an importer finds the steps of a task and the tasks of a list by them.
+const IDENTITY_KEYS = ["account", "list", "task"]
+
+function joinedExtra(shared: ImportSource["extra"], latest: ImportSource["extra"]): ImportSource["extra"] {
+  const isIdentity = ([key]: [string, string]) => IDENTITY_KEYS.includes(key)
+  const others = Object.entries(latest ?? {}).filter((entry) => !isIdentity(entry))
+  const extra = Object.fromEntries([...others, ...Object.entries(shared ?? {}).filter(isIdentity)])
+  return latest === undefined && Object.keys(extra).length === 0 ? undefined : extra
+}
+
+function joinedSource(shared: Row, mine: Row | null, draft: Draft<Row>): ImportSource | null {
   if (shared.source === null) return null
   const rows = mine?.source ? [shared, mine] : [shared]
   const latest = mine?.source && compareReadings(mine, shared) > 0 ? mine.source : shared.source
@@ -282,11 +319,11 @@ function joinedSource(shared: Row, mine: Row | null, isMerged: boolean, draft: D
   const source: ImportSource = {
     ...shared.source,
     createdAt: shared.source.createdAt ?? mine?.source?.createdAt,
-    extra: latest.extra,
+    extra: joinedExtra(shared.source.extra, latest.extra),
     importedAt: isoOf(importedAt),
     updatedAt: changedAt === NEVER ? undefined : isoOf(changedAt),
     fullReadAt: joinedFullRead(rows, importedAt),
-    mergedSince: shared.source.mergedSince ?? (isMerged ? shared.source.importedAt : undefined),
+    mergedSince: shared.source.mergedSince ?? shared.source.importedAt,
   }
   return withSettled(
     source,
@@ -295,11 +332,12 @@ function joinedSource(shared: Row, mine: Row | null, isMerged: boolean, draft: D
   )
 }
 
-function settleSource(draft: Draft<Row>, shared: Row, mine: Row | null): void {
-  const isMerged = mine !== null || Object.keys(draft.clocks).length > 0
-  if (isMerged) promoteEdits(draft, shared)
-  const source = joinedSource(shared, mine, isMerged, draft)
-  if (canonical(source) === canonical(shared.source)) return
+function settleSource(draft: Draft<Row>, shared: Row, mine: Row | null, stored: ImportSource | null): void {
+  // Nothing to say about a row that this merge leaves alone.
+  if (mine === null && Object.keys(draft.clocks).length === 0) return
+  promoteEdits(draft, shared)
+  const source = joinedSource(shared, mine, draft)
+  if (canonical(source) === canonical(stored)) return
   draft.values.source = source
   const stamp = { edited: false, at: Math.max(readOf(shared), mine ? readOf(mine) : NEVER) }
   draft.clocks.source = isoOf(clockFor(stamp, shared, "source"))
@@ -355,7 +393,7 @@ function settleTimeZone(draft: Draft<TaskValues>, shared: CopiedTask, mine: Copi
   draft.clocks.dueTimeZone = isoOf(clockFor(stampOf(mine, "dueTime"), shared, "dueTimeZone"))
 }
 
-function patchRow({ plan }: Context, merged: Merged, shared: Side, deletion: Deletion | null): void {
+function patchRow({ plan, stored }: Context, merged: Merged, shared: Side, deletion: Deletion | null): void {
   const mine = merged.mine?.task ?? null
   const draft: Draft<TaskValues & Row> = { values: {}, clocks: {}, stamps: new Map() }
   const readings = mine ? compareReadings(mine, shared.task) : 0
@@ -365,7 +403,7 @@ function patchRow({ plan }: Context, merged: Merged, shared: Side, deletion: Del
   }
   if (mine) settleTimeZone(draft, shared.task, mine)
   settleDeletion(draft, merged, shared, deletion)
-  settleSource(draft, shared.task, mine)
+  settleSource(draft, shared.task, mine, stored.get(shared.task.id) ?? null)
   const { values, clocks } = draft
   if (Object.keys(clocks).length === 0) return
   const target = values.deletedAt && shared.task.deletedAt === null ? plan.delete : plan.patch
@@ -415,7 +453,7 @@ function createRow(context: Context, merged: Merged, task: CopiedTask, placement
     const restoring = restoringStamp(sidesOf(merged))
     stamps.set("deletedAt", restoring)
     if (restoring.edited) clocks.deletedAt = isoOf(clockFor(restoring, start, "deletedAt"))
-    else if (merged.touched) clocks.deletedAt = isoOf(parseTime(start.createdAt) + KEPT_DELAY)
+    else if (merged.touched || merged.isStale) clocks.deletedAt = isoOf(parseTime(start.createdAt) + KEPT_DELAY)
   }
   const row: CopiedTask = {
     id: freeId(context, placement.keyOf(task)),
@@ -490,7 +528,7 @@ function mergeProject({ project: shared }: ListCopy, { project: mine }: ListCopy
   settleField(draft, "name", shared, mine)
   if (stampOf(mine, "color").edited && mine.source) settleField(draft, "color", shared, mine)
   else draft.stamps.set("color", stampOf(shared, "color"))
-  settleSource(draft as Draft<Row>, shared, mine)
+  settleSource(draft as Draft<Row>, shared, mine, shared.source)
   const { values, clocks } = draft
   return Object.keys(clocks).length > 0 ? { id: shared.id, values, clocks } : null
 }
@@ -522,7 +560,45 @@ function withSharedSection(task: CopiedTask, ids: ReadonlyMap<string, string | n
   return { ...task, sectionId, clocks }
 }
 
-function newContext({ project, tasks }: ListCopy, strict: boolean, same: readonly AmbiguousTasks[] = []): Context {
+function listKeyOf({ source }: Pick<CopiedTask, "source">): string | undefined {
+  return source?.extra?.list
+}
+
+function movedIntoList({ project, tasks }: ListCopy): string[] {
+  const home = listKeyOf(project)
+  const isMovedIn = (task: CopiedTask) =>
+    isAddedByMerge(task)
+      ? task.clocks.projectId !== undefined
+      : home !== undefined && task.parentId === null && (listKeyOf(task) ?? home) !== home
+  return tasks.filter(isMovedIn).map((task) => task.id)
+}
+
+/** Rows that nobody worked on, read as late as their list. */
+function readWithList(nodes: readonly TaskNode[], listReadAt: number, movedIn: MovedIn): TaskNode[] {
+  return nodes.map((node) => {
+    const { task } = node
+    const { source } = task
+    const isUnchanged = task.deletedAt === null && !isTouched(task, movedIn) && !isTouchedBelow(node, movedIn)
+    const isLate = isUnchanged && readOf(task) < listReadAt && !isAddedByMerge(task)
+    const current =
+      isLate && source
+        ? {
+            ...task,
+            source: {
+              ...source,
+              importedAt: isoOf(listReadAt),
+              mergedSince: source.mergedSince ?? source.importedAt,
+            },
+          }
+        : task
+    return { task: current, children: readWithList(node.children, fullReadOf(current), movedIn) }
+  })
+}
+
+type ContextOptions = { strict: boolean; mine?: ListCopy; same?: readonly AmbiguousTasks[] }
+
+function newContext(shared: ListCopy, { strict, mine, same = [] }: ContextOptions): Context {
+  const { project, tasks } = shared
   const plan: MergePlan = {
     project: null,
     sections: [],
@@ -534,7 +610,9 @@ function newContext({ project, tasks }: ListCopy, strict: boolean, same: readonl
     ambiguous: [],
   }
   const confirmed = new Map(same.map(({ mineId, sharedId }) => [mineId, sharedId]))
-  return { project, plan, usedIds: new Set(tasks.map((task) => task.id)), confirmed, strict }
+  const movedIn = new Set([...movedIntoList(shared), ...(mine ? movedIntoList(mine) : [])])
+  const stored = new Map(tasks.map((task) => [task.id, task.source]))
+  return { project, plan, usedIds: new Set(stored.keys()), confirmed, strict, movedIn, stored }
 }
 
 function finished({ plan }: Context, shared: ListCopy): MergePlan {
@@ -556,12 +634,14 @@ export type MergeChoices = {
 
 /** What to write in the shared list so that it also holds my copy. Pure: the same copies give the same plan. */
 export function mergeListCopies(shared: ListCopy, mine: ListCopy, { same }: MergeChoices = {}): MergePlan {
-  const context = newContext(shared, false, same)
+  const context = newContext(shared, { strict: false, mine, same })
   context.plan.project = mergeProject(shared, mine)
   const sectionIds = mergeSections(context, shared.sections ?? [], mine.sections ?? [])
   const myTasks = mine.tasks.map((task) => withSharedSection(task, sectionIds))
   const reads = { shared: listReadAt(shared), mine: listReadAt(mine) }
-  write(context, mergeSiblings(context, taskTree(shared.tasks), taskTree(myTasks), NO_PARENT, reads), null, null)
+  const nodes = readWithList(taskTree(shared.tasks), reads.shared, context.movedIn)
+  const myNodes = readWithList(taskTree(myTasks), reads.mine, context.movedIn)
+  write(context, mergeSiblings(context, nodes, myNodes, NO_PARENT, reads), null, null)
   return finished(context, shared)
 }
 
@@ -570,9 +650,10 @@ export function mergeListCopies(shared: ListCopy, mine: ListCopy, { same }: Merg
  * can leave a task that a later copy no longer had, or delete one that someone was working on.
  */
 export function repairMergedList(shared: ListCopy): MergePlan {
-  const context = newContext(shared, true)
+  const context = newContext(shared, { strict: true })
   const reads = { shared: listReadAt(shared), mine: NEVER }
-  write(context, mergeSiblings(context, taskTree(shared.tasks), [], NO_PARENT, reads), null, null)
+  const nodes = readWithList(taskTree(shared.tasks), reads.shared, context.movedIn)
+  write(context, mergeSiblings(context, nodes, [], NO_PARENT, reads), null, null)
   return finished(context, shared)
 }
 

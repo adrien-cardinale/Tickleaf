@@ -70,10 +70,10 @@ function lastStep(story: Story): Step {
   const note = countsNote(story)
   const [marcList, leaList] = [openSharedList(phones.marc), openSharedList(phones.lea)]
   if (!marcList) {
-    return { done: 4, phone: "marc", text: "Il n’y a plus qu’une seule liste. Chez Marc, ouvre « Courses ».", note }
+    return { done: 4, phone: "marc", text: "C’est réuni. Chez Marc, ouvre « Courses ».", note }
   }
   if (!leaList) {
-    return { done: 4, phone: "lea", text: "Chez Léa, touche « Courses ».", note }
+    return { done: 4, phone: "lea", text: "Chez Léa, descends un peu et touche « Courses ».", note }
   }
   return { done: 4, phone: null, text: "Coche ou ajoute une tâche sur un téléphone, et regarde l’autre.", note }
 }
@@ -89,6 +89,7 @@ export function nextStep(story: Story): Step {
       done: 3,
       phone: "marc",
       text: `Marc avait déjà sa copie de ces listes. Touche ${button(marcMerges)}.`,
+      note: `Avec ${button(fr.merge.keep)}, l’histoire s’arrête ici : recommence pour voir la suite.`,
     }
   }
   if (isSent) return joinStep(story)
@@ -99,8 +100,8 @@ export function nextStep(story: Story): Step {
     return {
       done: 1,
       phone: "lea",
-      text: `Écris le prénom de Léa, puis touche ${button(fr.share.submit)}.`,
-      note: "L’import a reconnu les listes qu’elle partageait déjà.",
+      text: `Descends un peu, écris le prénom de Léa, puis touche ${button(fr.share.submit)}.`,
+      note: "L’import a reconnu ses listes partagées.",
     }
   }
   return importStep(story)

@@ -22,6 +22,8 @@ export type Situation = {
   repeatsShareCreation?: boolean
   /** Some copies were not read to the end. */
   partial?: boolean
+  /** Copies read twice, where a row that did not change keeps the date of the first reading. */
+  reread?: boolean
   /** Several members merge from the same state of the shared list, without seeing each other. */
   simultaneous?: boolean
   events?: number
@@ -213,17 +215,24 @@ export class Family {
     return this.situation.sameIds ? `graph-${uid}` : `graph-${uid}-${member.name}`
   }
 
-  source(item: Item, member: Member, isStep: boolean): ImportSource {
+  source(item: Item, member: Member, isStep: boolean, firstRead: number): ImportSource {
     const source = {
       provider: "microsoft-todo" as const,
       id: this.graphId(item.uid, member),
-      importedAt: iso(this.now),
+      importedAt: iso(Math.max(item.createdAt, item.changedAt) < firstRead ? firstRead : this.now),
     }
     const dated = { ...source, createdAt: iso(item.createdAt) }
     return isStep ? dated : { ...dated, updatedAt: iso(item.changedAt) }
   }
 
-  copyItem(item: Item, position: number, member: Member, parentId: string | null, parentUid: string | null) {
+  copyItem(
+    item: Item,
+    position: number,
+    member: Member,
+    parent: { id: string; uid: string } | null,
+    firstRead: number,
+  ) {
+    const [parentId, parentUid] = [parent?.id ?? null, parent?.uid ?? null]
     const { uid, createdAt, changedAt, steps, ...content } = item
     const values: Values = structuredClone({ ...content, position })
     const id = this.id(`${member.name}-`)
@@ -233,7 +242,7 @@ export class Family {
       ...blankTask(id, iso(this.now)),
       ...values,
       parentId,
-      source: this.source(item, member, parentId !== null),
+      source: this.source(item, member, parentId !== null, firstRead),
     }
     if (parentId === null) row.projectId = `${member.name}-list`
     return row
@@ -242,11 +251,14 @@ export class Family {
   read(member: Member): void {
     this.tick()
     const full = !(this.situation.partial && this.random.chance(0.5))
+    const firstRead = this.situation.reread ? START + this.random.int(this.now - START) : this.now
     const tasks: CopiedTask[] = []
     for (const [position, item] of this.items.entries()) {
       if (!full && this.random.chance(0.4)) continue
-      const row = this.copyItem(item, position, member, null, null)
-      const steps = item.steps.map((step, index) => this.copyItem(step, index, member, row.id, item.uid))
+      const row = this.copyItem(item, position, member, null, firstRead)
+      const steps = item.steps.map((step, index) =>
+        this.copyItem(step, index, member, { id: row.id, uid: item.uid }, firstRead),
+      )
       tasks.push(row, ...steps)
     }
     const source: ImportSource = {
@@ -421,6 +433,14 @@ export class Family {
     const branches = ready.map((copy) => this.mergeInto(base, copy))
     this.shared = branches.reduce((left, right) => syncedCopies(left, right))
     if (branches.length > 1) this.shared = applyMergePlan(this.shared, repairMergedList(this.shared))
+    this.expectNoRepair(this.shared)
+  }
+
+  /** Every device repairs after a synchronization: a list in order must stay as it is, or they would never stop. */
+  expectNoRepair(list: ListCopy): void {
+    const { project, create, createDeleted, patch, delete: gone } = repairMergedList(list)
+    const changes = [...(project ? [project] : []), ...create, ...createDeleted, ...patch, ...gone]
+    if (changes.length > 0) this.failures.push({ kind: "réparation", detail: JSON.stringify(changes.slice(0, 3)) })
   }
 
   mergeSome(): void {
@@ -448,6 +468,7 @@ export class Family {
       } else if (this.shared && this.random.chance(edits / 2)) {
         this.editedAfterSharing = true
         this.workHere(this.shared)
+        this.expectNoRepair(applyMergePlan(this.shared, repairMergedList(this.shared)))
       } else if (working.length > (this.situation.simultaneous ? 1 : 0) && this.random.chance(0.15)) this.mergeSome()
       else this.liveInTodo()
     }
@@ -480,7 +501,8 @@ export class Family {
         const steps = this.expected(history.uid, seenAt)
         const isTouched = this.isTouched(history) || this.hasWorkedSteps(history.uid)
         if (!isTouched && seenAt < readAt) return []
-        return [written(this.valuesOf(history), steps)]
+        const values = this.valuesOf(history)
+        return [written(this.situation.reread ? { ...values, position: 0 } : values, steps)]
       })
   }
 
@@ -528,8 +550,10 @@ export class Family {
   check(what: string, copy: ListCopy): void {
     const isUndecidable = this.hasUndatedChange() || this.hasInvisibleChange()
     const kind = isUndecidable ? `indécidable, ${what}` : what
+    // An import never reads again the place of a task that it already knows.
+    const placed = ({ tasks }: ListCopy) => tasks.map((task) => ({ ...task, position: 0 }))
     const right = this.rightAnswer()
-    const found = answerOf(copy)
+    const found = answerOf(this.situation.reread ? { ...copy, tasks: placed(copy) } : copy)
     const missing = without(right, found)
     const extra = without(found, right)
     if (missing.length + extra.length > 0) {

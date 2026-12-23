@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Tickleaf skannaa toisen laitteesi QR-koodin ja ottaa kuvat, jotka liität tehtävään.";
+"NSMicrophoneUsageDescription" = "Tickleaf tallentaa tehtävään liittämiesi videoiden äänen.";
+"NSLocationWhenInUseUsageDescription" = "Tickleaf näyttää lähelläsi olevat tehtävät ja täyttää tehtävän paikan.";
+"NSLocalNetworkUsageDescription" = "Tickleaf synkronoi oman palvelimesi kanssa, kun se toimii kotiverkossasi.";
+"NSPhotoLibraryAddUsageDescription" = "Tickleaf tallentaa kuvan kuvakirjastoosi, kun valitset sen tallentamisen.";

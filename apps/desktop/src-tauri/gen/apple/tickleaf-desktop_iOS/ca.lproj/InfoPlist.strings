@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Tickleaf escaneja el codi QR del teu altre dispositiu i fa les fotos que adjuntes a una tasca.";
+"NSMicrophoneUsageDescription" = "Tickleaf enregistra el so dels vídeos que adjuntes a una tasca.";
+"NSLocationWhenInUseUsageDescription" = "Tickleaf mostra les tasques que tens a prop i omple el lloc d’una tasca.";
+"NSLocalNetworkUsageDescription" = "Tickleaf se sincronitza amb el teu propi servidor quan funciona a la xarxa de casa teva.";
+"NSPhotoLibraryAddUsageDescription" = "Tickleaf desa una imatge a la teva fototeca quan tries desar-la.";
