@@ -197,6 +197,15 @@ describe("étiquettes dans l’ajout rapide", () => {
     expect(labelsOf("Peindre @maison @Maison")).toEqual(["maison"])
   })
 
+  test("lit un mot entier dans les écritures à signes voyelles et à liant", () => {
+    expect(parseQuickAdd("दूध #प्रोजेक्ट @लेबल", FRIDAY, "hi")).toMatchObject({
+      title: "दूध",
+      projectName: "प्रोजेक्ट",
+      labels: ["लेबल"],
+    })
+    expect(parseQuickAdd("شیر @خرید\u200cها", FRIDAY, "fa")).toMatchObject({ title: "شیر", labels: ["خرید\u200cها"] })
+  })
+
   test("ne lit ni une adresse, ni une heure, ni @focus", () => {
     expect(parseQuickAdd("Écrire à lea@site.ch", FRIDAY, "fr")).toMatchObject({ title: "Écrire à lea@site.ch" })
     expect(labelsOf("Écrire à lea@site.ch")).toBeUndefined()

@@ -98,6 +98,13 @@
 :root:is(:lang(ar), :lang(fa), :lang(ur), :lang(hi), :lang(th), :lang(vi)) :is(h1, h2, h1 *) {
   line-height: 1.35 !important;
 }
+/* Urdu is written in Nastaliq: each word slopes down, so its lines need almost twice the usual height. */
+:root:lang(ur) * {
+  line-height: 1.9 !important;
+}
+:root:lang(ur) :is(h1, h1 *) {
+  line-height: 1.6 !important;
+}
 
 @media (width < 48rem) {
   :root {

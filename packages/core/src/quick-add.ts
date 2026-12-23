@@ -36,10 +36,12 @@ function extractTime(text: string, vocabulary: QuickAddVocabulary): { text: stri
 }
 
 const PRIORITY_PATTERN = /(?:^|\s)[p!]([1-4])(?=\s|$)/i
-const PROJECT_PATTERN = /(?<=^|[\s([{"«,;])#([\p{L}\d_-]+)/u
+// A word also holds the vowel signs of Hindi and Thai (\p{M}) and the joiners of Persian and Hindi (U+200C, U+200D).
+const PROJECT_PATTERN = /(?<=^|[\s([{"«,;])#([\p{L}\p{M}\p{Join_Control}\d_-]+)/u
 const FOCUS_PATTERN = /(?:^|\s)[@!]focus(?=\s|$)/i
 
-const LABEL_PATTERN = /(?<=^|[\s([{"«,;])@(?:"([^"]+)"|(\p{L}[\p{L}\d_-]*))(?=$|[\s)\]}"»,;:!?]|\.(?:\s|$))/gu
+const LABEL_PATTERN =
+  /(?<=^|[\s([{"«,;])@(?:"([^"]+)"|(\p{L}[\p{L}\p{M}\p{Join_Control}\d_-]*))(?=$|[\s)\]}"»,;:!?]|\.(?:\s|$))/gu
 
 const URL_PLACEHOLDER = "\uE000"
 const URL_OR_PLACEHOLDER_PATTERN =
