@@ -1,9 +1,9 @@
+import type { FileStore } from "@/lib/files"
 import { deviceTimeZone, nextStamp, observeUpdate } from "@/lib/services/clock"
 import type { DbAccess, FetchLike } from "@/lib/sync/sync-client"
 import { applyLists, deleteLists, type ListContext, type Placement } from "./apply-lists"
 import { type AppliedTask, applyTasks, chunksOf, deleteTasks, type IncomingTask, type TaskContext } from "./apply-tasks"
 import { confirmMissing, type Disappeared } from "./confirm-missing"
-import type { FileStore } from "./file-store"
 import { createGraphClient, type GetAccessToken, type GraphClient } from "./graph-client"
 import { parseTimestamp } from "./graph-dates"
 import type { TodoList } from "./graph-types"
@@ -14,7 +14,6 @@ import { createAccountReader } from "./read-account"
 import type { ImportStamps } from "./reconcile"
 import { createReportBuilder, type ImportReport, type ReportBuilder } from "./report"
 
-export { createMemoryFileStore, type FileStore } from "./file-store"
 export type { GetAccessToken } from "./graph-client"
 export type * from "./graph-types"
 export { ImportError, type ImportErrorKind } from "./import-error"
@@ -186,7 +185,7 @@ export async function importMicrosoftAccount(options: ImportOptions): Promise<Im
     client: reading.client,
     access,
     files,
-    stamps,
+    restoreDeleted: context.restoreDeleted,
     report,
     signal,
     onProgress: (done, total) => onProgress?.({ phase: "files", done, total }),

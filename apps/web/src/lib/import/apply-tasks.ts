@@ -1,6 +1,5 @@
-import type { ImportSource } from "@tickleaf/core"
-import { type Db, type NewTaskRow, type TaskRow, taskOverlays, tasks } from "@tickleaf/db"
-import { eq, inArray } from "@tickleaf/db/orm"
+import { attachments, type Db, type NewTaskRow, type TaskRow, taskOverlays, tasks } from "@tickleaf/db"
+import { and, eq, inArray, isNull } from "@tickleaf/db/orm"
 import type { Placement } from "./apply-lists"
 import type { TodoTask } from "./graph-types"
 import type { ImportIndex, RowRef } from "./import-index"
@@ -14,7 +13,7 @@ import {
   wasTouchedInTickleaf,
 } from "./reconcile"
 import type { KeptChange, ReportBuilder } from "./report"
-import { rowIdFor } from "./source-ids"
+import { isImportedId, rowIdFor } from "./source-ids"
 
 /** 27 columns a row: SQLite takes 32,766 values in one statement. */
 const INSERT_SIZE = 400
@@ -34,8 +33,8 @@ export type TaskContext = {
 export type AppliedTask = {
   rowId: string
   spaceId: string | null
-  /** It has files from an earlier import. */
-  hasFiles: boolean
+  /** It was deleted in Tickleaf and comes back: its files may have been erased since. */
+  revived: boolean
   incoming: IncomingTask
 }
 
@@ -97,11 +96,6 @@ function newRow(
   at: string,
 ) {
   return { ...row, ...values, updatedAt: at } satisfies NewTaskRow
-}
-
-function withSavedFiles(source: ImportSource, previous: ImportSource | null): ImportSource {
-  const files = previous?.extra?.files
-  return files === undefined ? source : { ...source, extra: { ...source.extra, files } }
 }
 
 function recordTask({ task, listName }: IncomingTask, mapped: ReturnType<typeof mapTask>, report: ReportBuilder) {
@@ -194,8 +188,7 @@ function applyExisting(
   writes: Writes,
 ): { applied: boolean; revived: boolean } {
   const { stamps, report, restoreDeleted } = context
-  const { createdAt: _, source: read, ...content } = mapped
-  const source = withSavedFiles(read, row.source)
+  const { createdAt: _, source, ...content } = mapped
   if (row.deletedAt === null) {
     const values = { ...withoutLonelyTime(content, row), ...placeFor(row, incoming) }
     tallyUpdate(updateRow(row, values, source, { stamps }), row, incoming, context, writes)
@@ -208,7 +201,7 @@ function applyExisting(
     return { applied: false, revived: false }
   }
   const values = { ...content, dueTime: null, dueTimeZone: null, ...placeFor(row, incoming) }
-  writes.updates.push({ id: row.id, changes: reviveRow(row, values, read, stamps) })
+  writes.updates.push({ id: row.id, changes: reviveRow(row, values, source, stamps) })
   report.tasks.created += 1
   return { applied: true, revived: true }
 }
@@ -239,7 +232,7 @@ export async function applyTasks(db: Db, chunk: readonly IncomingTask[], context
         context,
         writes,
       )
-      applied.push({ rowId: row.id, spaceId: row.spaceId, hasFiles: Boolean(row.source?.extra?.files), incoming })
+      applied.push({ rowId: row.id, spaceId: row.spaceId, revived, incoming })
       continue
     }
     if (placement.removed) {
@@ -257,7 +250,7 @@ export async function applyTasks(db: Db, chunk: readonly IncomingTask[], context
     spaces.set(id, spaceId)
     report.tasks.created += 1
     applySteps(incoming, { rowId: id, spaceId, revived: false, rows: [] }, context, writes)
-    applied.push({ rowId: id, spaceId, hasFiles: false, incoming })
+    applied.push({ rowId: id, spaceId, revived: false, incoming })
   }
   await write(db, writes, stamps, spaces)
   return applied
@@ -272,16 +265,29 @@ function deletion(row: TaskRow, { imported }: ImportStamps): Partial<NewTaskRow>
   }
 }
 
+async function tasksWithOwnFiles(db: Db, ids: readonly string[]): Promise<Set<string>> {
+  const found = new Set<string>()
+  for (const chunk of chunksOf(ids, LOOKUP_SIZE)) {
+    const rows = await db
+      .select({ id: attachments.id, taskId: attachments.taskId })
+      .from(attachments)
+      .where(and(inArray(attachments.taskId, chunk), isNull(attachments.deletedAt)))
+    for (const { id, taskId } of rows) if (!isImportedId(id)) found.add(taskId)
+  }
+  return found
+}
+
 /** Deletes tasks that Microsoft no longer has, except those that the person has worked on in Tickleaf. */
 export async function deleteTasks(db: Db, refs: readonly RowRef[], { stamps, report }: TaskContext): Promise<void> {
   const ids = refs.map((ref) => ref.id)
   const rows = await rowsWhereIn(db, "id", ids)
   const steps = byParent(await rowsWhereIn(db, "parentId", ids))
+  const withFiles = await tasksWithOwnFiles(db, ids)
   const updates: Writes["updates"] = []
   for (const row of rows) {
     const living = (steps.get(row.id) ?? []).filter((step) => step.deletedAt === null)
     if (row.deletedAt !== null) continue
-    if ([row, ...living].some(wasTouchedInTickleaf)) {
+    if (withFiles.has(row.id) || [row, ...living].some(wasTouchedInTickleaf)) {
       report.kept.push(keptChange(row, "", [], "changedInTickleaf"))
       continue
     }

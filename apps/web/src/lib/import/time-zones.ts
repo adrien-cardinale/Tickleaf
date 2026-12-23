@@ -58,8 +58,16 @@ export function dateInZone(instant: Date, timeZone: string): IsoDate {
   return `${part("year").padStart(4, "0")}-${part("month")}-${part("day")}`
 }
 
+// The same few due dates come back thousands of times in an account.
+const daysByInstant = new Map<string, IsoDate | null>()
+
 /** The day that starts at this instant in the zone, or null. Some days start at 1 a.m., when the clocks change. */
 export function dayStartingAt(instant: Date, timeZone: string): IsoDate | null {
+  const key = `${instant.getTime()} ${timeZone}`
+  const cached = daysByInstant.get(key)
+  if (cached !== undefined) return cached
   const date = dateInZone(instant, timeZone)
-  return zonedInstant(date, "00:00", timeZone).getTime() === instant.getTime() ? date : null
+  const day = zonedInstant(date, "00:00", timeZone).getTime() === instant.getTime() ? date : null
+  daysByInstant.set(key, day)
+  return day
 }

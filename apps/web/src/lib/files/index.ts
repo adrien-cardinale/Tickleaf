@@ -1,5 +1,7 @@
 export {
+  type AttachmentToAdd,
   addAttachment,
+  addAttachments,
   copyAttachments,
   listAttachments,
   listTaskAttachments,
@@ -9,7 +11,7 @@ export {
   restoreAttachment,
 } from "./attachments"
 export { loadAttachment } from "./file-download"
-export { FileError, type FileErrorKind, MAX_FILE_BYTES } from "./file-error"
+export { FileError, type FileErrorKind, isFileError, MAX_FILE_BYTES } from "./file-error"
 export type { FileContext } from "./file-logs"
 export { createMemoryFileStore, type FileStore } from "./file-store"
 export { type FileSyncOptions, type FileSyncReport, syncFiles } from "./file-sync"

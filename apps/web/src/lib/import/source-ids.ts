@@ -23,7 +23,7 @@ export function rowIdFor(kind: "list" | "task" | "step" | "file", ...keys: strin
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`
 }
 
-/** Attachments have no source of their own: this key, kept on their task, tells which files are already here. */
-export function fileKeyFor(taskGraphId: string, attachmentGraphId: string): string {
-  return digest(["file", taskGraphId, attachmentGraphId]).slice(0, KEY_LENGTH)
+/** Attachments have no source of their own: only the version of their id tells an imported file from one added here. */
+export function isImportedId(id: string): boolean {
+  return id.charAt(14) === "8"
 }

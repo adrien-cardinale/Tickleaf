@@ -1,22 +1,20 @@
-import { bytesToHex } from "@noble/hashes/utils.js"
-import type { ImportSource } from "@tickleaf/core"
-import { attachments, type Db, tasks } from "@tickleaf/db"
-import { and, eq, inArray, isNull } from "@tickleaf/db/orm"
-import { sha256 } from "@/lib/crypto/primitives"
+import { type AttachmentRow, attachments, type Db } from "@tickleaf/db"
+import { inArray } from "@tickleaf/db/orm"
+import { type AttachmentToAdd, addAttachments, type FileStore, isFileError, removeAttachment } from "@/lib/files"
 import type { DbAccess } from "@/lib/sync/sync-client"
-import type { AppliedTask } from "./apply-tasks"
-import type { FileStore } from "./file-store"
+import { type AppliedTask, chunksOf } from "./apply-tasks"
 import { type GraphClient, GraphRefusal } from "./graph-client"
 import { parseTimestamp } from "./graph-dates"
 import type { GraphAttachment } from "./graph-types"
 import { throwIfCancelled } from "./import-error"
 import { taskPath } from "./read-account"
-import type { ImportStamps } from "./reconcile"
-import type { MappedField, ReportBuilder } from "./report"
-import { fileKeyFor, rowIdFor } from "./source-ids"
+import type { MappedField, ReportBuilder, ReportItem } from "./report"
+import { isImportedId, rowIdFor } from "./source-ids"
 
-const PARALLEL_TASKS = 3
-const UNKNOWN_TYPE = "application/octet-stream"
+const LOOKUP_SIZE = 1000
+/** Files saved together. They are all in memory at once, hence the limit on their size. */
+const BATCH_FILES = 50
+const BATCH_BYTES = 32 * 1024 * 1024
 /** Once the storage has refused this many files, asking Microsoft for more is pointless. */
 const MAX_STORAGE_FAILURES = 3
 
@@ -24,15 +22,15 @@ export type FileContext = {
   client: GraphClient
   access: DbAccess
   files: FileStore
-  stamps: ImportStamps
+  restoreDeleted: boolean
   report: ReportBuilder
   signal?: AbortSignal
   onProgress?: (done: number, total: number) => void
 }
 
-type SavedFile = { key: string; position: number; name: string; contentType: string; size: number; sha256: string }
+type FoundFile = { id: string; attachment: GraphAttachment; applied: AppliedTask }
 
-type FileWork = { applied: AppliedTask; found: GraphAttachment[] }
+type FilePlan = { known: FoundFile[]; missing: FoundFile[]; removedIds: string[] }
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null
@@ -55,8 +53,10 @@ function fromBase64(text: string): Uint8Array | null {
   }
 }
 
-async function download(client: GraphClient, path: string, attachment: GraphAttachment): Promise<Uint8Array | null> {
+async function download(client: GraphClient, { attachment, applied }: FoundFile): Promise<Uint8Array | null> {
   if (typeof attachment.contentBytes === "string") return fromBase64(attachment.contentBytes)
+  const { task, listId } = applied.incoming
+  const path = `${taskPath(listId, task.id)}/attachments/${encodeURIComponent(attachment.id)}`
   try {
     const bytes = await client.getBytes(`${path}/$value`)
     if (bytes.length > 0 || !attachment.size) return bytes
@@ -72,145 +72,168 @@ async function download(client: GraphClient, path: string, attachment: GraphAtta
   }
 }
 
-function savedKeysOf(source: ImportSource | null): string[] {
-  return source?.extra?.files?.split(",").filter((key) => key !== "") ?? []
-}
-
 function describe(attachment: GraphAttachment): MappedField[] {
-  const fields: MappedField[] = [{ field: "contentBytes", outcome: "moved" }]
-  for (const field of ["name", "contentType", "size"] as const) {
-    if (attachment[field] !== null && attachment[field] !== undefined) fields.push({ field, outcome: "moved" })
-  }
-  if (parseTimestamp(attachment.lastModifiedDateTime)) {
-    fields.push({ field: "lastModifiedDateTime", outcome: "lost", reason: "technicalDate" })
-  }
-  return fields
+  const fields = ["contentBytes", "name", "contentType", "size"] as const
+  const moved: MappedField[] = fields
+    .filter((field) => field === "contentBytes" || (attachment[field] !== null && attachment[field] !== undefined))
+    .map((field) => ({ field, outcome: "moved" }))
+  if (parseTimestamp(attachment.lastModifiedDateTime)) moved.push({ field: "lastModifiedDateTime", outcome: "moved" })
+  return moved
 }
 
-/** Writes the rows of the files just saved, and remembers on the task which source files it has. */
-async function recordFiles(
-  db: Db,
-  { rowId, spaceId }: AppliedTask,
-  saved: readonly SavedFile[],
-  removedKeys: readonly string[],
-  { imported }: ImportStamps,
-): Promise<number> {
-  const [task] = await db.select().from(tasks).where(eq(tasks.id, rowId))
-  if (!task?.source) return 0
-  const later = (timestamp: string) => (timestamp > imported ? timestamp : imported)
-  for (const { key, ...file } of saved) {
-    const values = { ...file, taskId: rowId, spaceId, updatedAt: imported, deletedAt: null, syncVersion: null }
-    await db
-      .insert(attachments)
-      .values({ id: rowIdFor("file", key), createdAt: imported, ...values })
-      .onConflictDoUpdate({ target: attachments.id, set: { ...values, clocks: { deletedAt: imported } } })
-  }
-  const removed = await db
-    .select()
-    .from(attachments)
-    .where(
-      and(
-        inArray(
-          attachments.id,
-          removedKeys.map((key) => rowIdFor("file", key)),
-        ),
-        isNull(attachments.deletedAt),
-      ),
-    )
-  for (const row of removed) {
-    const clocks = { ...row.clocks, deletedAt: imported }
-    const changes = { deletedAt: imported, updatedAt: later(row.updatedAt), syncVersion: null, clocks }
-    await db.update(attachments).set(changes).where(eq(attachments.id, row.id))
-  }
-  const keys = [...savedKeysOf(task.source).filter((key) => !removedKeys.includes(key)), ...saved.map(({ key }) => key)]
-  const { files: _, ...extra } = task.source.extra ?? {}
-  const source = { ...task.source, extra: keys.length === 0 ? extra : { ...extra, files: keys.join(",") } }
-  await db
-    .update(tasks)
-    .set({ source, updatedAt: later(task.updatedAt), syncVersion: null, clocks: { ...task.clocks, source: imported } })
-    .where(eq(tasks.id, rowId))
-  return removed.length
+function itemOf({ applied }: FoundFile): Omit<ReportItem, "value"> {
+  const { task, listName } = applied.incoming
+  return { list: listName, title: task.title ?? "", taskId: applied.rowId }
 }
 
-/** Copies the files of the tasks, a few at a time. One that fails is reported, and the next import tries it again. */
+async function readRows(access: DbAccess, taskIds: readonly string[]): Promise<Map<string, AttachmentRow[]>> {
+  const rows = await access(async (db: Db) => {
+    const found: AttachmentRow[] = []
+    for (const chunk of chunksOf(taskIds, LOOKUP_SIZE)) {
+      found.push(...(await db.select().from(attachments).where(inArray(attachments.taskId, chunk))))
+    }
+    return found
+  })
+  const byTask = new Map<string, AttachmentRow[]>()
+  for (const row of rows) byTask.set(row.taskId, [...(byTask.get(row.taskId) ?? []), row])
+  return byTask
+}
+
+/** The same file under another identifier, which happens when its task changes list. */
+function isSameFile(row: AttachmentRow, { name, lastModifiedDateTime }: GraphAttachment): boolean {
+  return row.name === name?.trim() && row.createdAt === parseTimestamp(lastModifiedDateTime)
+}
+
+/** Sorts the files of a task: already here, to be copied, and those that Microsoft no longer has. */
+async function planTask(
+  applied: AppliedTask,
+  rows: readonly AttachmentRow[],
+  { files, restoreDeleted }: FileContext,
+): Promise<FilePlan> {
+  const plan: FilePlan = { known: [], missing: [], removedIds: [] }
+  const unmatched = new Map(rows.filter(({ id }) => isImportedId(id)).map((row) => [row.id, row]))
+  const { task } = applied.incoming
+  const found = (task.attachments ?? []).map((attachment) => {
+    const file: FoundFile = { id: rowIdFor("file", task.id, attachment.id), attachment, applied }
+    const row = unmatched.get(file.id)
+    unmatched.delete(file.id)
+    return { file, row }
+  })
+  for (const { file, row: sameId } of found) {
+    const row = sameId ?? [...unmatched.values()].find((candidate) => isSameFile(candidate, file.attachment))
+    if (row) unmatched.delete(row.id)
+    const isErased = row !== undefined && applied.revived && !(await files.has(row.sha256))
+    // One that was deleted in Tickleaf stays deleted.
+    const isKnown = row !== undefined && !isErased && (row.deletedAt === null || !restoreDeleted)
+    if (isKnown) plan.known.push(file)
+    else plan.missing.push(row ? { ...file, id: row.id } : file)
+  }
+  for (const row of unmatched.values()) if (row.deletedAt === null) plan.removedIds.push(row.id)
+  return plan
+}
+
+function batchesOf(found: readonly FoundFile[]): FoundFile[][] {
+  const batches: FoundFile[][] = []
+  let bytes = 0
+  for (const file of found) {
+    const size = file.attachment.size ?? 0
+    const last = batches.at(-1)
+    if (last && last.length < BATCH_FILES && bytes + size <= BATCH_BYTES) {
+      last.push(file)
+      bytes += size
+    } else {
+      batches.push([file])
+      bytes = size
+    }
+  }
+  return batches
+}
+
+function additionOf({ id, attachment, applied }: FoundFile, bytes: Uint8Array): AttachmentToAdd {
+  return {
+    id,
+    taskId: applied.rowId,
+    name: attachment.name ?? "",
+    contentType: attachment.contentType ?? "",
+    createdAt: parseTimestamp(attachment.lastModifiedDateTime) ?? undefined,
+    bytes,
+  }
+}
+
+async function removeFiles(ids: readonly string[], { access, report }: FileContext): Promise<void> {
+  if (ids.length === 0) return
+  await access((db) =>
+    db.transaction(async (tx) => {
+      for (const id of ids) if (await removeAttachment(tx, id)) report.files.deleted += 1
+    }),
+  )
+}
+
+/** Copies the files of the tasks, in batches. One that fails is reported, and the next import tries it again. */
 export async function importFiles(applied: readonly AppliedTask[], context: FileContext): Promise<void> {
-  const { client, access, files, stamps, report, signal, onProgress } = context
-  const works: FileWork[] = []
+  const { client, access, files, report, signal, onProgress } = context
+  const rows = await readRows(
+    access,
+    applied.map(({ rowId }) => rowId),
+  )
+  const plans: FilePlan[] = []
   for (const entry of applied) {
     const { task, listName } = entry.incoming
-    if (task.attachments !== undefined) works.push({ applied: entry, found: task.attachments })
-    else {
+    if (task.attachments === undefined) {
       const item = { list: listName, title: task.title ?? "", taskId: entry.rowId }
       report.record("task", [{ field: "attachments", outcome: "lost", reason: "detailsUnreadable" }], item)
-    }
+    } else plans.push(await planTask(entry, rows.get(entry.rowId) ?? [], context))
   }
-  const total = works.reduce((sum, { found }) => sum + found.length, 0)
+  const known = plans.flatMap((plan) => plan.known)
+  const missing = plans.flatMap((plan) => plan.missing)
+  const total = known.length + missing.length
   report.files.read += total
-  let done = 0
+  report.files.unchanged += known.length
+  for (const file of known) report.record("file", describe(file.attachment), itemOf(file))
+  await removeFiles(
+    plans.flatMap((plan) => plan.removedIds),
+    context,
+  )
+
+  let done = known.length
   let storageFailures = 0
-
-  const saveFile = async (work: FileWork, attachment: GraphAttachment, position: number): Promise<SavedFile | null> => {
-    const { task, listId, listName } = work.applied.incoming
-    const name = attachment.name ?? ""
-    const item = { list: listName, title: task.title ?? "", taskId: work.applied.rowId }
-    const fail = (reason: "fileUnreadable" | "fileNotSaved") => {
-      report.record("file", [{ field: "contentBytes", outcome: "lost", reason, value: name }], item)
-      return null
-    }
-    if (storageFailures >= MAX_STORAGE_FAILURES) return fail("fileNotSaved")
-    const path = `${taskPath(listId, task.id)}/attachments/${encodeURIComponent(attachment.id)}`
-    const bytes = await download(client, path, attachment)
-    if (bytes === null) return fail("fileUnreadable")
-    const key = fileKeyFor(task.id, attachment.id)
-    try {
-      await files.put(rowIdFor("file", key), bytes)
-    } catch {
-      storageFailures += 1
-      return fail("fileNotSaved")
-    }
-    report.record("file", describe(attachment), item)
-    report.files.created += 1
-    report.files.bytes += bytes.length
-    const digest = bytesToHex(await sha256(bytes))
-    return {
-      key,
-      position,
-      name,
-      contentType: attachment.contentType || UNKNOWN_TYPE,
-      size: bytes.length,
-      sha256: digest,
-    }
-  }
-
-  const importTask = async (work: FileWork): Promise<void> => {
-    const { applied: entry, found } = work
-    const [row] = await access((db) => db.select({ source: tasks.source }).from(tasks).where(eq(tasks.id, entry.rowId)))
-    const known = savedKeysOf(row?.source ?? null)
-    const keys = found.map((attachment) => fileKeyFor(entry.incoming.task.id, attachment.id))
-    const saved: SavedFile[] = []
-    for (const [position, attachment] of found.entries()) {
-      throwIfCancelled(signal)
-      if (known.includes(keys[position] ?? "")) {
-        report.record("file", describe(attachment), { list: "", title: "", taskId: entry.rowId })
-        report.files.unchanged += 1
-      } else {
-        const file = await saveFile(work, attachment, position)
-        if (file) saved.push(file)
-      }
-      done += 1
-      onProgress?.(done, total)
-    }
-    const removedKeys = known.filter((key) => !keys.includes(key))
-    if (saved.length === 0 && removedKeys.length === 0) return
-    report.files.deleted += await access((db) =>
-      db.transaction((tx) => recordFiles(tx, entry, saved, removedKeys, stamps)),
+  const fail = (file: FoundFile, reason: "fileUnreadable" | "fileNotSaved") =>
+    report.record(
+      "file",
+      [{ field: "contentBytes", outcome: "lost", reason, value: file.attachment.name ?? "" }],
+      itemOf(file),
     )
-    await Promise.all(removedKeys.map((key) => files.delete(rowIdFor("file", key)).catch(() => undefined)))
+  const downloadOne = async (file: FoundFile) => {
+    const bytes = await download(client, file)
+    done += 1
+    onProgress?.(done, total)
+    return { file, bytes }
   }
-
-  const queue = works.filter(({ applied: entry, found }) => found.length > 0 || entry.hasFiles)
-  const work = async () => {
-    for (let next = queue.shift(); next; next = queue.shift()) await importTask(next)
+  onProgress?.(done, total)
+  for (const batch of batchesOf(missing)) {
+    throwIfCancelled(signal)
+    if (storageFailures >= MAX_STORAGE_FAILURES) {
+      for (const file of batch) fail(file, "fileNotSaved")
+      continue
+    }
+    const downloaded = await Promise.all(batch.map(downloadOne))
+    const readable = downloaded.flatMap(({ file, bytes }) => (bytes ? [{ file, bytes }] : []))
+    for (const { file, bytes } of downloaded) if (!bytes) fail(file, "fileUnreadable")
+    const results = await addAttachments(
+      access,
+      files,
+      readable.map(({ file, bytes }) => additionOf(file, bytes)),
+    )
+    for (const [position, { file, bytes }] of readable.entries()) {
+      const result = results[position]
+      if (result?.status === "fulfilled") {
+        report.record("file", describe(file.attachment), itemOf(file))
+        report.files.created += 1
+        report.files.bytes += bytes.length
+      } else {
+        fail(file, "fileNotSaved")
+        storageFailures += isFileError(result?.reason, "storage-full") ? MAX_STORAGE_FAILURES : 1
+      }
+    }
   }
-  await Promise.all(Array.from({ length: PARALLEL_TASKS }, work))
 }
