@@ -38,6 +38,9 @@ const importSourceSchema = z.looseObject({
   updatedAt: timestamp.optional(),
   shared: z.boolean().optional(),
   owned: z.boolean().optional(),
+  fullReadAt: timestamp.nullable().optional(),
+  mergedSince: timestamp.optional(),
+  settled: z.record(z.string(), z.object({ clock: timestamp, editedAt: timestamp.optional() })).optional(),
   extra: z.record(z.string(), z.string()).optional(),
 })
 
@@ -100,6 +103,8 @@ export const taskRowSchema = z.object({
   labels: z.array(z.string()).default([]),
   links: z.array(taskLinkSchema).default([]),
   assigneeId: z.string().nullable().default(null),
+  createdBy: z.string().nullable().default(null),
+  completedBy: z.string().nullable().default(null),
   source: importSourceSchema.nullable().default(null),
 })
 

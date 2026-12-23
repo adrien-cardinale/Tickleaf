@@ -17,10 +17,17 @@ import { isDesktopBuild, isTauri } from "@/lib/runtime"
 import { APP_SCROLL_SELECTOR } from "@/lib/scroll"
 import { routeTree } from "./routeTree.gen"
 
+// The data is on this device: without "always", what one writes offline would only show once the connection is back.
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: false, refetchOnWindowFocus: false, staleTime: Number.POSITIVE_INFINITY },
-    mutations: { retry: false },
+    queries: {
+      retry: false,
+      refetchOnWindowFocus: false,
+      staleTime: Number.POSITIVE_INFINITY,
+      networkMode: "always",
+      refetchOnReconnect: false,
+    },
+    mutations: { retry: false, networkMode: "always" },
   },
 })
 

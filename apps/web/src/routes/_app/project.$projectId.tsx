@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, Link, Navigate, useNavigate } from "@tanstack/react-router"
 import {
   canAddSubproject,
   childProjectsOf,
@@ -14,6 +14,9 @@ import { ProjectMenu } from "@/components/project-menu"
 import { ProjectTitle } from "@/components/project-title"
 import { NewSectionForm } from "@/components/sections/new-section-form"
 import { ProjectSection } from "@/components/sections/project-section"
+import { GroupStatus } from "@/components/sharing/group-status"
+import { MergeOffers } from "@/components/sharing/merge-offer"
+import { ShareButton } from "@/components/sharing/share-button"
 import { SubprojectDialog } from "@/components/subproject-dialog"
 import { SubprojectList } from "@/components/subproject-list"
 import { QuickAdd } from "@/components/tasks/quick-add"
@@ -21,9 +24,11 @@ import { type BoardColumn, TaskBoard } from "@/components/tasks/task-board"
 import { TaskSection } from "@/components/tasks/task-section"
 import { Button } from "@/components/ui/button"
 import { ViewPage } from "@/components/view-page"
+import { useWorkspace } from "@/components/workspace-context"
 import { useProjectActions } from "@/hooks/use-project-actions"
 import { useTaskActions } from "@/hooks/use-task-actions"
 import { useViewData } from "@/hooks/use-view-data"
+import { movedListId } from "@/lib/groups/moved-lists"
 import { labels } from "@/lib/labels"
 import { useSections, useTasks } from "@/lib/queries"
 
@@ -61,10 +66,15 @@ function ProjectPage() {
   const { reorder, moveToSection } = useTaskActions()
   const [editing, setEditing] = useState(false)
   const [dialog, setDialog] = useState<ProjectDialog>(null)
+  const { openSharing } = useWorkspace()
   const project = projects.find((candidate) => candidate.id === projectId)
   const text = labels.views.project
 
-  if (!project) return ready ? <ProjectNotFound /> : null
+  if (!project) {
+    const movedId = movedListId(projectId)
+    if (movedId !== null) return <Navigate to="/project/$projectId" params={{ projectId: movedId }} replace />
+    return ready ? <ProjectNotFound /> : null
+  }
 
   const items = sortManually(openTasks.filter((task) => task.projectId === project.id))
   const sections = allSections.filter((section) => section.projectId === project.id)
@@ -107,7 +117,12 @@ function ProjectPage() {
         />
       }
       documentTitle={project.name}
-      description={text.description(items.length)}
+      description={
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span>{text.description(items.length)}</span>
+          <ShareButton project={project} />
+        </div>
+      }
       titleAction={
         <ProjectMenu
           color={project.color}
@@ -117,10 +132,14 @@ function ProjectPage() {
           onAddSubproject={() => setDialog("subproject")}
           onMove={() => setDialog("move")}
           onArchive={() => void archiveProject()}
+          isShared={project.spaceId !== null}
+          onShare={() => openSharing({ kind: "list", id: project.id })}
         />
       }
       actions={sections.length > 0 && <DistributionBar entries={distribution} />}
     >
+      {project.spaceId !== null && <GroupStatus spaceId={project.spaceId} onlyTrouble />}
+      <MergeOffers listId={project.id} />
       <QuickAdd context={{ due: null, project }} placeholder={labels.quickAdd.placeholderProject(project.name)} />
       <TaskBoard columns={columns} now={now} projectNameOf={NO_PROJECT_NAME} onMove={moveTask}>
         {(sections.length === 0 || unsectioned.length > 0) && (

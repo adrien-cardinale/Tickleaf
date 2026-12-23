@@ -3,6 +3,8 @@ import { AccountsCard } from "@/components/settings/accounts-card"
 import { DeviceCard } from "@/components/settings/device-card"
 import { ExportCard } from "@/components/settings/export-card"
 import { FavoritePlacesCard } from "@/components/settings/favorite-places-card"
+import { GroupsCard } from "@/components/settings/groups-card"
+import { ImportCard } from "@/components/settings/import-card"
 import { LanguageCard } from "@/components/settings/language-card"
 import { McpCard } from "@/components/settings/mcp-card"
 import { PlacesCard } from "@/components/settings/places-card"
@@ -11,6 +13,7 @@ import { ShortcutsCard } from "@/components/settings/shortcuts-card"
 import { SyncCard } from "@/components/settings/sync-card"
 import { UpdateCard } from "@/components/settings/update-card"
 import { ViewPage } from "@/components/view-page"
+import { canSignInWithMicrosoft } from "@/lib/import/microsoft-auth"
 import { labels } from "@/lib/labels"
 import { isMcpAvailable } from "@/lib/mcp/mcp-server"
 import { isAndroid } from "@/lib/runtime"
@@ -26,6 +29,8 @@ function SettingsPage() {
   return (
     <ViewPage title={labels.settings.title} documentTitle={labels.settings.title}>
       <div className="space-y-4">
+        {canSignInWithMicrosoft() && <ImportCard />}
+        <GroupsCard />
         <SyncCard state={state} />
         <RecoveryKeyCard serverUrl={state.serverUrl} />
         <AccountsCard />

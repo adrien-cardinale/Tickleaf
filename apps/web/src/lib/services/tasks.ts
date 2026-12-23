@@ -27,7 +27,7 @@ import { deviceTimeZone, newId, nowIso, touched } from "./clock"
 import { changesTo, hasPersonalValue, isEmptyPatch, newOverlay, saveOverlay, splitPatch } from "./personal-fields"
 import { type Relocation, relocateTask, undoRelocation } from "./relocation"
 import { insertAmongSiblings, positionChanges } from "./reordering"
-import { spaceOfNewTask, spaceOfProject } from "./spaces-of-rows"
+import { ownMemberIn, spaceOfNewTask, spaceOfProject } from "./spaces-of-rows"
 
 export type NewTask = {
   title: string
@@ -66,7 +66,7 @@ export type TaskPatch = Partial<
   >
 >
 
-type StoredTaskPatch = TaskPatch & Partial<Pick<TaskRow, "dueTimeZone" | "completedAt" | "deletedAt">>
+type StoredTaskPatch = TaskPatch & Partial<Pick<TaskRow, "dueTimeZone" | "completedAt" | "completedBy" | "deletedAt">>
 
 /** A task as it was before a change, with what an undo needs: the fields that changed, or its new copy elsewhere. */
 export type TaskSnapshot = Task & { changed?: string[]; relocation?: Relocation }
@@ -138,6 +138,7 @@ function withDueTimeChecked(previous: Task, patch: TaskPatch): StoredTaskPatch {
 
 export async function createTask(db: Db, input: NewTask): Promise<Task> {
   const timestamp = nowIso()
+  const spaceId = await spaceOfNewTask(db, input)
   const task: Task = {
     id: newId(),
     title: input.title,
@@ -157,7 +158,9 @@ export async function createTask(db: Db, input: NewTask): Promise<Task> {
     labels: input.labels ?? [],
     links: input.links ?? [],
     assigneeId: input.assigneeId ?? null,
-    spaceId: await spaceOfNewTask(db, input),
+    createdBy: await ownMemberIn(db, spaceId),
+    completedBy: null,
+    spaceId,
     source: null,
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -220,9 +223,14 @@ function checkedPatch(previous: Task, patch: TaskPatch): StoredTaskPatch {
   return withAnchorChecked(previous, withSectionCleared(previous, withReminderFollowingDue(previous, timed)))
 }
 
+async function withCompletedBy(db: Db, { spaceId }: TaskRow, changes: StoredTaskPatch): Promise<StoredTaskPatch> {
+  if (spaceId === null || changes.completedAt === undefined || changes.completedBy !== undefined) return changes
+  return { ...changes, completedBy: changes.completedAt === null ? null : await ownMemberIn(db, spaceId) }
+}
+
 // On a shared task, a change of personal fields alone leaves the row untouched for the other members.
 async function writeTask(db: Db, previous: TaskRow, patch: StoredTaskPatch, stamp = touched()): Promise<TaskSnapshot> {
-  const changes = changesTo(previous, patch)
+  const changes = await withCompletedBy(db, previous, changesTo(previous, patch))
   const snapshot = { ...previous, changed: Object.keys(changes) }
   const { personal, shared } = splitPatch(changes)
   const onlyPersonal = previous.spaceId !== null && isEmptyPatch(shared)

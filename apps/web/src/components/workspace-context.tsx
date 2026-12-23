@@ -1,6 +1,12 @@
 import { useRouterState } from "@tanstack/react-router"
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react"
 
+/** What the sharing dialog is about. `invites` prepares a link right away. */
+export type SharingSubject =
+  | { kind: "list"; id: string; invites?: true }
+  | { kind: "group"; memberId: string; invites?: true }
+  | { kind: "inbox" }
+
 type Workspace = {
   search: string
   setSearch: (value: string) => void
@@ -14,6 +20,9 @@ type Workspace = {
   toggleSelected: (id: string) => void
   retainSelected: (presentIds: ReadonlySet<string>) => void
   clearSelection: () => void
+  sharing: SharingSubject | null
+  openSharing: (subject: SharingSubject) => void
+  closeSharing: () => void
 }
 
 type Selection = { pathname: string; ids: ReadonlySet<string> }
@@ -63,6 +72,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [search, setSearch] = useState("")
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [sharing, setSharing] = useState<SharingSubject | null>(null)
   const { selectedIds, toggleSelected, retainSelected, clearSelection } = useTaskSelection()
   const value = useMemo<Workspace>(
     () => ({
@@ -78,8 +88,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       toggleSelected,
       retainSelected,
       clearSelection,
+      sharing,
+      openSharing: setSharing,
+      closeSharing: () => setSharing(null),
     }),
-    [search, selectedTaskId, shortcutsOpen, selectedIds, toggleSelected, retainSelected, clearSelection],
+    [search, selectedTaskId, shortcutsOpen, selectedIds, toggleSelected, retainSelected, clearSelection, sharing],
   )
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>
 }

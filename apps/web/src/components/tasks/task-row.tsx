@@ -211,7 +211,7 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
               done && "text-muted-foreground line-through",
             )}
           >
-            <bdi>{task.title}</bdi>
+            <bdi>{task.title || labels.task.untitled}</bdi>
           </span>
           {hasMeta && (
             <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">

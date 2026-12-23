@@ -168,6 +168,7 @@ jobs:
           xcodegen generate
         working-directory: apps/desktop/ios-tests
 
+      # Un simulateur de runner met parfois plus d'une minute à lancer une app : chaque test a une seconde chance.
       - name: Run the UI tests
         env:
           TEST_RUNNER_SCREENSHOTS: ${{ github.workspace }}/screenshots
@@ -175,6 +176,7 @@ jobs:
           set -o pipefail
           xcodebuild test -project TickleafUITests.xcodeproj -scheme TickleafUITests \
             -destination "id=$UDID" -parallel-testing-enabled NO \
+            -retry-tests-on-failure -test-iterations 2 \
             -resultBundlePath "$RUNNER_TEMP/tests.xcresult" | tee "$RUNNER_TEMP/tests.log" \
             | grep -E 'Test Case|error:|\*\* TEST'
         working-directory: apps/desktop/ios-tests
@@ -193,6 +195,16 @@ jobs:
           cp "$RUNNER_TEMP/tests.log" diagnostics/ || true
           cp ~/Library/Logs/DiagnosticReports/*Tickleaf* diagnostics/ || true
           xcrun simctl spawn "$UDID" log show --last 30m --predicate 'process == "Tickleaf"' > diagnostics/app.log || true
+          xcrun simctl spawn "$UDID" log show --last 30m --info --style compact \
+            --predicate 'eventMessage CONTAINS "ch.tickleaf.app" AND eventMessage CONTAINS[c] "notification"' \
+            > diagnostics/notifications.log || true
+          grep -E '^ *t = |Test Case|error:' diagnostics/tests.log | tail -250 || true
+          echo "::group::Notifications"
+          cut -c1-400 diagnostics/notifications.log | tail -120
+          echo "::endgroup::"
+          echo "::group::App"
+          grep -vE 'CFNetwork|RunningBoard|BackBoard' diagnostics/app.log | cut -c1-300 | tail -150
+          echo "::endgroup::"
 
       - uses: actions/upload-artifact@v4
         if: always()

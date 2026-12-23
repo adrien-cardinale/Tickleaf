@@ -52,9 +52,13 @@ function weeklyRule(pattern: GraphRecurrencePattern, interval: number): Recurren
   return { unit: "week", interval, weekdays, ...(weekStart === MONDAY ? {} : { weekStart }) }
 }
 
+function namedDay({ dayOfMonth: day }: GraphRecurrencePattern): number | undefined {
+  return day && day >= 1 && day <= 31 ? day : undefined
+}
+
 function absoluteRule(unit: "month" | "year", pattern: GraphRecurrencePattern, interval: number, due: IsoDate | null) {
-  const day = pattern.dayOfMonth ?? 0
-  const anchored = due !== null && day >= 1 && day <= 31 && day !== dayOfMonth(due)
+  const day = namedDay(pattern)
+  const anchored = due !== null && day !== undefined && day !== dayOfMonth(due)
   return { unit, interval, ...(anchored ? { anchorDay: day } : {}) } satisfies Recurrence
 }
 
@@ -124,14 +128,20 @@ function occurrencesBefore(rule: Recurrence, start: IsoDate, due: IsoDate): numb
   return count
 }
 
-function readEnd(rule: Recurrence, range: GraphRecurrenceRange, due: IsoDate | null): Recurrence | null {
+function readEnd(
+  rule: Recurrence,
+  { pattern = {}, range = {} }: { pattern?: GraphRecurrencePattern; range?: GraphRecurrenceRange },
+  due: IsoDate | null,
+): Recurrence | null {
   const type = range.type?.toLowerCase() ?? "noend"
   if (type === "noend") return rule
   if (type === "enddate") return isIsoDate(range.endDate) ? { ...rule, until: range.endDate } : null
   const total = range.numberOfOccurrences ?? 0
   if (type !== "numbered" || total < 1) return null
   const start = isIsoDate(range.startDate) ? range.startDate : due
-  const passed = start === null || due === null ? 0 : occurrencesBefore(rule, start, due)
+  // The series may start on the last day of a short month: the pattern, not the start date, names the day.
+  const counted = { ...rule, anchorDay: namedDay(pattern) }
+  const passed = start === null || due === null ? 0 : occurrencesBefore(counted, start, due)
   return { ...rule, remaining: Math.max(1, total - passed) }
 }
 
@@ -144,7 +154,7 @@ function namesAnotherMonth(pattern: GraphRecurrencePattern, due: IsoDate | null)
 export function readRecurrence(source: GraphRecurrence, due: IsoDate | null): ReadRecurrence {
   const pattern = source.pattern ?? {}
   const rule = readPattern(pattern, due)
-  const recurrence = rule && readEnd(rule, source.range ?? {}, due)
+  const recurrence = rule && readEnd(rule, { pattern, range: source.range ?? {} }, due)
   if (!recurrence) return UNREADABLE
   return { recurrence, approximation: namesAnotherMonth(pattern, due) ? "yearlyMonth" : null }
 }

@@ -169,7 +169,8 @@ describe("invitation", () => {
     const [ana, bo] = [await person("Ana"), await person("Bo")]
     await newSpace(ana)
     const { link, appLink, expiresAt } = await invite(ana)
-    const expected = { spaceName: "Famille", inviterName: "Ana", expiresAt }
+    const spaceId = (await onlySpace(ana)).id
+    const expected = { spaceId, spaceName: "Famille", inviterName: "Ana", listNames: [], expiresAt }
     expect(await readInvitation(bo.remote, link)).toEqual(expected)
     expect(await readInvitation(bo.remote, appLink)).toEqual(expected)
     expect(await listSpaces(bo.db)).toEqual([])

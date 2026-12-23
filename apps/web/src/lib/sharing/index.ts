@@ -1,4 +1,4 @@
-export { type InviteLink, parseInviteLink } from "./invite-link"
+export { formatAppInviteLink, type InviteLink, parseInviteLink } from "./invite-link"
 export {
   acceptInvite,
   createInvite,
@@ -11,6 +11,15 @@ export {
   revokeInvite,
 } from "./invites"
 export { leaveSpace } from "./leave-space"
+export { findOwnCopies, type OwnCopy } from "./list-copies"
+export {
+  type DoubtfulTasks,
+  doubtfulTasks,
+  type MergeResult,
+  type MergeUndo,
+  mergeOwnCopy,
+  undoMerge,
+} from "./merge-copies"
 export type { SharingRemote } from "./remote-log"
 export { removeMember } from "./remove-member"
 export {

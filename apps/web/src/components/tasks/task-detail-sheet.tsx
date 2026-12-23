@@ -13,7 +13,7 @@ import {
   type Task,
 } from "@tickleaf/core"
 import { Trash2, X } from "lucide-react"
-import { type ComponentProps, type FormEvent, useState } from "react"
+import { type ComponentProps, type FormEvent, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -23,12 +23,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Textarea } from "@/components/ui/textarea"
 import { useWorkspace } from "@/components/workspace-context"
+import { useDraft } from "@/hooks/use-draft"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useTaskActions } from "@/hooks/use-task-actions"
 import { useToday } from "@/hooks/use-today"
 import { foreignDueTimeZone, formatDateTime, formatNumber, formatTime, formatTimestamp } from "@/lib/format"
 import { labels } from "@/lib/labels"
-import { useProjects, useSections, useSubtasks, useTasks } from "@/lib/queries"
+import { useMembers, useProjects, useSections, useSubtasks, useTasks } from "@/lib/queries"
 import { ensureNotificationPermission } from "@/lib/reminders/reminder-notifications"
 import { isTauri } from "@/lib/runtime"
 import { deviceTimeZone } from "@/lib/services/clock"
@@ -87,13 +88,10 @@ function SectionField({ task, sections }: SectionFieldProps) {
 
 function SubtaskItem({ subtask }: { subtask: Task }) {
   const { update, toggleSubtask, remove } = useTaskActions()
-  const [title, setTitle] = useState(subtask.title)
   const done = subtask.completedAt !== null
-
-  const changeTitle = (value: string) => {
-    setTitle(value)
+  const title = useDraft(subtask.title, (value) => {
     void update(subtask.id, { title: value.trim() || labels.task.untitled })
-  }
+  })
 
   return (
     <li className="flex items-center gap-2">
@@ -103,8 +101,8 @@ function SubtaskItem({ subtask }: { subtask: Task }) {
         aria-label={done ? labels.task.reopen(subtask.title) : labels.task.complete(subtask.title)}
       />
       <Input
-        value={title}
-        onChange={(event) => changeTitle(event.target.value)}
+        {...title}
+        onChange={(event) => title.onChange(event.target.value)}
         aria-label={labels.detail.subtaskTitle}
         className={cn("h-8 border-transparent px-1.5 shadow-none", done && "text-muted-foreground line-through")}
       />
@@ -308,25 +306,23 @@ function FocusField({ task }: { task: Task }) {
   )
 }
 
+function useFootnote(task: Task): string {
+  const { data: members = [] } = useMembers(task.spaceId)
+  const { completedAt } = task
+  const at = formatTimestamp(completedAt ?? task.createdAt)
+  const who = members.find(({ id }) => id === (completedAt === null ? task.createdBy : task.completedBy))
+  if (completedAt === null) return who ? labels.share.addedBy(who.name, at) : labels.detail.created(at)
+  return who ? labels.share.completedBy(who.name, at) : labels.detail.completed(at)
+}
+
 function TaskDetailForm({ task, projects, sections }: TaskDetailFormProps) {
   const { update } = useTaskActions()
-  const [title, setTitle] = useState(task.title)
-  const [description, setDescription] = useState(task.description)
-  const projectValue = task.projectId ?? INBOX_VALUE
-  const footnote =
-    task.completedAt !== null
-      ? labels.detail.completed(formatTimestamp(task.completedAt))
-      : labels.detail.created(formatTimestamp(task.createdAt))
-
-  const changeTitle = (value: string) => {
-    setTitle(value)
+  const title = useDraft(task.title, (value) => {
     void update(task.id, { title: value.trim() || labels.task.untitled })
-  }
-
-  const changeDescription = (value: string) => {
-    setDescription(value)
-    void update(task.id, { description: value })
-  }
+  })
+  const description = useDraft(task.description, (value) => void update(task.id, { description: value }))
+  const projectValue = task.projectId ?? INBOX_VALUE
+  const footnote = useFootnote(task)
 
   const changePriority = (value: string) => {
     const priority = Number(value)
@@ -339,7 +335,12 @@ function TaskDetailForm({ task, projects, sections }: TaskDetailFormProps) {
         <Label htmlFor="task-title" className="text-xs text-muted-foreground">
           {labels.detail.fieldTitle}
         </Label>
-        <Input id="task-title" value={title} onChange={(event) => changeTitle(event.target.value)} />
+        <Input
+          id="task-title"
+          {...title}
+          placeholder={labels.task.untitled}
+          onChange={(event) => title.onChange(event.target.value)}
+        />
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="task-description" className="text-xs text-muted-foreground">
@@ -347,8 +348,8 @@ function TaskDetailForm({ task, projects, sections }: TaskDetailFormProps) {
         </Label>
         <Textarea
           id="task-description"
-          value={description}
-          onChange={(event) => changeDescription(event.target.value)}
+          {...description}
+          onChange={(event) => description.onChange(event.target.value)}
           placeholder={labels.detail.descriptionPlaceholder}
           className="min-h-[72px]"
         />
@@ -425,14 +426,28 @@ function TaskDetailForm({ task, projects, sections }: TaskDetailFormProps) {
   )
 }
 
+/** Someone else can remove the shared task that is open: say so rather than close without a word. */
+function useCloseWhenGone(task: Task | null, isReady: boolean): void {
+  const { selectedTaskId, closeTask } = useWorkspace()
+  const wasShared = useRef(false)
+  useEffect(() => {
+    if (task !== null) wasShared.current = task.spaceId !== null
+    if (task !== null || !isReady || selectedTaskId === null) return
+    closeTask()
+    if (wasShared.current) toast(labels.share.taskGone)
+  }, [task, isReady, selectedTaskId, closeTask])
+}
+
 export function TaskDetailSheet() {
   const { selectedTaskId, closeTask } = useWorkspace()
   const { remove } = useTaskActions()
-  const { data: tasks = [] } = useTasks()
+  const { data: tasks } = useTasks()
   const { data: projects = [] } = useProjects()
   const { data: sections = [] } = useSections()
   const isMobile = useIsMobile()
-  const task = tasks.find((candidate) => candidate.id === selectedTaskId) ?? null
+  const task = tasks?.find((candidate) => candidate.id === selectedTaskId) ?? null
+
+  useCloseWhenGone(task, tasks !== undefined)
 
   const deleteTask = (id: string) => {
     closeTask()

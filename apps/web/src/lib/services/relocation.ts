@@ -11,7 +11,7 @@ import {
   taskOverlays,
   tasks,
 } from "@tickleaf/db"
-import { and, inArray, isNull } from "@tickleaf/db/orm"
+import { and, inArray, isNotNull, isNull } from "@tickleaf/db/orm"
 import { newId, newIdLike, nowIso, touched } from "./clock"
 import { changesTo, hasPersonalValue, newOverlay, PERSONAL_FIELDS } from "./personal-fields"
 
@@ -26,7 +26,7 @@ export type TaskPlacement = Partial<
 
 type Ids = ReadonlyMap<string, string>
 
-// Well under SQLite's limit of 32,766 values per statement, with 26 columns in a task.
+// Well under SQLite's limit of 32,766 values per statement, with 28 columns in a task.
 const ROWS_PER_STATEMENT = 500
 
 function chunksOf<Item>(items: readonly Item[]): Item[][] {
@@ -102,7 +102,9 @@ function copyOfTask(
   ids: Ids,
   spaceId: string | null,
 ): TaskCopy {
-  const copy = { ...movedRow({ ...row, ...placement }, ids, spaceId), assigneeId: placement.assigneeId ?? null }
+  // A member id means nothing outside of its space.
+  const people = { assigneeId: placement.assigneeId ?? null, createdBy: null, completedBy: null }
+  const copy = { ...movedRow({ ...row, ...placement }, ids, spaceId), ...people }
   const changed = Object.keys(changesTo(row, placement)).map((field) => [field, copy.updatedAt])
   const clocks: FieldClocks = { ...row.clocks, ...overlay?.clocks, ...Object.fromEntries(changed) }
   if (spaceId === null) return { task: { ...copy, clocks }, overlay: null }
@@ -196,6 +198,34 @@ async function contentOf(db: Db, projectIds: readonly string[], spaceId: string 
   return { sectionRows: inSpace(sectionRows), taskRows: inSpace(taskRows) }
 }
 
+// A list that was shared in Microsoft To Do comes back with the copies of the others: what was deleted here meanwhile has
+// to go along, still deleted, or bringing the copies together would add it again. They all had these tasks already.
+async function copyBuriedTasks(
+  db: Db,
+  rows: readonly ProjectRow[],
+  projectIds: Ids,
+  spaceId: string | null,
+): Promise<void> {
+  const lists = idsOf(rows.filter((row) => row.source?.shared))
+  const buried = await selectByIds(lists, (ids) =>
+    db
+      .select()
+      .from(tasks)
+      .where(and(inArray(tasks.projectId, ids), isNotNull(tasks.deletedAt), isNotNull(tasks.source))),
+  )
+  const placementOf = (row: TaskRow) => ({
+    projectId: idIn(projectIds, row.projectId),
+    sectionId: null,
+    parentId: null,
+  })
+  const copies = buried.map((row) => ({
+    ...copyOfTask(row, undefined, placementOf(row), new Map(), spaceId).task,
+    deletedAt: row.deletedAt,
+    updatedAt: row.updatedAt,
+  }))
+  await insertInChunks(copies, (chunk) => db.insert(tasks).values(chunk))
+}
+
 /** Same as relocateTask for a project with its subprojects (`rows`, the root first), sections and tasks. */
 export function relocateProjects(
   db: Db,
@@ -220,6 +250,8 @@ export function relocateProjects(
     }))
     await insertInChunks(projectCopies, (chunk) => tx.insert(projects).values(chunk))
     await insertInChunks(sectionCopies, (chunk) => tx.insert(sections).values(chunk))
+    // Before copyTasks, which marks what it moves as deleted.
+    if (rows[0]?.spaceId === null && spaceId !== null) await copyBuriedTasks(tx, rows, projectIds, spaceId)
     const moved = await copyTasks(tx, taskRows, {
       spaceId,
       placementOf: (row) => ({

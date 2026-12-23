@@ -1,5 +1,5 @@
 import { PROJECT_COLORS, type ProjectColor } from "@tickleaf/core"
-import { Archive, Ellipsis, FolderInput, FolderPlus, Palette, Pencil } from "lucide-react"
+import { Archive, Ellipsis, FolderInput, FolderPlus, Palette, Pencil, UserPlus, Users } from "lucide-react"
 import { useRef, useState } from "react"
 import { ArchiveProjectDialog } from "@/components/archive-project-dialog"
 import { ProjectDot } from "@/components/project-dot"
@@ -45,6 +45,8 @@ type ProjectMenuProps = ColorSubmenuProps & {
   onAddSubproject: () => void
   onMove: () => void
   onArchive: () => void
+  isShared: boolean
+  onShare: () => void
 }
 
 export function ProjectMenu({
@@ -55,6 +57,8 @@ export function ProjectMenu({
   onAddSubproject,
   onMove,
   onArchive,
+  isShared,
+  onShare,
 }: ProjectMenuProps) {
   const [confirming, setConfirming] = useState(false)
   const renaming = useRef(false)
@@ -89,6 +93,9 @@ export function ProjectMenu({
             }}
           >
             <Pencil /> {text.rename}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={onShare}>
+            {isShared ? <Users /> : <UserPlus />} {labels.share.share}
           </DropdownMenuItem>
           {canAddSubproject && (
             <DropdownMenuItem onSelect={onAddSubproject}>

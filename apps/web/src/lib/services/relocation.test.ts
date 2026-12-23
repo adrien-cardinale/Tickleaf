@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test"
-import { attachments, type Db, projects, sections, taskOverlays, tasks } from "@tickleaf/db"
+import { attachments, type Db, projects, sections, spaces, taskOverlays, tasks } from "@tickleaf/db"
 import { eq, isNull } from "@tickleaf/db/orm"
 import { generateMasterKey } from "../crypto/master-key"
 import { shareProject, stopSharingProject } from "../sharing/share-project"
@@ -23,6 +23,7 @@ import {
   deleteTask,
   idAfterChange,
   listAllTasks,
+  reopenTask,
   reorderTasks,
   restoreTasks,
   setFocus,
@@ -371,5 +372,35 @@ describe("annulation à plusieurs", () => {
     await db.update(tasks).set({ title: "Pain complet" }).where(eq(tasks.id, task.id))
     await restoreTasks(db, previous)
     expect(await rowOf(task.id)).toMatchObject({ deletedAt: null, title: "Pain complet" })
+  })
+})
+
+describe("qui a ajouté et terminé une tâche partagée", () => {
+  async function ownId(): Promise<string> {
+    const [space] = await db.select().from(spaces).where(eq(spaces.id, spaceId))
+    return space?.memberId ?? ""
+  }
+
+  test("retient le membre, et l’oublie à la réouverture", async () => {
+    const { id } = await newTask((await sharedProject()).id)
+    expect(await rowOf(id)).toMatchObject({ createdBy: await ownId(), completedBy: null })
+    const undo = await completeTask(db, id)
+    expect((await rowOf(id)).completedBy).toBe(await ownId())
+    await restoreTasks(db, undo)
+    expect(await rowOf(id)).toMatchObject({ completedAt: null, completedBy: null })
+    await completeTask(db, id)
+    await reopenTask(db, id)
+    expect((await rowOf(id)).completedBy).toBeNull()
+  })
+
+  test("ne nomme personne sur une tâche personnelle, ni après la fin du partage", async () => {
+    const mine = await newTask(null)
+    await completeTask(db, mine.id)
+    expect(await rowOf(mine.id)).toMatchObject({ createdBy: null, completedBy: null })
+    const list = await sharedProject()
+    await newTask(list.id, "Lait")
+    await stopSharingProject(db, list.id)
+    const milk = (await listAllTasks(db)).find(({ title }) => title === "Lait")
+    expect(milk).toMatchObject({ createdBy: null, spaceId: null })
   })
 })

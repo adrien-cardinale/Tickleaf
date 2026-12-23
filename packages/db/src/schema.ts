@@ -81,6 +81,8 @@ export const tasks = sqliteTable(
     labels: text("labels", { mode: "json" }).$type<string[]>().notNull().default([]),
     links: text("links", { mode: "json" }).$type<TaskLink[]>().notNull().default([]),
     assigneeId: text("assignee_id"),
+    createdBy: text("created_by"),
+    completedBy: text("completed_by"),
     source: text("source", { mode: "json" }).$type<ImportSource>(),
     clocks: clocks(),
   },

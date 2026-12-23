@@ -1,0 +1,597 @@
+import {
+  COMMON_FIELDS,
+  type CommonField,
+  type CopiedSection,
+  type CopiedTask,
+  canonical,
+  changedInSource,
+  compareStamps,
+  createdInSource,
+  currentClock,
+  floorOf,
+  fullReadOf,
+  isoOf,
+  type ListCopy,
+  normalizedText,
+  parseTime,
+  READING_WINDOW,
+  type Reads,
+  readOf,
+  type Stamp,
+  stampOf,
+  type TaskNode,
+  taskTree,
+  timeOf,
+} from "./list-copy"
+import { clockFor, DELETED_IN_SOURCE_DELAY, derivedId, KEPT_DELAY } from "./merge-clocks"
+import { type AmbiguousTasks, pairTasks, type TaskPair } from "./task-match"
+import type { FieldClocks, ImportSource, Project, SettledValue } from "./types"
+
+/** Write the values with these clocks, as given: they are what settles two merges made at the same moment. */
+export type RowPatch<Values> = { id: string; values: Partial<Values>; clocks: FieldClocks }
+
+export type TaskValues = Pick<CopiedTask, CommonField | "dueTimeZone" | "source" | "deletedAt">
+
+export type MergePlan = {
+  project: RowPatch<Pick<Project, "name" | "color" | "source">> | null
+  sections: CopiedSection[]
+  /** Parents before their subtasks. Their ids are the same on every device that adds the same task. */
+  create: CopiedTask[]
+  /** Rows to add already deleted: without them, an older copy merged later would bring the task back. */
+  createDeleted: CopiedTask[]
+  patch: RowPatch<TaskValues>[]
+  /** Same as patch, for the rows that disappear from the shared list. */
+  delete: RowPatch<TaskValues>[]
+  /** My ids to the shared ones, for every task of mine that is in the merged list. */
+  ids: Map<string, string>
+  /** Tasks left apart although they may be one: `mineId` is my id, before the merge. */
+  ambiguous: AmbiguousTasks[]
+}
+
+type Deletion = { at: number; missing: boolean }
+
+type Side = { node: TaskNode; task: CopiedTask; deletion: Deletion | null; touched: boolean; touchedBelow: boolean }
+
+type Sides = { shared: Side | null; mine: Side | null }
+
+type Merged = Sides & {
+  children: Merged[]
+  deletion: Deletion | null
+  touched: boolean
+}
+
+type Context = {
+  project: Project
+  plan: MergePlan
+  usedIds: Set<string>
+  /** My ids to the shared ones, for the pairs that the person confirmed. */
+  confirmed: ReadonlyMap<string, string>
+  /** Repairing a list: every row must have been in the last reading, or have been worked on here. */
+  strict: boolean
+}
+
+const NEVER = Number.NEGATIVE_INFINITY
+
+const PERSONAL: ReadonlySet<string> = new Set(["reminderAt", "focusDate", "place"])
+
+// Two copies read this close to each other tell nothing about what was deleted in between.
+const SAME_READING = 10 * 60_000
+
+function isTouched(task: CopiedTask): boolean {
+  return task.source === null || COMMON_FIELDS.some((field) => stampOf(task, field).edited)
+}
+
+/** Found by a merge, whose clock stays low or is marked, and not made by someone at the time of the deletion. */
+function isNobodysDeletion({ clocks, deletedAt, source }: CopiedTask): boolean {
+  if (deletedAt === null || clocks.deletedAt === undefined) return false
+  const settled = source?.settled?.deletedAt
+  if (settled?.clock === clocks.deletedAt) return settled.editedAt === undefined
+  return timeOf(clocks.deletedAt) < timeOf(deletedAt)
+}
+
+function deletionOf(task: CopiedTask, parent: CopiedTask | null): Deletion | null {
+  const at = timeOf(task.deletedAt)
+  if (at === NEVER || at === timeOf(parent?.deletedAt)) return null
+  return { at, missing: isNobodysDeletion(task) }
+}
+
+function isTouchedBelow(node: TaskNode): boolean {
+  return node.children.some(
+    (child) => deletionOf(child.task, node.task) === null && (isTouched(child.task) || isTouchedBelow(child)),
+  )
+}
+
+function sideOf(node: TaskNode | null, parent: Side | null): Side | null {
+  if (node === null) return null
+  return {
+    node,
+    task: node.task,
+    deletion: deletionOf(node.task, parent?.task ?? null),
+    touched: isTouched(node.task),
+    touchedBelow: isTouchedBelow(node),
+  }
+}
+
+function sidesOf({ shared, mine }: Sides): Side[] {
+  return [shared, mine].filter((side) => side !== null)
+}
+
+function showsAnotherContent(task: CopiedTask, deleted: CopiedTask): boolean {
+  return COMMON_FIELDS.some(
+    (field) =>
+      field !== "position" &&
+      !stampOf(task, field).edited &&
+      !stampOf(deleted, field).edited &&
+      canonical(task[field]) !== canonical(deleted[field]),
+  )
+}
+
+function changedAfter(side: Side, sides: readonly Side[], deletedAt: number): boolean {
+  const changedAt = changedInSource(side.task)
+  if (changedAt !== null) return changedAt > deletedAt
+  if (!stampOf(side.task, "completedAt").edited && timeOf(side.task.completedAt) > deletedAt) return true
+  if (side.deletion !== null || readOf(side.task) <= deletedAt) return false
+  return sides.some((other) => other.deletion?.at === deletedAt && showsAnotherContent(side.task, other.task))
+}
+
+function restoredAfter(side: Side, deletedAt: number): boolean {
+  const restored = stampOf(side.task, "deletedAt")
+  return side.task.deletedAt === null && restored.edited && restored.at > deletedAt
+}
+
+function personalDeletion(sides: readonly Side[]): Deletion | null {
+  const at = Math.max(NEVER, ...sides.map(({ deletion }) => (deletion && !deletion.missing ? deletion.at : NEVER)))
+  if (at === NEVER || sides.some((side) => changedAfter(side, sides, at) || restoredAfter(side, at))) return null
+  return { at, missing: false }
+}
+
+// A row still there without having been worked on was in the last reading, whatever its own date says.
+function lastSeen(side: Side | null, listReadAt: number, strict: boolean): number {
+  if (side === null) return NEVER
+  const readAt = readOf(side.task)
+  const vouchedFor = !strict && side.deletion === null && !side.touched && !side.touchedBelow
+  return vouchedFor ? Math.max(readAt, listReadAt) : readAt
+}
+
+function deletionInSource({ shared, mine }: Sides, reads: Reads, strict: boolean): Deletion | null {
+  const seenAt = Math.max(lastSeen(shared, reads.shared, strict), lastSeen(mine, reads.mine, strict))
+  const readAt = Math.max(reads.shared, reads.mine)
+  if (seenAt >= readAt - (strict ? SAME_READING : 0)) return null
+  return shared?.deletion?.missing ? shared.deletion : { at: readAt, missing: true }
+}
+
+function mergePair(context: Context, pair: TaskPair, parent: Sides, reads: Reads): Merged {
+  const sides = { shared: sideOf(pair.shared, parent.shared), mine: sideOf(pair.mine, parent.mine) }
+  const children = mergeSiblings(context, pair.shared?.children ?? [], pair.mine?.children ?? [], sides, {
+    shared: pair.shared ? fullReadOf(pair.shared.task) : NEVER,
+    mine: pair.mine ? fullReadOf(pair.mine.task) : NEVER,
+  })
+  const touched =
+    sidesOf(sides).some((side) => side.touched) || children.some((child) => child.touched && child.deletion === null)
+  const deletion = personalDeletion(sidesOf(sides)) ?? (touched ? null : deletionInSource(sides, reads, context.strict))
+  return { ...sides, children, touched, deletion }
+}
+
+function mergeSiblings(
+  context: Context,
+  shared: readonly TaskNode[],
+  mine: readonly TaskNode[],
+  parent: Sides,
+  reads: Reads,
+): Merged[] {
+  const { pairs, ambiguous } = pairTasks(
+    shared,
+    mine,
+    reads,
+    (task) => derivedId(`${context.project.id}/${task.id}`),
+    context.confirmed,
+  )
+  context.plan.ambiguous.push(...ambiguous)
+  return pairs.map((pair) => mergePair(context, pair, parent, reads))
+}
+
+type Placement = { parentId: string | null; deletion: Deletion | null; keyOf: (task: CopiedTask) => string }
+
+type Draft<Values> = { values: Partial<Values>; clocks: FieldClocks; stamps: Map<string, Stamp> }
+
+/** Whether my copy of a row is a later reading of the source than the shared one. */
+function compareReadings(mine: Pick<CopiedTask, "source">, shared: Pick<CopiedTask, "source">): number {
+  const [changed, known] = [changedInSource(mine), changedInSource(shared)]
+  return (changed !== null && known !== null && changed - known) || readOf(mine) - readOf(shared)
+}
+
+function orderOf(mine: Stamp, shared: Stamp, readings: number): number {
+  return mine.edited || shared.edited ? compareStamps(mine, shared) : readings
+}
+
+function sameValue(field: string, a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (field === "completedAt") return timeOf(a as string | null) === timeOf(b as string | null)
+  return canonical(a) === canonical(b)
+}
+
+type Row = Pick<CopiedTask, "createdAt" | "source"> & { clocks?: FieldClocks }
+
+// Between two readings, a value may have changed and come back: a relative who saw it meanwhile must not win.
+function mayHaveChanged(field: string, mine: Row, shared: Row): boolean {
+  // The source does not date a change of order.
+  if (field === "position") return true
+  const [changed, known] = [changedInSource(mine), changedInSource(shared)]
+  if (changed !== null && known !== null) return changed !== known
+  return field === "completedAt" || field === "title"
+}
+
+function settleField<R extends Row>(
+  draft: Draft<R>,
+  field: string & keyof R,
+  shared: R,
+  mine: R,
+  readings = compareReadings(mine, shared),
+): void {
+  const [known, stamp] = [stampOf(shared, field), stampOf(mine, field)]
+  const same = sameValue(field, mine[field], shared[field])
+  const order = orderOf(stamp, known, readings)
+  const wins = order > 0 || (order === 0 && !same && canonical(mine[field]) > canonical(shared[field]))
+  draft.stamps.set(field, wins ? stamp : known)
+  if (!wins || (same && !stamp.edited && !mayHaveChanged(field, mine, shared))) return
+  if (!same) draft.values[field] = mine[field]
+  draft.clocks[field] = isoOf(clockFor(stamp, shared, field))
+}
+
+/** An edit made just after an import would pass for a reading, once the row is merged. */
+function promoteEdits(draft: Draft<Row>, shared: Row): void {
+  if (shared.source === null || shared.source.mergedSince) return
+  for (const [field, stamp] of draft.stamps) {
+    const isLow = currentClock(shared, field) < floorOf(shared) + READING_WINDOW
+    if (stamp.edited && isLow && draft.clocks[field] === undefined) {
+      draft.clocks[field] = isoOf(clockFor(stamp, shared, field))
+    }
+  }
+}
+
+/** The source of a row, completed with what its clocks alone would get wrong. */
+function withSettled(source: ImportSource, row: Omit<Row, "source">, stamps: Map<string, Stamp>): ImportSource {
+  const plain = { ...row, source: { ...source, settled: undefined } }
+  const settled: Record<string, SettledValue> = {}
+  for (const [field, stamp] of stamps) {
+    const clock = row.clocks?.[field] ?? row.clocks?.["*"]
+    const { edited, at } = stampOf(plain, field)
+    if (clock === undefined || (edited === stamp.edited && (!edited || at === stamp.at))) continue
+    settled[field] = stamp.edited ? { clock, editedAt: isoOf(stamp.at) } : { clock }
+  }
+  const isPlain = Object.keys(settled).length === 0
+  return withoutUndefined({ ...source, settled: isPlain ? undefined : settled })
+}
+
+function withoutUndefined(source: ImportSource): ImportSource {
+  return Object.fromEntries(Object.entries(source).filter(([, value]) => value !== undefined)) as ImportSource
+}
+
+function joinedFullRead(rows: readonly Row[], importedAt: number): string | null | undefined {
+  const readAt = Math.max(...rows.map(fullReadOf))
+  if (readAt === importedAt) return undefined
+  return readAt === NEVER ? null : isoOf(readAt)
+}
+
+function joinedSource(shared: Row, mine: Row | null, isMerged: boolean, draft: Draft<Row>): ImportSource | null {
+  if (shared.source === null) return null
+  const rows = mine?.source ? [shared, mine] : [shared]
+  const latest = mine?.source && compareReadings(mine, shared) > 0 ? mine.source : shared.source
+  const importedAt = Math.max(...rows.map(readOf))
+  const changedAt = Math.max(...rows.map((row) => changedInSource(row) ?? NEVER))
+  const source: ImportSource = {
+    ...shared.source,
+    createdAt: shared.source.createdAt ?? mine?.source?.createdAt,
+    extra: latest.extra,
+    importedAt: isoOf(importedAt),
+    updatedAt: changedAt === NEVER ? undefined : isoOf(changedAt),
+    fullReadAt: joinedFullRead(rows, importedAt),
+    mergedSince: shared.source.mergedSince ?? (isMerged ? shared.source.importedAt : undefined),
+  }
+  return withSettled(
+    source,
+    { createdAt: shared.createdAt, clocks: { ...shared.clocks, ...draft.clocks } },
+    draft.stamps,
+  )
+}
+
+function settleSource(draft: Draft<Row>, shared: Row, mine: Row | null): void {
+  const isMerged = mine !== null || Object.keys(draft.clocks).length > 0
+  if (isMerged) promoteEdits(draft, shared)
+  const source = joinedSource(shared, mine, isMerged, draft)
+  if (canonical(source) === canonical(shared.source)) return
+  draft.values.source = source
+  const stamp = { edited: false, at: Math.max(readOf(shared), mine ? readOf(mine) : NEVER) }
+  draft.clocks.source = isoOf(clockFor(stamp, shared, "source"))
+}
+
+function deletionClock(deletion: Deletion, row: Row): number {
+  return deletion.missing
+    ? currentClock(row, "deletedAt") + DELETED_IN_SOURCE_DELAY
+    : clockFor({ edited: true, at: deletion.at }, row, "deletedAt")
+}
+
+function lastChange(sides: readonly Side[]): number {
+  return Math.max(...sides.map(({ task }) => changedInSource(task) ?? readOf(task)))
+}
+
+function restoringStamp(sides: readonly Side[]): Stamp {
+  const stamps = sides.filter(({ task }) => task.deletedAt === null).map(({ task }) => stampOf(task, "deletedAt"))
+  return stamps.reduce((best, stamp) => (compareStamps(stamp, best) > 0 ? stamp : best), { edited: false, at: NEVER })
+}
+
+function settleDeletion(draft: Draft<TaskValues>, merged: Merged, shared: Side, deletion: Deletion | null): void {
+  const base = currentClock(shared.task, "deletedAt")
+  const known = timeOf(shared.task.deletedAt)
+  if (deletion !== null) {
+    const isKnown = known === deletion.at
+    draft.stamps.set(
+      "deletedAt",
+      isKnown ? stampOf(shared.task, "deletedAt") : { edited: !deletion.missing, at: deletion.at },
+    )
+    if (isKnown) return
+    draft.values.deletedAt = isoOf(deletion.at)
+    draft.clocks.deletedAt = isoOf(deletionClock(deletion, shared.task))
+    return
+  }
+  const restoring = restoringStamp(sidesOf(merged))
+  draft.stamps.set("deletedAt", restoring)
+  if (known !== NEVER) {
+    draft.values.deletedAt = null
+    const change = { edited: true, at: Math.max(known + 1, lastChange(sidesOf(merged)), restoring.at) }
+    const isNobodys = isNobodysDeletion(shared.task)
+    if (!isNobodys) draft.stamps.set("deletedAt", change)
+    draft.clocks.deletedAt = isoOf(isNobodys ? base + KEPT_DELAY : clockFor(change, shared.task, "deletedAt"))
+  } else if (restoring.edited && compareStamps(restoring, stampOf(shared.task, "deletedAt")) > 0) {
+    draft.clocks.deletedAt = isoOf(clockFor(restoring, shared.task, "deletedAt"))
+  } else if (merged.touched && !shared.touched && !shared.touchedBelow) {
+    draft.clocks.deletedAt = isoOf(base + KEPT_DELAY)
+  }
+}
+
+function settleTimeZone(draft: Draft<TaskValues>, shared: CopiedTask, mine: CopiedTask): void {
+  if (draft.clocks.dueTime === undefined) return
+  if (shared.dueTimeZone !== mine.dueTimeZone) draft.values.dueTimeZone = mine.dueTimeZone
+  draft.clocks.dueTimeZone = isoOf(clockFor(stampOf(mine, "dueTime"), shared, "dueTimeZone"))
+}
+
+function patchRow({ plan }: Context, merged: Merged, shared: Side, deletion: Deletion | null): void {
+  const mine = merged.mine?.task ?? null
+  const draft: Draft<TaskValues & Row> = { values: {}, clocks: {}, stamps: new Map() }
+  const readings = mine ? compareReadings(mine, shared.task) : 0
+  for (const field of COMMON_FIELDS) {
+    if (mine) settleField<CopiedTask>(draft as Draft<CopiedTask>, field, shared.task, mine, readings)
+    else draft.stamps.set(field, stampOf(shared.task, field))
+  }
+  if (mine) settleTimeZone(draft, shared.task, mine)
+  settleDeletion(draft, merged, shared, deletion)
+  settleSource(draft, shared.task, mine)
+  const { values, clocks } = draft
+  if (Object.keys(clocks).length === 0) return
+  const target = values.deletedAt && shared.task.deletedAt === null ? plan.delete : plan.patch
+  target.push({ id: shared.task.id, values, clocks })
+}
+
+function freeId(context: Context, key: string): string {
+  let id = derivedId(`${context.project.id}/${key}`)
+  for (let attempt = 2; context.usedIds.has(id); attempt += 1) id = derivedId(`${context.project.id}/${key}#${attempt}`)
+  context.usedIds.add(id)
+  return id
+}
+
+/** My row as if it had just entered the shared list: the same start for every relative who has the task. */
+function startOfNewRow(task: CopiedTask): Row {
+  const createdAt = Math.min(parseTime(task.createdAt), createdInSource(task) ?? Number.POSITIVE_INFINITY)
+  const start = isoOf(createdAt)
+  return {
+    createdAt: start,
+    source: task.source && { ...task.source, mergedSince: start, settled: undefined },
+    clocks: {},
+  }
+}
+
+function clocksOfNewRow(task: CopiedTask, start: Row, stamps: Map<string, Stamp>): FieldClocks {
+  if (task.source === null) {
+    return Object.fromEntries(Object.entries(task.clocks).filter(([field]) => !PERSONAL.has(field)))
+  }
+  const clocks: FieldClocks = {}
+  for (const [field, stamp] of stamps) clocks[field] = isoOf(clockFor(stamp, start, field))
+  if (clocks.dueTime) clocks.dueTimeZone = clocks.dueTime
+  clocks.source = isoOf(clockFor({ edited: false, at: readOf(task) }, start, "source"))
+  return clocks
+}
+
+function createRow(context: Context, merged: Merged, task: CopiedTask, placement: Placement): string {
+  const { deletion, parentId } = placement
+  const stamps = new Map<string, Stamp>(COMMON_FIELDS.map((field) => [field, stampOf(task, field)]))
+  const start = startOfNewRow(task)
+  const clocks = clocksOfNewRow(task, start, stamps)
+  if (deletion) {
+    clocks.deletedAt = isoOf(deletionClock(deletion, start))
+    // A subtask born here goes with its parent, and nobody's deletion has to be able to come back with it.
+    if (!task.source) clocks.deletedAt = isoOf(0)
+    stamps.set("deletedAt", { edited: !deletion.missing, at: deletion.at })
+  } else if (task.source) {
+    const restoring = restoringStamp(sidesOf(merged))
+    stamps.set("deletedAt", restoring)
+    if (restoring.edited) clocks.deletedAt = isoOf(clockFor(restoring, start, "deletedAt"))
+    else if (merged.touched) clocks.deletedAt = isoOf(parseTime(start.createdAt) + KEPT_DELAY)
+  }
+  const row: CopiedTask = {
+    id: freeId(context, placement.keyOf(task)),
+    title: task.title,
+    description: task.description,
+    due: task.due,
+    dueTime: task.dueTime,
+    dueTimeZone: task.dueTimeZone,
+    reminderAt: null,
+    recurrence: task.recurrence,
+    place: null,
+    priority: task.priority,
+    projectId: parentId === null ? context.project.id : null,
+    sectionId: task.sectionId,
+    parentId,
+    position: task.position,
+    completedAt: task.completedAt,
+    focusDate: null,
+    labels: task.labels,
+    links: task.links,
+    assigneeId: task.assigneeId,
+    spaceId: context.project.spaceId,
+    source: start.source && withSettled(start.source, { createdAt: start.createdAt, clocks }, stamps),
+    createdAt: start.createdAt,
+    updatedAt: isoOf(Math.max(parseTime(start.createdAt), ...Object.values(clocks).map((clock) => parseTime(clock)))),
+    deletedAt: deletion && isoOf(deletion.at),
+    clocks,
+  }
+  const rows = deletion ? context.plan.createDeleted : context.plan.create
+  rows.push(row)
+  return row.id
+}
+
+/** What tells a task from its siblings in the same way for every relative, whose Graph ids may differ. */
+function siblingKeys(siblings: readonly Merged[], parentId: string | null): (task: CopiedTask) => string {
+  const counts = new Map<number, number>()
+  for (const { mine, shared } of siblings) {
+    const createdAt = createdInSource((mine ?? shared)?.task ?? { source: null })
+    if (createdAt !== null) counts.set(createdAt, (counts.get(createdAt) ?? 0) + 1)
+  }
+  return (task) => {
+    if (task.source === null) return task.id
+    const createdAt = createdInSource(task)
+    if (createdAt === null) return `${parentId}/${task.source.id}`
+    if (counts.get(createdAt) === 1) return `${parentId}/${createdAt}`
+    const completedAt = stampOf(task, "completedAt").edited ? NEVER : timeOf(task.completedAt)
+    const occurrence = task.recurrence ? "repeats" : completedAt
+    return `${parentId}/${createdAt}/${normalizedText(task.title)}/${occurrence}`
+  }
+}
+
+function write(context: Context, siblings: readonly Merged[], parentId: string | null, above: Deletion | null): void {
+  const keyOf = siblingKeys(siblings, parentId)
+  for (const merged of siblings) {
+    // Nobody deleted a subtask that only follows its parent: it has to be able to come back with it.
+    const deletion = merged.deletion ?? (above && { at: above.at, missing: true })
+    const { shared, mine } = merged
+    if (!shared && !mine?.task.source && merged.deletion) continue
+    if (shared) patchRow(context, merged, shared, deletion)
+    const id = shared ? shared.task.id : mine && createRow(context, merged, mine.task, { parentId, deletion, keyOf })
+    if (mine && id && !deletion) context.plan.ids.set(mine.task.id, id)
+    write(context, merged.children, id, deletion)
+  }
+}
+
+function listReadAt({ project, tasks }: ListCopy): number {
+  return project.source ? fullReadOf(project) : tasks.reduce((latest, task) => Math.max(latest, readOf(task)), NEVER)
+}
+
+function mergeProject({ project: shared }: ListCopy, { project: mine }: ListCopy): MergePlan["project"] {
+  const draft: Draft<ListCopy["project"]> = { values: {}, clocks: {}, stamps: new Map() }
+  settleField(draft, "name", shared, mine)
+  if (stampOf(mine, "color").edited && mine.source) settleField(draft, "color", shared, mine)
+  else draft.stamps.set("color", stampOf(shared, "color"))
+  settleSource(draft as Draft<Row>, shared, mine)
+  const { values, clocks } = draft
+  return Object.keys(clocks).length > 0 ? { id: shared.id, values, clocks } : null
+}
+
+/** My sections under the shared ones of the same name; the others are added. */
+function mergeSections(context: Context, shared: readonly CopiedSection[], mine: readonly CopiedSection[]) {
+  const known = new Map(shared.map((section) => [section.id, section]))
+  const byName = new Map(
+    shared.filter((row) => row.deletedAt === null).map((row) => [normalizedText(row.name), row.id]),
+  )
+  const ids = new Map<string, string | null>()
+  for (const section of mine.filter(({ deletedAt }) => deletedAt === null)) {
+    const name = normalizedText(section.name)
+    const id = derivedId(`${context.project.id}/section/${name}`)
+    const existing = known.has(section.id) ? section.id : byName.get(name)
+    ids.set(section.id, existing ?? (known.has(id) ? null : id))
+    if (existing || known.has(id)) continue
+    byName.set(name, id)
+    context.plan.sections.push({ ...section, id, projectId: context.project.id, spaceId: context.project.spaceId })
+  }
+  return ids
+}
+
+function withSharedSection(task: CopiedTask, ids: ReadonlyMap<string, string | null>): CopiedTask {
+  if (task.sectionId === null) return task
+  const sectionId = ids.get(task.sectionId) ?? null
+  if (sectionId !== null) return { ...task, sectionId }
+  const { sectionId: _, ...clocks } = task.clocks
+  return { ...task, sectionId, clocks }
+}
+
+function newContext({ project, tasks }: ListCopy, strict: boolean, same: readonly AmbiguousTasks[] = []): Context {
+  const plan: MergePlan = {
+    project: null,
+    sections: [],
+    create: [],
+    createDeleted: [],
+    patch: [],
+    delete: [],
+    ids: new Map(),
+    ambiguous: [],
+  }
+  const confirmed = new Map(same.map(({ mineId, sharedId }) => [mineId, sharedId]))
+  return { project, plan, usedIds: new Set(tasks.map((task) => task.id)), confirmed, strict }
+}
+
+function finished({ plan }: Context, shared: ListCopy): MergePlan {
+  const alive = new Set(shared.tasks.filter((task) => task.deletedAt === null).map((task) => task.id))
+  for (const { id, values } of [...plan.patch, ...plan.delete]) {
+    if (values.deletedAt === null) alive.add(id)
+    else if (values.deletedAt) alive.delete(id)
+  }
+  const ambiguous = plan.ambiguous.filter(({ sharedId, mineId }) => alive.has(sharedId) && plan.ids.has(mineId))
+  return { ...plan, ambiguous }
+}
+
+const NO_PARENT = { shared: null, mine: null }
+
+export type MergeChoices = {
+  /** Ambiguous pairs that the person recognised as one task. */
+  same?: readonly AmbiguousTasks[]
+}
+
+/** What to write in the shared list so that it also holds my copy. Pure: the same copies give the same plan. */
+export function mergeListCopies(shared: ListCopy, mine: ListCopy, { same }: MergeChoices = {}): MergePlan {
+  const context = newContext(shared, false, same)
+  context.plan.project = mergeProject(shared, mine)
+  const sectionIds = mergeSections(context, shared.sections ?? [], mine.sections ?? [])
+  const myTasks = mine.tasks.map((task) => withSharedSection(task, sectionIds))
+  const reads = { shared: listReadAt(shared), mine: listReadAt(mine) }
+  write(context, mergeSiblings(context, taskTree(shared.tasks), taskTree(myTasks), NO_PARENT, reads), null, null)
+  return finished(context, shared)
+}
+
+/**
+ * To run on a shared list after receiving changes: relatives who merged at the same moment without seeing each other
+ * can leave a task that a later copy no longer had, or delete one that someone was working on.
+ */
+export function repairMergedList(shared: ListCopy): MergePlan {
+  const context = newContext(shared, true)
+  const reads = { shared: listReadAt(shared), mine: NEVER }
+  write(context, mergeSiblings(context, taskTree(shared.tasks), [], NO_PARENT, reads), null, null)
+  return finished(context, shared)
+}
+
+function patched<Row extends { id: string; updatedAt: string; clocks?: FieldClocks }>(
+  row: Row,
+  patch: RowPatch<object> | undefined | null,
+): Row {
+  if (!patch) return row
+  const clocks = { ...row.clocks, ...patch.clocks }
+  const latest = Math.max(parseTime(row.updatedAt), ...Object.values(patch.clocks).map((clock) => parseTime(clock)))
+  return { ...row, ...patch.values, clocks, updatedAt: isoOf(latest) }
+}
+
+/** The shared list once the plan is carried out. */
+export function applyMergePlan(shared: ListCopy, plan: MergePlan): ListCopy {
+  const patches = new Map([...plan.patch, ...plan.delete].map((patch) => [patch.id, patch]))
+  return {
+    project: patched(shared.project, plan.project),
+    tasks: [...shared.tasks.map((task) => patched(task, patches.get(task.id))), ...plan.create, ...plan.createDeleted],
+    sections: [...(shared.sections ?? []), ...plan.sections],
+  }
+}

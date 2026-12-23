@@ -31,14 +31,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
-	<!-- Apps built with the iOS 27 SDK do not launch without it. -->
-	<key>UIApplicationSceneManifest</key>
-	<dict>
-		<key>UIApplicationSupportsMultipleScenes</key>
-		<false/>
-		<key>UISceneConfigurations</key>
-		<dict/>
-	</dict>
+	<!-- No UIApplicationSceneManifest: with it, tao before 0.38 loses the link that launches the app.
+	     The iOS 27 SDK (Xcode 27) requires it: upgrade Tauri to 2.13 first. -->
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

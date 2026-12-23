@@ -76,4 +76,9 @@ export const GENERATED_MIGRATIONS: readonly Migration[] = [
     when: 1798019817097,
     sql: "-- Rows written before the clocks existed: all their fields date from the last change of the row.\nUPDATE `projects` SET `clocks` = json_object('*', `updated_at`) WHERE `clocks` = '{}' AND `updated_at` <> `created_at`;\n--> statement-breakpoint\nUPDATE `sections` SET `clocks` = json_object('*', `updated_at`) WHERE `clocks` = '{}' AND `updated_at` <> `created_at`;\n--> statement-breakpoint\nUPDATE `tasks` SET `clocks` = json_object('*', `updated_at`) WHERE `clocks` = '{}' AND `updated_at` <> `created_at`;\n--> statement-breakpoint\nUPDATE `favorite_places` SET `clocks` = json_object('*', `updated_at`) WHERE `clocks` = '{}' AND `updated_at` <> `created_at`;\n",
   },
+  {
+    tag: "0015_task-people",
+    when: 1798022612257,
+    sql: "ALTER TABLE `tasks` ADD `created_by` text;--> statement-breakpoint\nALTER TABLE `tasks` ADD `completed_by` text;",
+  },
 ]

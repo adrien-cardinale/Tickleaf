@@ -123,6 +123,21 @@ describe("répétitions", () => {
     expect(readRecurrence(source, DUE)).toEqual({ recurrence, approximation: null } as never)
   })
 
+  test("compte les fins de mois depuis le jour nommé, même si la série commence un mois court", () => {
+    const source = pattern(
+      { type: "absoluteMonthly", dayOfMonth: 31 },
+      { type: "numbered", startDate: "2026-02-28", numberOfOccurrences: 10 },
+    )
+    // Déjà passées : 28 février, 31 mars, 30 avril.
+    expect(readRecurrence(source, "2026-05-31").recurrence).toEqual({ unit: "month", interval: 1, remaining: 7 })
+    expect(readRecurrence(source, "2026-04-30").recurrence).toEqual({
+      unit: "month",
+      interval: 1,
+      anchorDay: 31,
+      remaining: 8,
+    })
+  })
+
   test("dit quand la règle est inconnue ou vise un autre mois", () => {
     expect(readRecurrence(pattern({ type: "hourly" }), DUE)).toEqual({ recurrence: null, approximation: "unreadable" })
     const otherMonth = pattern({ type: "absoluteYearly", dayOfMonth: 10, month: 5 })

@@ -10,9 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as JoinRouteImport } from './routes/join'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppCompletedRouteImport } from './routes/_app/completed'
 import { Route as AppFocusRouteImport } from './routes/_app/focus'
+import { Route as AppImportRouteImport } from './routes/_app/import'
 import { Route as AppInboxRouteImport } from './routes/_app/inbox'
 import { Route as AppMatrixRouteImport } from './routes/_app/matrix'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
@@ -23,6 +25,11 @@ import { Route as AppProjectProjectIdRouteImport } from './routes/_app/project.$
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -38,6 +45,11 @@ const AppCompletedRoute = AppCompletedRouteImport.update({
 const AppFocusRoute = AppFocusRouteImport.update({
   id: '/focus',
   path: '/focus',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppImportRoute = AppImportRouteImport.update({
+  id: '/import',
+  path: '/import',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInboxRoute = AppInboxRouteImport.update({
@@ -78,8 +90,10 @@ const AppProjectProjectIdRoute = AppProjectProjectIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/join': typeof JoinRoute
   '/completed': typeof AppCompletedRoute
   '/focus': typeof AppFocusRoute
+  '/import': typeof AppImportRoute
   '/inbox': typeof AppInboxRoute
   '/matrix': typeof AppMatrixRoute
   '/settings': typeof AppSettingsRoute
@@ -89,8 +103,10 @@ export interface FileRoutesByFullPath {
   '/project/$projectId': typeof AppProjectProjectIdRoute
 }
 export interface FileRoutesByTo {
+  '/join': typeof JoinRoute
   '/completed': typeof AppCompletedRoute
   '/focus': typeof AppFocusRoute
+  '/import': typeof AppImportRoute
   '/inbox': typeof AppInboxRoute
   '/matrix': typeof AppMatrixRoute
   '/settings': typeof AppSettingsRoute
@@ -103,8 +119,10 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/join': typeof JoinRoute
   '/_app/completed': typeof AppCompletedRoute
   '/_app/focus': typeof AppFocusRoute
+  '/_app/import': typeof AppImportRoute
   '/_app/inbox': typeof AppInboxRoute
   '/_app/matrix': typeof AppMatrixRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -118,8 +136,10 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/join'
     | '/completed'
     | '/focus'
+    | '/import'
     | '/inbox'
     | '/matrix'
     | '/settings'
@@ -129,8 +149,10 @@ export interface FileRouteTypes {
     | '/project/$projectId'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/join'
     | '/completed'
     | '/focus'
+    | '/import'
     | '/inbox'
     | '/matrix'
     | '/settings'
@@ -142,8 +164,10 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/join'
     | '/_app/completed'
     | '/_app/focus'
+    | '/_app/import'
     | '/_app/inbox'
     | '/_app/matrix'
     | '/_app/settings'
@@ -156,6 +180,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  JoinRoute: typeof JoinRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -165,6 +190,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -186,6 +218,13 @@ declare module '@tanstack/react-router' {
       path: '/focus'
       fullPath: '/focus'
       preLoaderRoute: typeof AppFocusRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/import': {
+      id: '/_app/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof AppImportRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/inbox': {
@@ -243,6 +282,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppCompletedRoute: typeof AppCompletedRoute
   AppFocusRoute: typeof AppFocusRoute
+  AppImportRoute: typeof AppImportRoute
   AppInboxRoute: typeof AppInboxRoute
   AppMatrixRoute: typeof AppMatrixRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -256,6 +296,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppCompletedRoute: AppCompletedRoute,
   AppFocusRoute: AppFocusRoute,
+  AppImportRoute: AppImportRoute,
   AppInboxRoute: AppInboxRoute,
   AppMatrixRoute: AppMatrixRoute,
   AppSettingsRoute: AppSettingsRoute,
@@ -270,6 +311,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  JoinRoute: JoinRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

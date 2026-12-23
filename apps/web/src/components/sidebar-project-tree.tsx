@@ -1,6 +1,6 @@
 import { Link, useMatchRoute, useNavigate, useParams } from "@tanstack/react-router"
 import { ancestorsOf, buildProjectTree, countWithDescendants, type Project, type ProjectNode } from "@tickleaf/core"
-import { ChevronRight } from "lucide-react"
+import { ChevronRight, Users } from "lucide-react"
 import type { ComponentProps, ReactNode } from "react"
 import { ProjectContextMenu } from "@/components/project-context-menu"
 import { ProjectDot } from "@/components/project-dot"
@@ -72,6 +72,9 @@ function ProjectLink({ node, tree, ...slotProps }: ProjectItemProps & ComponentP
       </span>
       <span>
         <bdi>{node.project.name}</bdi>
+        {node.project.spaceId !== null && node.project.parentId === null && (
+          <Users className="ms-1.5 inline size-3.5 text-muted-foreground" role="img" aria-label={labels.share.shared} />
+        )}
       </span>
     </Link>
   )
