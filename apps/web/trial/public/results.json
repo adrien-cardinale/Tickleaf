@@ -1,0 +1,34 @@
+{
+  "note": "Les quatre premières mesures viennent de tests cachés, écrits par un autre agent que ceux qui ont écrit le code. Les comptes sont fabriqués : ils trouvent les erreurs, ils ne remplacent pas de vraies familles.",
+  "items": [
+    {
+      "value": "1 000 sur 1 000",
+      "label": "comptes To Do repris sans aucune différence",
+      "detail": "Chacun est importé deux fois, pour vérifier que rien n’est doublé."
+    },
+    {
+      "value": "1 000 sur 1 000",
+      "label": "familles dont les copies deviennent une seule liste"
+    },
+    {
+      "value": "200 sur 200",
+      "label": "histoires de partage à cinq appareils",
+      "detail": "Modifications hors ligne, membres retirés, liens expirés."
+    },
+    {
+      "value": "200 sur 200",
+      "label": "familles suivies de l’import à la liste partagée",
+      "detail": "Le chemin entier, avec 1 000 appareils simulés."
+    },
+    {
+      "value": "40",
+      "label": "langues terminées",
+      "detail": "Aucune n’a encore été relue par une personne dont c’est la langue."
+    },
+    {
+      "value": "En cours",
+      "label": "iPhone et iPad",
+      "detail": "L’application tourne dans les simulateurs d’Apple. Des tests d’interface échouent encore."
+    }
+  ]
+}

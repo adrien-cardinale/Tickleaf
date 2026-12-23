@@ -559,8 +559,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Je taken blijven op dit apparaat en worden versleuteld met een sleutel die alleen jij hebt.",
-    createKey: "Sleutel maken",
-    haveKey: "Bestaande sleutel invoeren",
+    start: "Aan de slag met Tickleaf",
+    alreadyHaveKey: "Ik heb al een sleutel",
     warningTitle: "Schrijf deze sleutel nu op",
     warningDescription:
       "Alleen met deze sleutel kun je je taken op een ander apparaat openen. Niemand kan hem voor je terughalen.",
@@ -579,7 +579,6 @@ export const translation: Translation = {
     invalidServer: "Ongeldig serveradres: begin met http:// of https://",
     saveFailed: "Kan de sleutel niet opslaan",
     keyGenerationFailed: "Kan in deze browser geen sleutel maken",
-    enterKeyManually: "Sleutel handmatig invoeren",
     scan: {
       action: "QR-code scannen",
       scanning: "Scannen…",
@@ -1074,10 +1073,16 @@ export const translation: Translation = {
     maybeDescription: "Is het dezelfde lijst? Voeg ze dan samen, zodat er één overblijft.",
     submit: "Samenvoegen",
     keep: "Allebei houden",
+    allTitle: (count: number) =>
+      plural(count, { one: "Je hebt # lijst twee keer", other: "Je hebt # lijsten twee keer" }),
+    allDescription:
+      "Voeg ze in één keer samen met de gedeelde lijsten: niets gaat verloren of komt er dubbel in, en je herinneringen blijven.",
+    all: "Alles samenvoegen",
     done: "Lijsten samengevoegd",
     doneAdded: (count) => `${tasks(count)} toegevoegd aan de gedeelde lijst`,
     undo: "Ongedaan maken",
     undone: "Je lijst is terug",
+    undoneAll: "Je lijsten zijn terug",
     questionTitle: "Is het dezelfde taak?",
     questionDescription: "Deze taken lijken op elkaar. Vink aan welke echt dezelfde zijn.",
     mine: "Van jou",

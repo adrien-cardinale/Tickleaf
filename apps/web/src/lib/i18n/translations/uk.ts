@@ -609,8 +609,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Ваші завдання зберігаються на цьому пристрої й зашифровані ключем, який є лише у вас.",
-    createKey: "Створити ключ",
-    haveKey: "Ввести наявний ключ",
+    start: "Почати користуватися Tickleaf",
+    alreadyHaveKey: "У мене вже є ключ",
     warningTitle: "Запишіть цей ключ зараз",
     warningDescription: "Лише з ним можна відкрити ваші завдання на іншому пристрої. Ніхто не зможе його відновити.",
     copy: "Копіювати",
@@ -628,7 +628,6 @@ export const translation: Translation = {
     invalidServer: "Неправильна адреса сервера: вона має починатися з http:// або https://",
     saveFailed: "Не вдалося зберегти ключ",
     keyGenerationFailed: "У цьому браузері не можна створити ключ",
-    enterKeyManually: "Ввести ключ вручну",
     scan: {
       action: "Сканувати QR-код",
       scanning: "Скануємо…",
@@ -1124,10 +1123,16 @@ export const translation: Translation = {
     maybeDescription: "Це той самий список? Якщо так, об’єднайте їх, щоб залишився один.",
     submit: "Об’єднати",
     keep: "Залишити обидва",
+    allTitle: (count: number) =>
+      plural(count, { one: "# список є у вас двічі", few: "# списки є у вас двічі", many: "# списків є у вас двічі" }),
+    allDescription:
+      "Об’єднайте їх відразу зі спільними списками: нічого не загубиться й не подвоїться, а ваші нагадування залишаться.",
+    all: "Об’єднати всі",
     done: "Списки об’єднано",
     doneAdded: (count) => `${tasks(count)} додано до спільного списку`,
     undo: "Скасувати",
     undone: "Ваш список знову на місці",
+    undoneAll: "Ваші списки знову на місці",
     questionTitle: "Це те саме завдання?",
     questionDescription: "Ці завдання схожі. Позначте ті, що насправді є одним завданням.",
     mine: "У вас",

@@ -612,8 +612,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Vaše úkoly zůstávají v tomto zařízení a šifrují se klíčem, který máte jen vy.",
-    createKey: "Vytvořit klíč",
-    haveKey: "Zadat existující klíč",
+    start: "Začít používat Tickleaf",
+    alreadyHaveKey: "Už mám klíč",
     warningTitle: "Klíč si hned zapište",
     warningDescription: "Jen s ním otevřete své úkoly v jiném zařízení. Nikdo vám ho nedokáže obnovit.",
     copy: "Kopírovat",
@@ -631,7 +631,6 @@ export const translation: Translation = {
     invalidServer: "Neplatná adresa serveru: musí začínat na http:// nebo https://",
     saveFailed: "Klíč nelze uložit",
     keyGenerationFailed: "V tomto prohlížeči nelze klíč vytvořit",
-    enterKeyManually: "Napsat klíč ručně",
     scan: {
       action: "Naskenovat QR kód",
       scanning: "Skenování…",
@@ -1122,10 +1121,16 @@ export const translation: Translation = {
     maybeDescription: "Je to stejný seznam? Pokud ano, spojte je, ať vám zůstane jen jeden.",
     submit: "Spojit je",
     keep: "Nechat oba",
+    allTitle: (count: number) =>
+      plural(count, { one: "# seznam máte dvakrát", few: "# seznamy máte dvakrát", other: "# seznamů máte dvakrát" }),
+    allDescription:
+      "Spojte je najednou se sdílenými seznamy: nic se neztratí ani nezdvojí a vaše připomenutí zůstanou.",
+    all: "Spojit všechny",
     done: "Seznamy spojeny",
     doneAdded: (count) => `${tasksChanged(count, "přidán")} do sdíleného seznamu`,
     undo: "Vrátit zpět",
     undone: "Váš seznam je zpátky",
+    undoneAll: "Vaše seznamy jsou zpátky",
     questionTitle: "Je to stejný úkol?",
     questionDescription: "Tyto úkoly jsou si podobné. Zaškrtněte ty, které jsou ve skutečnosti jeden a tentýž.",
     mine: "Váš",

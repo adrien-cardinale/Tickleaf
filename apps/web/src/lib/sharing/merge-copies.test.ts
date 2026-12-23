@@ -17,13 +17,17 @@ import {
   createSpace,
   doubtfulTasks,
   findOwnCopies,
+  listSpaces,
+  mergeOwnCopies,
   mergeOwnCopy,
   shareProject,
   undoMerge,
+  undoMerges,
 } from "./index"
 import { readListCopy } from "./list-copies"
 
 const COURSES = "🛒 Courses"
+const HOUSE = "🏠 Maison"
 const TODAY = new Date("2026-05-04T08:00:00Z")
 
 let relay: Store
@@ -214,6 +218,38 @@ describe("réunir les deux listes", () => {
     expect(await titlesIn(ben.db, sharedId)).toEqual(sharedBefore)
     await mergeOwnCopy(ben.db, mineId, sharedId)
     expect(await titlesIn(ben.db, sharedId)).toEqual(sharedBefore)
+  })
+
+  test("réunit plusieurs listes d’un coup, et s’annule d’un coup", async () => {
+    const { anna, ben } = await family()
+    const [space] = await listSpaces(anna.db)
+    await shareProject(anna.db, await listNamed(anna.db, HOUSE, false), space?.id ?? "")
+    await syncDevice(anna)
+    await syncDevice(ben)
+    const copies = await findOwnCopies(ben.db)
+    expect(copies.map(({ mineName }) => mineName).sort()).toEqual([HOUSE, COURSES].sort())
+    const mine = await Promise.all(copies.map(({ mineId }) => titlesIn(ben.db, mineId)))
+    const shared = await Promise.all(copies.map(({ sharedId }) => titlesIn(ben.db, sharedId)))
+
+    const results = await mergeOwnCopies(ben.db, copies)
+    expect(await findOwnCopies(ben.db)).toEqual([])
+    await undoMerges(
+      ben.db,
+      results.map(({ undo }) => undo),
+    )
+    expect(await findOwnCopies(ben.db)).toHaveLength(2)
+    expect(await Promise.all(copies.map(({ mineId }) => titlesIn(ben.db, mineId)))).toEqual(mine)
+    expect(await Promise.all(copies.map(({ sharedId }) => titlesIn(ben.db, sharedId)))).toEqual(shared)
+  })
+
+  test("ne réunit rien si une des listes n’est plus là", async () => {
+    const { ben, mineId, sharedId } = await family()
+    const requests = [
+      { mineId, sharedId },
+      { mineId: "disparue", sharedId },
+    ]
+    await expect(mergeOwnCopies(ben.db, requests)).rejects.toThrow()
+    expect(await findOwnCopies(ben.db)).toHaveLength(1)
   })
 
   test("annuler garde ce qu’un proche a changé depuis", async () => {

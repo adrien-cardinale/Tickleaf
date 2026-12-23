@@ -573,8 +573,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "タスクはこのデバイスに保存され、あなただけが持つキーで暗号化されます。",
-    createKey: "キーを作成",
-    haveKey: "既存のキーを入力",
+    start: "Tickleafを使い始める",
+    alreadyHaveKey: "キーをすでに持っている",
     warningTitle: "今すぐこのキーを書き留めてください",
     warningDescription:
       "別のデバイスでタスクを開く方法は、このキーだけです。なくしても、代わりに復元できる人はいません。",
@@ -593,7 +593,6 @@ export const translation: Translation = {
     invalidServer: "サーバーのアドレスが正しくありません。http://またはhttps://で始めてください",
     saveFailed: "キーを保存できませんでした",
     keyGenerationFailed: "このブラウザではキーを作成できません",
-    enterKeyManually: "キーを手動で入力",
     scan: {
       action: "QRコードをスキャン",
       scanning: "スキャン中…",
@@ -1074,10 +1073,15 @@ export const translation: Translation = {
     maybeDescription: "同じリストですか？同じなら、1つにまとめましょう。",
     submit: "1つにまとめる",
     keep: "両方残す",
+    allTitle: (count: number) => `${number(count)}件のリストが2つずつあります`,
+    allDescription:
+      "共有リストとそれぞれ1つにまとめましょう。何も失われず、二重にもなりません。リマインダーも残ります。",
+    all: "それぞれ1つにまとめる",
     done: "リストを1つにまとめました",
     doneAdded: (count) => `${number(count)}件のタスクを共有リストに追加しました`,
     undo: "元に戻す",
     undone: "自分のリストを元に戻しました",
+    undoneAll: "自分のリストをすべて元に戻しました",
     questionTitle: "同じタスクですか？",
     questionDescription: "よく似たタスクがあります。同じものにチェックを付けてください。",
     mine: "自分のリスト",

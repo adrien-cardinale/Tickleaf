@@ -576,8 +576,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Tugas Anda tetap berada di perangkat ini dan dienkripsi dengan kunci yang hanya Anda pegang.",
-    createKey: "Buat kunci",
-    haveKey: "Masukkan kunci yang sudah ada",
+    start: "Mulai memakai Tickleaf",
+    alreadyHaveKey: "Saya sudah punya kunci",
     warningTitle: "Catat kunci ini sekarang",
     warningDescription:
       "Hanya dengan kunci ini tugas Anda bisa dibuka di perangkat lain. Tidak ada yang bisa memulihkannya untuk Anda.",
@@ -596,7 +596,6 @@ export const translation: Translation = {
     invalidServer: "Alamat server tidak valid: awali dengan http:// atau https://",
     saveFailed: "Kunci tidak bisa disimpan",
     keyGenerationFailed: "Kunci tidak bisa dibuat di browser ini",
-    enterKeyManually: "Ketik kunci secara manual",
     scan: {
       action: "Pindai kode QR",
       scanning: "Memindai…",
@@ -1072,10 +1071,15 @@ export const translation: Translation = {
     maybeDescription: "Apakah ini daftar yang sama? Jika ya, gabungkan supaya hanya ada satu.",
     submit: "Gabungkan",
     keep: "Simpan keduanya",
+    allTitle: (count: number) => `Ada ${number(count)} daftar yang ganda`,
+    allDescription:
+      "Gabungkan sekaligus dengan daftar bersama: tidak ada yang hilang atau menjadi ganda, dan pengingat Anda tetap ada.",
+    all: "Gabungkan semua",
     done: "Daftar digabungkan",
     doneAdded: (count) => `${tasks(count)} ditambahkan ke daftar bersama`,
     undo: "Urungkan",
     undone: "Daftar Anda sudah kembali",
+    undoneAll: "Semua daftar Anda sudah kembali",
     questionTitle: "Apakah ini tugas yang sama?",
     questionDescription: "Tugas-tugas ini mirip. Centang yang sebenarnya sama.",
     mine: "Milik Anda",

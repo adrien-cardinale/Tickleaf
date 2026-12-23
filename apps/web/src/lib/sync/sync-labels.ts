@@ -12,7 +12,8 @@ export function describeSyncStatus(state: SyncState): string {
   if (state.status === "syncing") return labels.sync.state.syncing
   if (state.status === "offline") return labels.sync.state.offline
   if (state.status === "error") return labels.sync.state.error
-  if (state.pendingCount > 0) return labels.sync.state.pending(state.pendingCount)
+  // What was just written leaves within seconds: a count would look like a problem.
+  if (state.pendingCount > 0) return labels.sync.state.syncing
   return state.lastAt === null ? labels.sync.state.never : labels.sync.state.upToDate
 }
 
@@ -22,5 +23,9 @@ export function isUpToDate(state: SyncState): boolean {
 
 export function describeSyncState(state: SyncState): string {
   if (state.status === "local") return labels.sync.state.local
-  return `${describeSyncStatus(state)} · ${formatLastSync(state.lastAt)}`
+  const status =
+    state.status === "idle" && state.pendingCount > 0
+      ? labels.sync.state.pending(state.pendingCount)
+      : describeSyncStatus(state)
+  return `${status} · ${formatLastSync(state.lastAt)}`
 }

@@ -116,6 +116,7 @@ Quick add understands French in the French interface and English in the others, 
 
 - The quotation marks of the language: „…“ in German, «…» in Arabic, 「…」 in Japanese. Never `"` or `'`.
 - `…` in one character, `’` for the apostrophe, no long dash, no double space.
+- No space before `?`, `!`, `:` or `;`, and none inside `«…»`. French is the exception: a no-break space (U+00A0) in each of these places, typed as such in `fr.ts`. The checker refuses an ordinary one, which would let the sign go alone to the next line.
 - No direction marks (`\u200f`…): the app sets the direction.
 - An arrow in a path (`Settings → Recovery key`) points in the direction of reading: `←` in Arabic, Persian, Hebrew and Urdu.
 - Unchanged everywhere: Tickleaf, Microsoft To Do, GitHub, Claude Code, Android, iPhone, iPad, App Store, IndexedDB, CSV, APK, MCP, QR, P1 to P4, `https://`, `XXXX`.

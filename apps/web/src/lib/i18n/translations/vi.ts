@@ -560,8 +560,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Việc của bạn nằm trên thiết bị này và được mã hóa bằng một khóa mà chỉ bạn giữ.",
-    createKey: "Tạo khóa",
-    haveKey: "Nhập khóa đã có",
+    start: "Bắt đầu dùng Tickleaf",
+    alreadyHaveKey: "Tôi đã có khóa",
     warningTitle: "Hãy ghi lại khóa này ngay bây giờ",
     warningDescription:
       "Đây là cách duy nhất để mở việc của bạn trên thiết bị khác. Không ai có thể khôi phục khóa này giúp bạn.",
@@ -580,7 +580,6 @@ export const translation: Translation = {
     invalidServer: "Địa chỉ máy chủ không hợp lệ: hãy bắt đầu bằng http:// hoặc https://",
     saveFailed: "Không lưu được khóa",
     keyGenerationFailed: "Không tạo được khóa trong trình duyệt này",
-    enterKeyManually: "Tự nhập khóa",
     scan: {
       action: "Quét mã QR",
       scanning: "Đang quét…",
@@ -1061,10 +1060,15 @@ export const translation: Translation = {
     maybeDescription: "Đây có phải là cùng một danh sách không? Nếu phải, hãy gộp lại để chỉ còn một.",
     submit: "Gộp làm một",
     keep: "Giữ cả hai",
+    allTitle: (count: number) => `Bạn có ${number(count)} danh sách bị trùng`,
+    allDescription:
+      "Hãy gộp một lần với các danh sách dùng chung: không có gì bị mất hay trùng lặp, và lời nhắc của bạn vẫn còn.",
+    all: "Gộp tất cả",
     done: "Đã gộp các danh sách",
     doneAdded: (count) => `Đã thêm ${number(count)} việc vào danh sách dùng chung`,
     undo: "Hoàn tác",
     undone: "Danh sách của bạn đã trở lại",
+    undoneAll: "Các danh sách của bạn đã trở lại",
     questionTitle: "Đây có phải là cùng một việc không?",
     questionDescription: "Những việc này trông giống nhau. Hãy đánh dấu những việc thực ra là một.",
     mine: "Của bạn",

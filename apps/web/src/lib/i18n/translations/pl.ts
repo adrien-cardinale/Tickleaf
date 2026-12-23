@@ -607,8 +607,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "Twoje zadania pozostają na tym urządzeniu i są szyfrowane kluczem, który masz tylko ty.",
-    createKey: "Utwórz klucz",
-    haveKey: "Wpisz istniejący klucz",
+    start: "Zacznij korzystać z Tickleaf",
+    alreadyHaveKey: "Mam już klucz",
     warningTitle: "Zapisz ten klucz teraz",
     warningDescription:
       "Tylko on pozwala otworzyć twoje zadania na innym urządzeniu. Nikt nie może go dla ciebie odzyskać.",
@@ -627,7 +627,6 @@ export const translation: Translation = {
     invalidServer: "Nieprawidłowy adres serwera: zacznij od http:// lub https://",
     saveFailed: "Nie można zapisać klucza",
     keyGenerationFailed: "W tej przeglądarce nie można utworzyć klucza",
-    enterKeyManually: "Wpisz klucz ręcznie",
     scan: {
       action: "Zeskanuj kod QR",
       scanning: "Skanowanie…",
@@ -1122,10 +1121,16 @@ export const translation: Translation = {
     maybeDescription: "Czy to ta sama lista? Jeśli tak, połącz je, aby została tylko jedna.",
     submit: "Połącz je",
     keep: "Zachowaj obie",
+    allTitle: (count: number) =>
+      plural(count, { one: "Masz # listę dwa razy", few: "Masz # listy dwa razy", many: "Masz # list dwa razy" }),
+    allDescription:
+      "Połącz je naraz z udostępnionymi listami: nic nie zginie ani się nie zdubluje, a twoje przypomnienia zostaną.",
+    all: "Połącz wszystkie",
     done: "Połączono listy",
     doneAdded: (count) => `Dodano ${tasks(count)} do udostępnionej listy`,
     undo: "Cofnij",
     undone: "Twoja lista wróciła",
+    undoneAll: "Twoje listy wróciły",
     questionTitle: "Czy to to samo zadanie?",
     questionDescription: "Te zadania są podobne. Zaznacz te, które są jednym i tym samym zadaniem.",
     mine: "Twoje",

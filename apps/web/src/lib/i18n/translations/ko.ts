@@ -553,8 +553,8 @@ export const translation: Translation = {
   },
   onboarding: {
     intro: "할 일은 이 기기에 저장되며, 본인만 가지고 있는 키로 암호화됩니다.",
-    createKey: "키 만들기",
-    haveKey: "기존 키 입력",
+    start: "Tickleaf 시작하기",
+    alreadyHaveKey: "이미 키가 있습니다",
     warningTitle: "지금 이 키를 적어 두세요",
     warningDescription:
       "다른 기기에서 할 일을 열 수 있는 방법은 이 키뿐입니다. 잃어버리면 아무도 대신 복구해 줄 수 없습니다.",
@@ -573,7 +573,6 @@ export const translation: Translation = {
     invalidServer: "서버 주소가 올바르지 않습니다. http:// 또는 https://로 시작하세요",
     saveFailed: "키를 저장하지 못했습니다",
     keyGenerationFailed: "이 브라우저에서는 키를 만들 수 없습니다",
-    enterKeyManually: "키 직접 입력",
     scan: {
       action: "QR 코드 스캔",
       scanning: "스캔 중…",
@@ -1042,10 +1041,14 @@ export const translation: Translation = {
     maybeDescription: "같은 목록인가요? 그렇다면 하나로 합쳐 한 개만 남기세요.",
     submit: "하나로 합치기",
     keep: "둘 다 유지",
+    allTitle: (count: number) => `목록 ${number(count)}개가 두 개씩 있습니다`,
+    allDescription: "공유 목록과 한 번에 합치세요. 사라지거나 두 번 생기는 것이 없고, 내 미리 알림도 그대로 남습니다.",
+    all: "모두 합치기",
     done: "목록을 합쳤습니다",
     doneAdded: (count) => `공유 목록에 할 일 ${number(count)}개를 추가했습니다`,
     undo: "실행 취소",
     undone: "내 목록이 돌아왔습니다",
+    undoneAll: "내 목록이 모두 돌아왔습니다",
     questionTitle: "같은 할 일인가요?",
     questionDescription: "비슷한 할 일이 있습니다. 실제로 같은 것에 체크하세요.",
     mine: "내 목록",
