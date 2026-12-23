@@ -1,4 +1,5 @@
 import {
+  type IsoDate,
   isFocused,
   isPriority,
   isReminderPast,
@@ -14,6 +15,7 @@ import {
   type Section,
   subtaskProgress,
   type Task,
+  upcomingWorkday,
 } from "@tickleaf/core"
 import { Trash2, X } from "lucide-react"
 import { type ComponentProps, type FormEvent, useState } from "react"
@@ -174,6 +176,10 @@ function parseRecurrenceValue(value: string): Recurrence | null {
   return { unit: unit as RecurrenceUnit, interval: Number(interval) }
 }
 
+function firstDue(recurrence: Recurrence, today: IsoDate): IsoDate {
+  return recurrence.unit === "weekday" ? upcomingWorkday(today) : today
+}
+
 function RecurrenceField({ task }: { task: Task }) {
   const { update } = useTaskActions()
   const today = useToday()
@@ -182,7 +188,10 @@ function RecurrenceField({ task }: { task: Task }) {
 
   const changeRecurrence = (value: string) => {
     const recurrence = parseRecurrenceValue(value)
-    void update(task.id, recurrence !== null && task.due === null ? { recurrence, due: today } : { recurrence })
+    void update(
+      task.id,
+      recurrence !== null && task.due === null ? { recurrence, due: firstDue(recurrence, today) } : { recurrence },
+    )
   }
 
   return (

@@ -5,12 +5,14 @@ import {
   type IsoDate,
   isDueTime,
   isOverdue,
+  isSameRule,
   movedReminder,
-  nextOccurrence,
+  nextRepetition,
   type Place,
   type Priority,
   type Recurrence,
   type RemindedTask,
+  recurrenceRule,
   rescheduledToToday,
   type Task,
   todayIso,
@@ -164,14 +166,29 @@ function withSectionCleared(previous: Task, patch: StoredTaskPatch): StoredTaskP
   return movesProject && patch.sectionId === undefined ? { ...patch, sectionId: null } : patch
 }
 
+function recurrenceAfter(previous: Task, patch: TaskPatch): Recurrence | null {
+  const recurrence = patch.recurrence === undefined ? previous.recurrence : patch.recurrence
+  if (recurrence === null) return null
+  const keepsDue = patch.due === undefined || patch.due === previous.due
+  const keepsRule = previous.recurrence !== null && isSameRule(previous.recurrence, recurrence)
+  return keepsDue && keepsRule ? previous.recurrence : recurrenceRule(recurrence)
+}
+
+function withAnchorChecked(previous: Task, patch: StoredTaskPatch): StoredTaskPatch {
+  if (patch.due === undefined && patch.recurrence === undefined) return patch
+  return { ...patch, recurrence: recurrenceAfter(previous, patch) }
+}
+
+function checkedPatch(previous: Task, patch: TaskPatch): StoredTaskPatch {
+  const timed = withDueTimeChecked(previous, patch)
+  return withAnchorChecked(previous, withSectionCleared(previous, withReminderFollowingDue(previous, timed)))
+}
+
 export async function updateTask(db: Db, id: string, patch: TaskPatch): Promise<Task> {
   const previous = await requireTask(db, id)
   await db
     .update(tasks)
-    .set({
-      ...withSectionCleared(previous, withReminderFollowingDue(previous, withDueTimeChecked(previous, patch))),
-      ...touched(),
-    })
+    .set({ ...checkedPatch(previous, patch), ...touched() })
     .where(eq(tasks.id, id))
   return previous
 }
@@ -220,10 +237,10 @@ export async function reorderAmong(db: Db, orderedIds: readonly string[]): Promi
   }
 }
 
-function nextRepetition(task: Task, recurrence: Recurrence, today: IsoDate): StoredTaskPatch {
-  const due = nextOccurrence(task.due, recurrence, today)
+function repeatedPatch(task: Task, current: Recurrence, today: IsoDate): StoredTaskPatch {
+  const { due, recurrence } = nextRepetition(task.due, current, today)
   const next = { due, dueTime: task.dueTime, dueTimeZone: task.dueTimeZone }
-  return { ...withDueMoved({ ...task, due: task.due ?? today }, next), focusDate: null }
+  return { ...withDueMoved({ ...task, due: task.due ?? today }, next), recurrence, focusDate: null }
 }
 
 async function markSubtasks(db: Db, parentId: string, completedAt: string | null): Promise<Task[]> {
@@ -250,7 +267,7 @@ export async function completeTask(db: Db, id: string, today: IsoDate = todayIso
   if (previous.recurrence !== null) {
     await db
       .update(tasks)
-      .set({ ...nextRepetition(previous, previous.recurrence, today), ...touched() })
+      .set({ ...repeatedPatch(previous, previous.recurrence, today), ...touched() })
       .where(eq(tasks.id, id))
     return [previous, ...(await markSubtasks(db, id, null))]
   }
@@ -326,7 +343,7 @@ export async function rescheduleOverdue(db: Db, now: Date): Promise<Task[]> {
   for (const task of previous) {
     await db
       .update(tasks)
-      .set({ ...withDueMoved(task, rescheduledToToday(task, now)), ...stamp })
+      .set({ ...withAnchorChecked(task, withDueMoved(task, rescheduledToToday(task, now))), ...stamp })
       .where(eq(tasks.id, task.id))
   }
   return previous

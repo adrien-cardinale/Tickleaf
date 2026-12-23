@@ -209,6 +209,71 @@ describe("parseQuickAdd in French", () => {
   test("returns an empty title when only tokens remain", () => {
     expect(parseQuickAdd("demain p1", FRIDAY, "fr").title).toBe("")
   })
+
+  test("starts working days on a working day", () => {
+    const start = (input: string, today: string) => parseQuickAdd(input, today, "fr").due
+    expect(start("Mails tous les jours ouvrés", FRIDAY)).toBe(FRIDAY)
+    expect(start("Mails tous les jours ouvrés", "2026-10-17")).toBe("2026-10-19")
+    expect(start("Mails chaque jour ouvrable", "2026-10-18")).toBe("2026-10-19")
+    expect(start("Mails tous les jours ouvrés 24.10", "2026-10-17")).toBe("2026-10-24")
+    expect(start("Mails tous les jours", "2026-10-17")).toBe("2026-10-17")
+  })
+
+  test("reads 29 February outside a leap year", () => {
+    expect(parseQuickAdd("Anniversaire 29/02", FRIDAY, "fr")).toMatchObject({
+      title: "Anniversaire",
+      due: "2028-02-29",
+    })
+    expect(parseQuickAdd("Anniversaire 31/02", FRIDAY, "fr")).toMatchObject({ title: "Anniversaire 31/02", due: null })
+  })
+
+  test("keeps URLs intact", () => {
+    for (const url of [
+      "https://site.com/page#intro",
+      "https://site.com/2026-01-02/",
+      "https://site.com/a/14h30/lundi",
+      "http://localhost:14:30/demain",
+      "https://site.com/?q=$&x=#Maison",
+      "www.site.com/24.12/#intro",
+      "site.com/2026-01-02/#intro",
+    ]) {
+      expect(parseQuickAdd(`Lire ${url}`, FRIDAY, "fr")).toMatchObject({
+        title: `Lire ${url}`,
+        due: null,
+        dueTime: null,
+        projectName: null,
+      })
+    }
+  })
+
+  test("reads the tokens around URLs", () => {
+    expect(
+      parseQuickAdd("Lire https://a.com/#x demain 14h https://b.com/2026-01-02 p1 #Maison", FRIDAY, "fr"),
+    ).toMatchObject({
+      title: "Lire https://a.com/#x https://b.com/2026-01-02",
+      due: "2026-10-17",
+      dueTime: "14:00",
+      priority: 1,
+      projectName: "Maison",
+    })
+  })
+
+  test("reads a project only at the start of a word", () => {
+    expect(parseQuickAdd("Corriger bug#42", FRIDAY, "fr")).toMatchObject({
+      title: "Corriger bug#42",
+      projectName: null,
+    })
+    expect(parseQuickAdd("Apprendre C# #Travail", FRIDAY, "fr")).toMatchObject({
+      title: "Apprendre C#",
+      projectName: "Travail",
+    })
+    expect(parseQuickAdd("#Maison Ampoules", FRIDAY, "fr")).toMatchObject({ title: "Ampoules", projectName: "Maison" })
+    expect(parseQuickAdd("Ampoules (#Maison)", FRIDAY, "fr").projectName).toBe("Maison")
+  })
+
+  test("removes the priority it reads, not a longer word", () => {
+    expect(parseQuickAdd("Groupe p12 p1", FRIDAY, "fr")).toMatchObject({ title: "Groupe p12", priority: 1 })
+  })
 })
 
 describe("parseQuickAdd in English", () => {
@@ -296,6 +361,38 @@ describe("parseQuickAdd in English", () => {
       recurrence: { unit: "week", interval: 1 },
     })
     expect(parse("Market every Friday").due).toBe(FRIDAY)
+  })
+
+  test("starts weekdays on a working day", () => {
+    expect(parse("Email every weekday").due).toBe(FRIDAY)
+    expect(parseQuickAdd("Email every weekday", "2026-10-17", "en").due).toBe("2026-10-19")
+    expect(parseQuickAdd("Email every business day", "2026-10-18", "en").due).toBe("2026-10-19")
+    expect(parseQuickAdd("Email every weekday 2026-10-24", "2026-10-17", "en").due).toBe("2026-10-24")
+  })
+
+  test("reads 29 February outside a leap year", () => {
+    expect(parse("Birthday feb 29")).toMatchObject({ title: "Birthday", due: "2028-02-29" })
+    expect(parse("Birthday 31 feb")).toMatchObject({ title: "Birthday 31 feb", due: null })
+  })
+
+  test("keeps URLs intact and reads the tokens around them", () => {
+    expect(parse("Read https://site.com/today/2pm/2026-01-02#intro")).toMatchObject({
+      title: "Read https://site.com/today/2pm/2026-01-02#intro",
+      due: null,
+      dueTime: null,
+      projectName: null,
+    })
+    expect(parse("Read https://site.com/page#intro tomorrow at 2pm p2 #Work")).toMatchObject({
+      title: "Read https://site.com/page#intro",
+      due: "2026-10-17",
+      dueTime: "14:00",
+      priority: 2,
+      projectName: "Work",
+    })
+  })
+
+  test("reads a project only at the start of a word", () => {
+    expect(parse("Fix bug#42 in C#")).toMatchObject({ title: "Fix bug#42 in C#", projectName: null })
   })
 
   test("keeps the language-neutral markers", () => {

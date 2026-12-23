@@ -99,6 +99,16 @@ describe("outils Tickleaf", () => {
     expect((await call("get_task", { id: task.id })).isError).toBe(true)
   })
 
+  test("garde le jour d’origine d’une répétition sans l’exposer", async () => {
+    const recurrence = { unit: "month", interval: 1 }
+    const { data: task } = await call("create_task", { title: "Loyer", due: "2027-01-31", recurrence })
+    const completed = await call("complete_task", { id: task.id })
+    expect(completed.data.due).toBe("2027-02-28")
+    expect(completed.data.recurrence).toEqual(recurrence)
+    await call("update_task", { id: task.id, title: "Loyer mars", recurrence })
+    expect((await call("complete_task", { id: task.id })).data.due).toBe("2027-03-31")
+  })
+
   test("renvoie les sous-tâches avec la tâche", async () => {
     const { data: parent } = await call("create_task", { title: "Voyage" })
     const { data: child } = await call("create_task", { title: "Billets", parent_id: parent.id })

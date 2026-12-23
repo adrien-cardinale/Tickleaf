@@ -46,11 +46,15 @@ export function nextWeekday(weekday: Weekday, today: IsoDate): IsoDate {
   return addDays(today, delta === 0 ? 7 : delta)
 }
 
+const MAX_YEARS_BETWEEN_LEAP_DAYS = 8
+
 export function nextDayMonth(day: number, month: number, today: IsoDate): IsoDate | null {
   const year = fromIsoDate(today).getFullYear()
-  const thisYear = makeDate(year, month, day)
-  if (thisYear === null || thisYear >= today) return thisYear
-  return makeDate(year + 1, month, day)
+  for (let offset = 0; offset <= MAX_YEARS_BETWEEN_LEAP_DAYS; offset += 1) {
+    const date = makeDate(year + offset, month, day)
+    if (date !== null && date >= today) return date
+  }
+  return null
 }
 
 export function upcomingWeekday(weekday: Weekday, today: IsoDate): IsoDate {
@@ -58,11 +62,15 @@ export function upcomingWeekday(weekday: Weekday, today: IsoDate): IsoDate {
   return addDays(today, (weekday - current + 7) % 7)
 }
 
-export function addMonths(value: IsoDate, months: number): IsoDate {
+export function dayOfMonth(value: IsoDate): number {
+  return fromIsoDate(value).getDate()
+}
+
+export function addMonths(value: IsoDate, months: number, day: number = dayOfMonth(value)): IsoDate {
   const date = fromIsoDate(value)
   const target = new Date(date.getFullYear(), date.getMonth() + months, 1)
   const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
-  target.setDate(Math.min(date.getDate(), lastDay))
+  target.setDate(Math.min(day, lastDay))
   return toIsoDate(target)
 }
 
@@ -73,4 +81,10 @@ export function daysBetween(from: IsoDate, to: IsoDate): number {
 export function isWeekend(value: IsoDate): boolean {
   const day = fromIsoDate(value).getDay()
   return day === 0 || day === 6
+}
+
+export function upcomingWorkday(today: IsoDate): IsoDate {
+  let date = today
+  while (isWeekend(date)) date = addDays(date, 1)
+  return date
 }

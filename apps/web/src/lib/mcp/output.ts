@@ -1,4 +1,4 @@
-import { isOverdue, localDueTime, type Project, type Section, type Task } from "@tickleaf/core"
+import { isOverdue, localDueTime, type Project, recurrenceRule, type Section, type Task } from "@tickleaf/core"
 
 export function taskOutput(task: Task, now: Date) {
   return {
@@ -11,7 +11,7 @@ export function taskOutput(task: Task, now: Date) {
     project_id: task.projectId,
     section_id: task.sectionId,
     parent_id: task.parentId,
-    recurrence: task.recurrence,
+    recurrence: task.recurrence === null ? null : recurrenceRule(task.recurrence),
     reminder_at: task.reminderAt,
     focus_date: task.focusDate,
     completed_at: task.completedAt,

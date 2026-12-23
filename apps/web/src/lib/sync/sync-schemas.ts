@@ -23,6 +23,7 @@ const syncFields = {
 const recurrenceSchema = z.object({
   unit: z.enum(RECURRENCE_UNITS),
   interval: z.number().int().min(1).max(MAX_RECURRENCE_INTERVAL),
+  anchorDay: z.number().int().min(1).max(31).optional(),
 })
 
 const placeFields = {

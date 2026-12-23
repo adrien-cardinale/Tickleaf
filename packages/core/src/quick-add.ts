@@ -1,4 +1,4 @@
-import { upcomingWeekday } from "./dates"
+import { upcomingWeekday, upcomingWorkday } from "./dates"
 import { englishVocabulary } from "./quick-add-en"
 import { frenchVocabulary } from "./quick-add-fr"
 import type { QuickAddVocabulary } from "./quick-add-vocabulary"
@@ -36,10 +36,11 @@ function extractRecurrence(text: string, today: IsoDate, vocabulary: QuickAddVoc
   if (!periodic) return { text, recurrence: null, start: null }
   const interval = Number(periodic[1] ?? 1)
   if (interval < 1) return { text, recurrence: null, start: null }
+  const unit = vocabulary.unitOf(String(periodic[2]))
   return {
     text: text.replace(vocabulary.intervalPattern, " "),
-    recurrence: { unit: vocabulary.unitOf(String(periodic[2])), interval },
-    start: today,
+    recurrence: { unit, interval },
+    start: unit === "weekday" ? upcomingWorkday(today) : today,
   }
 }
 
@@ -54,8 +55,22 @@ function extractTime(text: string, vocabulary: QuickAddVocabulary): { text: stri
 }
 
 const PRIORITY_PATTERN = /(?:^|\s)[p!]([1-4])(?=\s|$)/i
-const PROJECT_PATTERN = /#([\p{L}\d_-]+)/u
+const PROJECT_PATTERN = /(?<=^|[\s([{"«,;])#([\p{L}\d_-]+)/u
 const FOCUS_PATTERN = /(?:^|\s)[@!]focus(?=\s|$)/i
+
+const URL_PLACEHOLDER = "\uE000"
+const URL_OR_PLACEHOLDER_PATTERN =
+  /[a-z][a-z\d+.-]*:\/\/\S+|(?<![\p{L}\d])www\.\S+|(?<![\p{L}\d])(?:[\p{L}\d-]+\.)+\p{L}{2,}\/\S+|\uE000/giu
+
+function hideUrls(input: string): { text: string; urls: string[] } {
+  const urls = input.match(URL_OR_PLACEHOLDER_PATTERN) ?? []
+  return { text: input.replace(URL_OR_PLACEHOLDER_PATTERN, URL_PLACEHOLDER), urls: [...urls] }
+}
+
+function restoreUrls(text: string, urls: readonly string[]): string {
+  const remaining = urls.values()
+  return text.replaceAll(URL_PLACEHOLDER, () => remaining.next().value ?? "")
+}
 
 function extractDate(
   text: string,
@@ -75,31 +90,32 @@ function extractDate(
 function extractPriority(text: string): { text: string; priority: Priority } {
   const match = text.match(PRIORITY_PATTERN)
   if (!match) return { text, priority: DEFAULT_PRIORITY }
-  return { text: text.replace(match[0], " "), priority: Number(match[1]) as Priority }
+  return { text: text.replace(PRIORITY_PATTERN, " "), priority: Number(match[1]) as Priority }
 }
 
 function extractFocus(text: string, today: IsoDate): { text: string; focusDate: IsoDate | null } {
   const match = text.match(FOCUS_PATTERN)
   if (!match) return { text, focusDate: null }
-  return { text: text.replace(match[0], " "), focusDate: today }
+  return { text: text.replace(FOCUS_PATTERN, " "), focusDate: today }
 }
 
 function extractProject(text: string): { text: string; projectName: string | null } {
   const match = text.match(PROJECT_PATTERN)
   if (!match) return { text, projectName: null }
-  return { text: text.replace(match[0], " "), projectName: match[1] ?? null }
+  return { text: text.replace(PROJECT_PATTERN, " "), projectName: match[1] ?? null }
 }
 
 export function parseQuickAdd(input: string, today: IsoDate, language: Language): QuickAddResult {
   const vocabulary = VOCABULARIES[language]
-  const focused = extractFocus(input.trim(), today)
+  const { text, urls } = hideUrls(input.trim())
+  const focused = extractFocus(text, today)
   const repeated = extractRecurrence(focused.text, today, vocabulary)
   const timed = extractTime(repeated.text, vocabulary)
   const dated = extractDate(timed.text, today, vocabulary)
   const prioritized = extractPriority(dated.text)
   const assigned = extractProject(prioritized.text)
   return {
-    title: assigned.text.replace(/\s+/g, " ").trim(),
+    title: restoreUrls(assigned.text.replace(/\s+/g, " ").trim(), urls),
     due: dated.due ?? repeated.start ?? (timed.dueTime === null ? null : today),
     dueTime: timed.dueTime,
     priority: prioritized.priority,

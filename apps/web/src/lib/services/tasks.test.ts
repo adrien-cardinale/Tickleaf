@@ -172,6 +172,57 @@ describe("focus", () => {
   })
 })
 
+describe("répétition mensuelle", () => {
+  const monthly = { unit: "month", interval: 1 } as const
+
+  async function clampedTask() {
+    const task = await createTask(db, { title: "Loyer", due: "2026-01-31", projectId: null, recurrence: monthly })
+    await completeTask(db, task.id, "2026-01-31")
+    return task.id
+  }
+
+  test("revient au jour d’origine après un mois court", async () => {
+    const id = await clampedTask()
+    expect(await reload(id)).toMatchObject({ due: "2026-02-28", recurrence: { ...monthly, anchorDay: 31 } })
+    await completeTask(db, id, "2026-02-28")
+    expect((await reload(id))?.due).toBe("2026-03-31")
+    expect((await reload(id))?.recurrence).toEqual(monthly)
+  })
+
+  test("garde le jour d’origine quand la date et la règle ne changent pas", async () => {
+    const id = await clampedTask()
+    await updateTask(db, id, { title: "Loyer payé", due: "2026-02-28", recurrence: monthly })
+    expect((await reload(id))?.recurrence).toEqual({ ...monthly, anchorDay: 31 })
+  })
+
+  test("oublie le jour d’origine quand la date change", async () => {
+    const id = await clampedTask()
+    await updateTask(db, id, { due: "2026-02-27" })
+    expect((await reload(id))?.recurrence).toEqual(monthly)
+    await completeTask(db, id, "2026-02-27")
+    expect((await reload(id))?.due).toBe("2026-03-27")
+  })
+
+  test("oublie le jour d’origine quand la règle change", async () => {
+    const id = await clampedTask()
+    await updateTask(db, id, { recurrence: { unit: "month", interval: 2 } })
+    expect((await reload(id))?.recurrence).toEqual({ unit: "month", interval: 2 })
+  })
+
+  test("oublie le jour d’origine quand la tâche en retard passe à aujourd’hui", async () => {
+    const id = await clampedTask()
+    await rescheduleOverdue(db, new Date(2026, 2, 3, 10, 0))
+    expect(await reload(id)).toMatchObject({ due: "2026-03-03" })
+    expect((await reload(id))?.recurrence).toEqual(monthly)
+  })
+
+  test("restaure le jour d’origine à l’annulation", async () => {
+    const id = await clampedTask()
+    await restoreTasks(db, await completeTask(db, id, "2026-02-28"))
+    expect(await reload(id)).toMatchObject({ due: "2026-02-28", recurrence: { ...monthly, anchorDay: 31 } })
+  })
+})
+
 describe("actions groupées", () => {
   async function twoTasks() {
     const first = await createTask(db, { title: "Appel", due: "2026-11-07", dueTime: "14:30", projectId: null })
