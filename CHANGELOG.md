@@ -6,7 +6,7 @@ The section matching the released version is attached automatically as the GitHu
 
 ## [0.9.1] - 2026-12-23
 
-This release only changes the reminders of the Android app.
+This release only changes the Android app, mostly its reminders.
 
 ### Added
 
@@ -18,6 +18,7 @@ This release only changes the reminders of the Android app.
 - Reminders still ring after the phone restarts.
 - The first reminder is set as soon as the notification permission is given.
 - **Settings › This account › Remove from this device** also cancels the reminders of the account, and switching accounts cancels those of the previous one.
+- Closing the app from the recent apps could now and then be reported by Android as a crash. The app now leaves in a way that avoids it.
 
 ## [0.9.0] - 2026-12-23
 
