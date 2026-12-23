@@ -86,13 +86,20 @@ function oneAtATime(run: () => Promise<void>): Promise<void> {
   return mobileSync
 }
 
-async function replaceAndroidReminders(reminders: readonly Reminder[], now: Date): Promise<void> {
+async function cancelStaleOnAndroid(reminders: readonly Reminder[], now: Date): Promise<void> {
   const wanted = new Set(reminders.map((reminder) => reminder.id))
   const stale = (await pending())
     .filter((notification) => !wanted.has(notification.id) && !isStillExpected(notification, now))
     .map((notification) => notification.id)
   if (stale.length > 0) await cancel(stale)
   for (const id of stale) scheduledSignatures.delete(id)
+}
+
+async function replaceAndroidReminders(reminders: readonly Reminder[], now: Date): Promise<void> {
+  // Whatever happens to the old reminders, the new ones must ring.
+  await cancelStaleOnAndroid(reminders, now).catch((error: unknown) =>
+    console.error("Impossible d’annuler les anciens rappels", error),
+  )
   // An alarm keeps the precision it was set with: when the switch of Android changes, all are set again.
   const isExact = await areAlarmsExact()
   const signatureOf = (reminder: Reminder) => `${reminderSignature(reminder)}|${isExact}`

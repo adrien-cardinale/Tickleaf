@@ -26,3 +26,7 @@
 -keep class com.google.android.gms.internal.mlkit_vision_common.** { *; }
 -keep class com.google.android.gms.internal.mlkit_common.** { *; }
 -keep class com.google.firebase.components.** { *; }
+
+# Jackson lit les rappels en attente par réflexion ; sans ses accesseurs, élagués par R8, la liste revient
+# sous la forme `[{}]` et l'app ne peut plus annuler un rappel.
+-keep class app.tauri.notification.PendingNotification { *; }

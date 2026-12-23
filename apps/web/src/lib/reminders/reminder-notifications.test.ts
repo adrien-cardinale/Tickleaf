@@ -156,6 +156,13 @@ describe("rappels sur Android", () => {
     expect(sent()).toHaveLength(1)
   })
 
+  test("programme un rappel même si la liste de ceux en attente est illisible", async () => {
+    runOn("android", (command, args) => (command.endsWith("|get_pending") ? [{}] : answerOnAndroid(command, args)))
+    Object.assign(window, { Notification: { permission: "granted" } })
+    await scheduleReminders(reminders(1, "Malgré tout"), NOW)
+    expect(sent()).toHaveLength(1)
+  })
+
   test("annule un rappel retiré, mais pas celui qu’Android tarde à faire sonner", async () => {
     waiting = [
       { id: 501, schedule: at(30) },
