@@ -1,5 +1,5 @@
 {
-  "note": "Les cinq premières mesures viennent de tests cachés, écrits par un autre agent que ceux qui ont écrit le code. Les comptes sont fabriqués : ils trouvent les erreurs, ils ne remplacent pas de vraies familles.",
+  "note": "Les six premières mesures viennent d’un examen final : des familles que l’application n’avait jamais vues, écrites par un autre agent que ceux qui ont écrit le code. Les comptes sont fabriqués : ils trouvent les erreurs, ils ne remplacent pas de vraies familles.",
   "items": [
     {
       "value": "1 000 sur 1 000",
@@ -24,6 +24,11 @@
       "value": "460 sur 460",
       "label": "cas difficiles",
       "detail": "Vie privée, fusions hors ligne au même moment, nouvel import après la fusion, annulation, fichiers et suppressions."
+    },
+    {
+      "value": "320 sur 320",
+      "label": "histoires de groupes",
+      "detail": "Départs, liens éteints ou expirés, personne retirée qui garde une copie, deux appareils qui changent la clé au même moment."
     },
     {
       "value": "40",
