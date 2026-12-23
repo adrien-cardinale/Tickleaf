@@ -31,9 +31,9 @@
       "detail": "Aucune n’a encore été relue par une personne dont c’est la langue."
     },
     {
-      "value": "En cours",
-      "label": "iPhone et iPad",
-      "detail": "L’application tourne dans les simulateurs d’Apple. Une partie des tests d’interface passe, d’autres restent à confirmer."
+      "value": "Tout passe",
+      "label": "iPhone, iPad et Android",
+      "detail": "Dans les simulateurs d’Apple et l’émulateur Android 16 : rappels app fermée, liens d’invitation, et sur Android le redémarrage du téléphone et la mise à jour depuis la version 0.9.0. Aucun vrai téléphone encore."
     }
   ]
 }

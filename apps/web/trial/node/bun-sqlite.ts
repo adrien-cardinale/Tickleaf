@@ -34,6 +34,7 @@ export class Database {
   /** The page looks into it to show what the relay holds. */
   static latest: Database | null = null
   private readonly database: SqlJsDatabase
+  private readonly queries = new Map<string, Query>()
 
   constructor() {
     if (!engine) throw new Error("loadSqlite() must come first")
@@ -46,8 +47,11 @@ export class Database {
     this.database.run(sql, values)
   }
 
+  /** Prepared once for each text, as in Bun. */
   query(sql: string): Query {
-    return new Query(this.database.prepare(sql))
+    const query = this.queries.get(sql) ?? new Query(this.database.prepare(sql))
+    this.queries.set(sql, query)
+    return query
   }
 
   transaction<Values extends unknown[], Result>(work: (...values: Values) => Result): (...values: Values) => Result {

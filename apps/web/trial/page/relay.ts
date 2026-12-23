@@ -7,6 +7,7 @@ import { RELAY_ORIGIN, type RelayAnswer, type RelayRequest } from "../shared/wor
 export type RelayContent = {
   /** Accounts and groups: the relay cannot tell one from the other. */
   logs: number
+  invitations: number
   messages: number
   files: number
   bytes: number
@@ -21,22 +22,33 @@ export type Relay = {
   look(texts: readonly string[]): RelayContent
 }
 
-function decode(base64: string): string {
-  return new TextDecoder().decode(Uint8Array.from(atob(base64), (character) => character.charCodeAt(0)))
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
+
+function decode(value: unknown): string {
+  if (typeof value !== "string" || value.length % 4 !== 0 || !BASE64.test(value)) return ""
+  return new TextDecoder().decode(Uint8Array.from(atob(value), (character) => character.charCodeAt(0)))
+}
+
+/** Everything that is stored, as text: messages and keys travel in base64, files as bytes. */
+function readAll(database: Database): string {
+  const tables = database.query("select name from sqlite_master where type = 'table'").all()
+  const values = tables.flatMap(({ name }) => database.query(`select * from ${name}`).all()).flatMap(Object.values)
+  return values
+    .map((value) => (value instanceof Uint8Array ? new TextDecoder().decode(value) : `${value}\n${decode(value)}`))
+    .join("\n")
 }
 
 function lookInto(database: Database, texts: readonly string[]): RelayContent {
   const messages = database.query("select user_id, data from log order by created_at, seq").all()
   const chunks = database.query("select data from file_chunks").all()
-  const users = database.query("select id from users").all()
+  const logs = database.query("select id from users where id not in (select id from invitations)").all()
+  const invitations = database.query("select id from invitations where state = 'open'").all()
   const stored = messages.map(({ data }) => String(data))
-  const readable = [
-    ...stored.map(decode),
-    ...chunks.map(({ data }) => (data instanceof Uint8Array ? new TextDecoder().decode(data) : "")),
-  ].join("\n")
+  const readable = readAll(database)
   const fileBytes = chunks.reduce((total, { data }) => total + (data instanceof Uint8Array ? data.length : 0), 0)
   return {
-    logs: users.length,
+    logs: logs.length,
+    invitations: invitations.length,
     messages: stored.length,
     files: chunks.length,
     bytes: stored.reduce((total, { length }) => total + length, fileBytes),

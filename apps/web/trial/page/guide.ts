@@ -30,7 +30,7 @@ function importStep({ importing, phones: { lea } }: Story): Step {
   if (!lea.isOpen) return at(`Chez Léa, touche ${button(fr.importScreen.onboarding)}.`)
   switch (importing.step) {
     case "signing-in":
-      return at("Continue : ici, un écran de démo remplace la page de Microsoft.")
+      return at("Continue : ici, un écran de démo remplace la page de Microsoft.")
     case "running":
       return at("Ses listes arrivent.")
     default:
@@ -89,7 +89,7 @@ export function nextStep(story: Story): Step {
       done: 3,
       phone: "marc",
       text: `Marc avait déjà sa copie de ces listes. Touche ${button(marcMerges)}.`,
-      note: `Avec ${button(fr.merge.keep)}, l’histoire s’arrête ici : recommence pour voir la suite.`,
+      note: `Avec ${button(fr.merge.keep)}, l’histoire s’arrête ici : recommence pour voir la suite.`,
     }
   }
   if (isSent) return joinStep(story)
