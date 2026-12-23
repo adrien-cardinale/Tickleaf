@@ -999,7 +999,7 @@ export const translation: Translation = {
     groupNameDefault: "Οικογένεια",
     yourName: "Το όνομά σας",
     yourNameHint: "Οι άλλοι θα βλέπουν αυτό το όνομα.",
-    submit: "Κοινή χρήση και δημιουργία συνδέσμου",
+    submit: "Κοινή χρήση με σύνδεσμο",
     submitExisting: "Κοινή χρήση",
     serverHint:
       "Η διεύθυνση του δικού σας διακομιστή Tickleaf. Οι κοινόχρηστες λίστες περνούν από αυτόν κρυπτογραφημένες.",

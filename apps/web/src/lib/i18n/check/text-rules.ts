@@ -34,6 +34,8 @@ const FROZEN_TERMS = new RegExp(
   String.raw`${en.app.name}|IndexedDB|iPhone|iPad|App Store|GitHub|Microsoft|To Do|Claude Code|Android|\bAPK\b|\bCSV\b|\bMCP\b|\bQR\b|\bP[1-4]\b|https?:\/\/|XXXX`,
   "g",
 )
+/** The everyday name of a QR code in Simplified Chinese, without the Latin letters. */
+const CHINESE_QR_CODE = "二维码"
 const SAMPLE_NAMES = /‹[^›]*›/g
 const UNITS = /\b(?:m|km|min|h)\b/g
 
@@ -52,7 +54,7 @@ function numbersIn(text: string): Set<string> {
 }
 
 function frozenTerms(text: string): Set<string> {
-  return new Set([...text.matchAll(FROZEN_TERMS)].map(([term]) => term))
+  return new Set([...text.replaceAll(CHINESE_QR_CODE, " QR ").matchAll(FROZEN_TERMS)].map(([term]) => term))
 }
 
 function lost(expected: ReadonlySet<string>, found: ReadonlySet<string>): string {

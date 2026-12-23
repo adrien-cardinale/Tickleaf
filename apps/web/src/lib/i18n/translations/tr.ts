@@ -632,8 +632,8 @@ export const translation: Translation = {
         count === 0
           ? "Bekleyen bir şey yok"
           : plural(count, {
-              one: "# değişiklik gönderilmeyi bekliyor",
-              other: "# değişiklik gönderilmeyi bekliyor",
+              one: "# değişiklik bekliyor",
+              other: "# değişiklik bekliyor",
             }),
     },
     errors: {
