@@ -1,6 +1,8 @@
 import {
+  DEFAULT_CLOCK,
   DEFAULT_PROJECT_COLOR,
   MAX_RECURRENCE_INTERVAL,
+  NEVER,
   PRIORITIES,
   PROJECT_COLORS,
   RECURRENCE_UNITS,
@@ -8,6 +10,10 @@ import {
 import { z } from "zod"
 
 export const PAYLOAD_VERSION = 12
+/** Oldest version able to read what we write. Raise it only when older apps would misread the payload. */
+export const OLDEST_READER_VERSION = 12
+/** First version whose rows carry a clock per field. */
+export const CLOCKS_VERSION = 12
 
 const timestamp = z.iso.datetime()
 
@@ -23,7 +29,8 @@ const syncFields = {
 
 const weekday = z.literal([0, 1, 2, 3, 4, 5, 6])
 
-const importSourceSchema = z.object({
+// Loose objects keep the keys added by newer versions: sending the value back must not erase them.
+const importSourceSchema = z.looseObject({
   provider: z.literal("microsoft-todo"),
   id: z.string(),
   importedAt: timestamp,
@@ -34,9 +41,9 @@ const importSourceSchema = z.object({
   extra: z.record(z.string(), z.string()).optional(),
 })
 
-const taskLinkSchema = z.object({ url: z.string(), title: z.string(), app: z.string() })
+const taskLinkSchema = z.looseObject({ url: z.string(), title: z.string(), app: z.string() })
 
-const recurrenceSchema = z.object({
+const recurrenceSchema = z.looseObject({
   unit: z.enum(RECURRENCE_UNITS),
   interval: z.number().int().min(1).max(MAX_RECURRENCE_INTERVAL),
   anchorDay: z.number().int().min(1).max(31).optional(),
@@ -54,7 +61,7 @@ const placeFields = {
   label: z.string(),
 }
 
-const placeSchema = z.object(placeFields)
+const placeSchema = z.looseObject(placeFields)
 
 export const projectRowSchema = z.object({
   ...syncFields,
@@ -136,18 +143,66 @@ export const taskOverlayRowSchema = z.object({
   place: placeSchema.nullable().default(null),
 })
 
-export const payloadHeaderSchema = z.object({ v: z.number().int() })
+export const ROW_SCHEMAS = {
+  projects: projectRowSchema,
+  sections: sectionRowSchema,
+  tasks: taskRowSchema,
+  favoritePlaces: favoritePlaceRowSchema,
+  attachments: attachmentRowSchema,
+  spaces: spaceRowSchema,
+  members: memberRowSchema,
+  taskOverlays: taskOverlayRowSchema,
+} as const
+
+type RawRow = Record<string, unknown>
+
+export function isRecord(value: unknown): value is RawRow {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function withoutUnknownColor(row: RawRow): RawRow {
+  if (!("color" in row) || PROJECT_COLORS.some((color) => color === row.color)) return row
+  const { color: _, ...rest } = row
+  return rest
+}
+
+function clocksOf(row: RawRow): RawRow {
+  if (isRecord(row.clocks)) return row.clocks
+  return typeof row.updatedAt === "string" ? { [DEFAULT_CLOCK]: row.updatedAt } : {}
+}
+
+// A field missing from a row carries no opinion: its default value must not win over anyone's.
+function withClocksCompleted(fields: readonly string[]) {
+  return (raw: unknown) => {
+    if (!isRecord(raw)) return raw
+    const row = withoutUnknownColor(raw)
+    const missing = fields.filter((field) => !Object.hasOwn(row, field)).map((field) => [field, NEVER])
+    return { ...row, clocks: { ...clocksOf(row), ...Object.fromEntries(missing) } }
+  }
+}
+
+const ROW_IDENTITY = new Set(["id", "createdAt", "updatedAt", "clocks"])
+
+function rowsOf<Schema extends z.ZodObject>(schema: Schema) {
+  const fields = Object.keys(schema.shape).filter((field) => !ROW_IDENTITY.has(field))
+  return z.array(z.preprocess(withClocksCompleted(fields), schema)).default([])
+}
+
+export const payloadHeaderSchema = z.object({
+  v: z.number().int(),
+  compatibleFrom: z.number().int().optional(),
+})
 
 export const payloadSchema = z.object({
   v: z.number().int().min(1).max(PAYLOAD_VERSION),
-  projects: z.array(projectRowSchema).default([]),
-  sections: z.array(sectionRowSchema).default([]),
-  tasks: z.array(taskRowSchema).default([]),
-  favoritePlaces: z.array(favoritePlaceRowSchema).default([]),
-  attachments: z.array(attachmentRowSchema).default([]),
-  spaces: z.array(spaceRowSchema).default([]),
-  members: z.array(memberRowSchema).default([]),
-  taskOverlays: z.array(taskOverlayRowSchema).default([]),
+  projects: rowsOf(projectRowSchema),
+  sections: rowsOf(sectionRowSchema),
+  tasks: rowsOf(taskRowSchema),
+  favoritePlaces: rowsOf(favoritePlaceRowSchema),
+  attachments: rowsOf(attachmentRowSchema),
+  spaces: rowsOf(spaceRowSchema),
+  members: rowsOf(memberRowSchema),
+  taskOverlays: rowsOf(taskOverlayRowSchema),
 })
 
 export type ProjectRowPayload = z.infer<typeof projectRowSchema>

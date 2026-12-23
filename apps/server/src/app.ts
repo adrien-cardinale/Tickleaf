@@ -2,6 +2,7 @@ import { Hono, type MiddlewareHandler } from "hono"
 import { bodyLimit } from "hono/body-limit"
 import { cors } from "hono/cors"
 import { HTTPException } from "hono/http-exception"
+import { createLogWaiters, type LogWaiters } from "./log-waiters"
 import { rateLimit } from "./rate-limit"
 import { createAccountRoutes } from "./routes/account"
 import { createFileRoutes } from "./routes/files"
@@ -11,6 +12,7 @@ import type { Store } from "./store"
 
 export type AppDeps = {
   store: Store
+  waiters?: LogWaiters
   rateLimitPerMinute?: number
   trustProxy?: boolean
   allowedOrigins?: string[]
@@ -32,7 +34,13 @@ function corsFor(allowedOrigins: string[]): MiddlewareHandler {
   return cors({ origin: allowedOrigins, allowMethods: CORS_METHODS, allowHeaders: CORS_HEADERS })
 }
 
-export function createApi({ store, rateLimitPerMinute = 0, trustProxy = false, allowedOrigins = [] }: AppDeps) {
+export function createApi({
+  store,
+  waiters = createLogWaiters(),
+  rateLimitPerMinute = 0,
+  trustProxy = false,
+  allowedOrigins = [],
+}: AppDeps) {
   return new Hono()
     .basePath("/api")
     .onError((error, c) => {
@@ -45,7 +53,7 @@ export function createApi({ store, rateLimitPerMinute = 0, trustProxy = false, a
     .use(rateLimit({ limit: rateLimitPerMinute, trustProxy }))
     .use(limitBody)
     .route("/health", healthRoutes)
-    .route("/log", createLogRoutes({ store }))
+    .route("/log", createLogRoutes({ store, waiters }))
     .route("/files", createFileRoutes(store))
-    .route("/account", createAccountRoutes(store))
+    .route("/account", createAccountRoutes({ store, waiters }))
 }

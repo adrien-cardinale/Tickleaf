@@ -1,6 +1,6 @@
 import type { Db } from "@tickleaf/db"
 import { clearSyncSetting, writeSyncSetting } from "./sync-settings"
-import { markAllRowsPending } from "./sync-tables"
+import { type LogScope, markAllRowsPending, PERSONAL_LOG } from "./sync-tables"
 
 export class LogReplacedError extends Error {}
 
@@ -15,14 +15,22 @@ export function continuesLog(knownLogId: string | null, cursor: number, received
   return isKnownLog(knownLogId, received.logId)
 }
 
-export async function rememberLogId(db: Db, logId: string | null | undefined): Promise<void> {
-  if (logId) await writeSyncSetting(db, "logId", logId)
+export async function rememberLogId(
+  db: Db,
+  logId: string | null | undefined,
+  scope: LogScope = PERSONAL_LOG,
+): Promise<void> {
+  if (logId) await writeSyncSetting(db, "logId", logId, scope)
 }
 
-export async function restartFromLog(db: Db, logId: string | null | undefined): Promise<void> {
-  await writeSyncSetting(db, "cursor", 0)
-  await clearSyncSetting(db, "compaction")
-  await clearSyncSetting(db, "logId")
-  await rememberLogId(db, logId)
-  await markAllRowsPending(db)
+/** Reads the log again from the start, then sends back every row it lacks. */
+export async function restartFromLog(
+  db: Db,
+  logId: string | null | undefined,
+  scope: LogScope = PERSONAL_LOG,
+): Promise<void> {
+  await writeSyncSetting(db, "cursor", 0, scope)
+  for (const name of ["compaction", "logId", "skipped"] as const) await clearSyncSetting(db, name, scope)
+  await rememberLogId(db, logId, scope)
+  await markAllRowsPending(db, scope)
 }

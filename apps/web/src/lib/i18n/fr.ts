@@ -603,6 +603,8 @@ export const fr = {
       newerVersion: (seq: number) =>
         `Entrée ${seq} écrite par une version plus récente de Tickleaf. Mettez l’application à jour.`,
       invalidEntry: (seq: number) => `Entrée ${seq} mal formée. Synchronisation arrêtée.`,
+      tooLarge: (count: number) =>
+        `${count} ${plural(count, "élément trop volumineux reste", "éléments trop volumineux restent")} sur cet appareil : raccourcissez la description (6 Mo maximum). Le reste est synchronisé.`,
       unexpected: "Erreur de synchronisation inattendue",
     },
   },

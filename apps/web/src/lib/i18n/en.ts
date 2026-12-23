@@ -592,6 +592,8 @@ export const en: Dictionary = {
         `Entry ${seq} is unreadable: the key doesn’t match or the data is corrupted. Sync stopped.`,
       newerVersion: (seq: number) => `Entry ${seq} was written by a newer version of Tickleaf. Update the app.`,
       invalidEntry: (seq: number) => `Entry ${seq} is malformed. Sync stopped.`,
+      tooLarge: (count: number) =>
+        `${count} ${plural(count, "item is", "items are")} too large to sync and ${plural(count, "stays", "stay")} on this device: shorten the description (6 MB maximum). Everything else is synced.`,
       unexpected: "Unexpected sync error",
     },
   },

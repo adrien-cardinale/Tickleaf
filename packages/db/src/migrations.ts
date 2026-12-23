@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm"
 import { sqliteTable, text } from "drizzle-orm/sqlite-core"
 import type { Db } from "./client"
+import { dropClockTriggers, installClockTriggers } from "./clock-triggers"
 import { GENERATED_MIGRATIONS } from "./migrations.generated"
 
 export type Migration = { tag: string; when: number; sql: string }
@@ -45,7 +46,8 @@ async function applyMigration(db: Db, migration: Migration): Promise<void> {
 
 export async function runMigrations(db: Db, migrations: readonly Migration[] = MIGRATIONS): Promise<void> {
   const applied = await loadAppliedTags(db)
-  for (const migration of migrations) {
-    if (!applied.has(migration.tag)) await applyMigration(db, migration)
-  }
+  const pending = migrations.filter(({ tag }) => !applied.has(tag))
+  if (pending.length > 0) await dropClockTriggers(db)
+  for (const migration of pending) await applyMigration(db, migration)
+  await installClockTriggers(db)
 }

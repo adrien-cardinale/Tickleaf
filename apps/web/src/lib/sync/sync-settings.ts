@@ -1,12 +1,14 @@
 import { type Db, syncState } from "@tickleaf/db"
 import { eq, inArray } from "@tickleaf/db/orm"
 import { z } from "zod"
+import { type LogScope, PERSONAL_LOG } from "./sync-tables"
 
 const SYNC_STATE_KEYS = {
   cursor: "cursor",
   lastAt: "last_at",
   logId: "log_id",
   compaction: "compaction",
+  skipped: "skipped",
 } as const
 
 type SyncStateName = keyof typeof SYNC_STATE_KEYS
@@ -23,6 +25,13 @@ export type SyncSettings = {
   lastAt: string | null
   logId: string | null
   compaction: SnapshotPlan | null
+  /** Payload version of the app when it read entries holding data it could not store. */
+  skipped: number | null
+}
+
+/** Every key of a space ends with `:<space id>`: leaving the space deletes them all at once. */
+function stateKey(name: SyncStateName, scope: LogScope): string {
+  return scope === PERSONAL_LOG ? SYNC_STATE_KEYS[name] : `${SYNC_STATE_KEYS[name]}:${scope}`
 }
 
 function parseSnapshotPlan(text: string | undefined): SnapshotPlan | null {
@@ -34,28 +43,41 @@ function parseSnapshotPlan(text: string | undefined): SnapshotPlan | null {
   }
 }
 
-export async function readSyncSettings(db: Db): Promise<SyncSettings> {
+export async function readSyncSettings(db: Db, scope: LogScope = PERSONAL_LOG): Promise<SyncSettings> {
+  const names = Object.keys(SYNC_STATE_KEYS) as SyncStateName[]
   const rows = await db
     .select()
     .from(syncState)
-    .where(inArray(syncState.key, Object.values(SYNC_STATE_KEYS)))
+    .where(
+      inArray(
+        syncState.key,
+        names.map((name) => stateKey(name, scope)),
+      ),
+    )
   const values = new Map(rows.map((row) => [row.key, row.value]))
+  const read = (name: SyncStateName) => values.get(stateKey(name, scope))
   return {
-    cursor: Number(values.get(SYNC_STATE_KEYS.cursor) ?? 0) || 0,
-    lastAt: values.get(SYNC_STATE_KEYS.lastAt) ?? null,
-    logId: values.get(SYNC_STATE_KEYS.logId) ?? null,
-    compaction: parseSnapshotPlan(values.get(SYNC_STATE_KEYS.compaction)),
+    cursor: Number(read("cursor") ?? 0) || 0,
+    lastAt: read("lastAt") ?? null,
+    logId: read("logId") ?? null,
+    compaction: parseSnapshotPlan(read("compaction")),
+    skipped: Number(read("skipped") ?? 0) || null,
   }
 }
 
-export async function writeSyncSetting(db: Db, name: SyncStateName, value: string | number): Promise<void> {
+export async function writeSyncSetting(
+  db: Db,
+  name: SyncStateName,
+  value: string | number,
+  scope: LogScope = PERSONAL_LOG,
+): Promise<void> {
   const text = String(value)
   await db
     .insert(syncState)
-    .values({ key: SYNC_STATE_KEYS[name], value: text })
+    .values({ key: stateKey(name, scope), value: text })
     .onConflictDoUpdate({ target: syncState.key, set: { value: text } })
 }
 
-export async function clearSyncSetting(db: Db, name: SyncStateName): Promise<void> {
-  await db.delete(syncState).where(eq(syncState.key, SYNC_STATE_KEYS[name]))
+export async function clearSyncSetting(db: Db, name: SyncStateName, scope: LogScope = PERSONAL_LOG): Promise<void> {
+  await db.delete(syncState).where(eq(syncState.key, stateKey(name, scope)))
 }

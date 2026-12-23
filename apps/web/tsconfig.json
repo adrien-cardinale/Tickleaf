@@ -9,5 +9,5 @@
     }
   },
   "include": ["src", "scripts", "vite.config.ts"],
-  "exclude": ["src/**/*.test.ts"]
+  "exclude": ["src/**/*.test.ts", "src/lib/test-support/sync-relay.ts"]
 }

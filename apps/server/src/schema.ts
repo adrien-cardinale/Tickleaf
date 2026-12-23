@@ -59,6 +59,7 @@ function migrate(db: Database): void {
     const columns = userColumns(db)
     if (!columns.has("log_id")) db.run("alter table users add column log_id text")
     db.run(BACKFILL_LOG_ID)
+    if (!columns.has("sponsored")) db.run("alter table users add column sponsored integer not null default 0")
     if (!columns.has("file_bytes")) db.run("alter table users add column file_bytes integer not null default 0")
     if (columns.has("used_bytes")) return
     db.run("alter table users add column used_bytes integer not null default 0")

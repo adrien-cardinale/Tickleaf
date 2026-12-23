@@ -8,7 +8,8 @@ import { deriveVault, type Vault } from "../crypto/envelope"
 import { generateMasterKey } from "../crypto/master-key"
 import { seedUpdateClock } from "../services/clock"
 import { createTask, deleteTask, restoreTasks } from "../services/tasks"
-import type { FetchLike } from "../sync/sync-client"
+import { type FetchLike, synchronize } from "../sync/sync-client"
+import { PAYLOAD_VERSION } from "../sync/sync-schemas"
 import { appendToLog } from "../sync/sync-transport"
 import { createMemoryDb, directAccess } from "../test-support/memory-db"
 import { addAttachment, copyAttachments, readAttachment, removeAttachment, restoreAttachment } from "./attachments"
@@ -18,6 +19,7 @@ import { createMemoryFileStore, type FileStore } from "./file-store"
 import { type FileSyncOptions, syncFiles } from "./file-sync"
 
 const SERVER_URL = "https://tickleaf.test"
+const EMPTY_ENTRY = JSON.stringify({ v: PAYLOAD_VERSION })
 const MEGABYTE = 1024 * 1024
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -60,7 +62,7 @@ async function newVault(): Promise<Vault> {
 
 /** The relay only takes files for a log it knows. */
 async function openLogOf(vault: Vault): Promise<void> {
-  await appendToLog({ serverUrl: SERVER_URL, vault, fetch: relay, access: phone.access }, "{}", false)
+  await appendToLog({ serverUrl: SERVER_URL, vault, fetch: relay, access: phone.access }, EMPTY_ENTRY, false)
 }
 
 function sync(device: Device, options: Partial<FileSyncOptions> = {}) {
@@ -84,13 +86,22 @@ async function addFile(device: Device, bytes: Uint8Array, taskId?: string): Prom
   return addAttachment(device.access, device.files, target, { name: "secret-facture.pdf", contentType: "x/y", bytes })
 }
 
-/** Stands for the synchronization of the logs, which carries the rows. */
-async function shareRows(from: Device, to: Device): Promise<void> {
-  for (const table of [tasks, attachments, spaces] as const) {
-    await to.db.delete(table)
-    const rows = await from.db.select().from(table)
-    if (rows.length > 0) await to.db.insert(table).values(rows as never)
+async function syncRows({ access, vaults }: Device): Promise<void> {
+  for (const [spaceId, vault] of vaults) {
+    await synchronize({ serverUrl: SERVER_URL, vault, fetch: relay, access, spaceId: spaceId ?? undefined })
   }
+}
+
+/** The rows travel through the logs, like in the app. */
+async function shareRows(from: Device, to: Device): Promise<void> {
+  await syncRows(from)
+  await syncRows(to)
+}
+
+/** For someone who got hold of the rows without the key of the log. */
+async function leakRows(from: Device, to: Device): Promise<void> {
+  await to.db.insert(tasks).values(await from.db.select().from(tasks))
+  await to.db.insert(attachments).values(await from.db.select().from(attachments))
 }
 
 function remoteFiles(vault = account) {
@@ -392,7 +403,7 @@ describe("relais malveillant ou mauvaise clé", () => {
     const stranger = await newVault()
     await openLogOf(stranger)
     const intruder = await newDevice([null, stranger])
-    await shareRows(phone, intruder)
+    await leakRows(phone, intruder)
     await expect(loadAttachment(intruder, attachment)).rejects.toMatchObject({ kind: "missing" })
 
     const forged = { ...stranger, credentials: { ...stranger.credentials, userId: account.credentials.userId } }
@@ -440,7 +451,7 @@ describe("listes partagées", () => {
     return {
       id,
       name: "Famille",
-      key: "",
+      key: "clé",
       serverUrl: SERVER_URL,
       memberId: "m",
       createdAt: now,

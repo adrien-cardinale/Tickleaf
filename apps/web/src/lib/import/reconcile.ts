@@ -1,4 +1,4 @@
-import type { FieldClocks, ImportSource } from "@tickleaf/core"
+import { DEFAULT_CLOCK, type FieldClocks, type ImportSource } from "@tickleaf/core"
 
 type JsonObject = Record<string, unknown>
 
@@ -35,7 +35,7 @@ function hasUnnamedChange(row: ImportedRow, importedAt: string): boolean {
 function changedSinceImport(row: ImportedRow, field: string): boolean {
   const importedAt = row.source?.importedAt
   if (importedAt === undefined || hasUnnamedChange(row, importedAt)) return true
-  return (row.clocks[field] ?? importedAt) > importedAt
+  return (row.clocks[field] ?? row.clocks[DEFAULT_CLOCK] ?? importedAt) > importedAt
 }
 
 export function wasChangedInTickleaf(row: ImportedRow, field: string): boolean {

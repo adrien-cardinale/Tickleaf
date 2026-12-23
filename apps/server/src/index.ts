@@ -2,6 +2,7 @@ import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { createApi } from "./app"
 import { ConfigError, loadConfig } from "./config"
+import { createLogWaiters } from "./log-waiters"
 import { securityHeaders } from "./security-headers"
 import { mountSpa } from "./static"
 import { openStore } from "./store"
@@ -14,6 +15,7 @@ function start(): void {
     ...(config.maxTotalBytes === undefined ? {} : { maxTotalBytes: config.maxTotalBytes }),
   })
 
+  const waiters = createLogWaiters()
   const app = new Hono()
   // Les onError/notFound d'une sous-app ne sont pas repris par app.route() : le contrat JSON de /api se déclare ici.
   app.onError((error, c) => {
@@ -30,6 +32,7 @@ function start(): void {
     "/",
     createApi({
       store,
+      waiters,
       rateLimitPerMinute: config.rateLimitPerMinute,
       trustProxy: config.trustProxy,
       allowedOrigins: config.allowedOrigins,
@@ -37,10 +40,12 @@ function start(): void {
   )
   mountSpa(app, config.staticDir)
 
+  // idleTimeout must stay above MAX_WAIT_SECONDS: a held request is a silent connection.
   const server = Bun.serve({ port: config.port, fetch: app.fetch, idleTimeout: 120 })
   console.log(`tickleaf (relais chiffré) écoute sur http://localhost:${server.port}`)
 
   const shutdown = (): void => {
+    waiters.close()
     void server.stop().then(() => {
       store.close()
       process.exit(0)

@@ -3,21 +3,28 @@ import { useSyncExternalStore } from "react"
 import { changeAccount } from "@/lib/account/accounts"
 import { getCurrentAccount, setCurrentAccount } from "@/lib/account/current-account"
 import { getVault } from "@/lib/crypto/current-vault"
+import { readRecoveryKey } from "@/lib/crypto/onboarding"
+import { syncFilesNow } from "@/lib/files/file-sync-store"
 import { labels } from "@/lib/labels"
 import { getLocalDatabase } from "@/lib/local-db/current-database"
 import { invalidateData, onLocalWrite } from "@/lib/queries"
 import { runtimeFetch } from "@/lib/runtime"
+import { maintainSpaces, type SharingRemote, settleSpaces } from "@/lib/sharing"
 import { resolveServerUrl } from "./server-url"
-import { deleteRemoteAccount, type SyncConfig, SyncError, type SyncReport, synchronize } from "./sync-client"
+import { type DbAccess, deleteRemoteAccount } from "./sync-client"
+import { createSyncEngine, type LogStatus, type SyncOutcome } from "./sync-engine"
 import { restartFromLog } from "./sync-log-identity"
-import { createSyncRunner } from "./sync-runner"
 import { readSyncSettings } from "./sync-settings"
-import { countPendingRows } from "./sync-tables"
+import { listActiveSpaces, type PersonalLog } from "./sync-spaces"
+import { countPendingRows, PERSONAL_LOG } from "./sync-tables"
+
+export type { SyncOutcome } from "./sync-engine"
 
 const SYNC_INTERVAL_MS = 5 * 60 * 1000
-const WRITE_DELAY_MS = 5 * 1000
 
 export type SyncStatus = "idle" | "syncing" | "error" | "offline" | "local"
+
+export type SpaceSyncState = { id: string; pendingCount: number; lastAt: string | null } & LogStatus
 
 export type SyncState = {
   status: SyncStatus
@@ -25,20 +32,77 @@ export type SyncState = {
   lastAt: string | null
   lastError: string | null
   pendingCount: number
+  /** One entry per shared space whose log is followed. */
+  spaces: SpaceSyncState[]
 }
 
-export type SyncOutcome = { ok: true; report: SyncReport } | { ok: false; message: string }
+type LogCounters = { pendingCount: number; lastAt: string | null }
 
-let state: SyncState = { status: "idle", serverUrl: null, lastAt: null, lastError: null, pendingCount: 0 }
+let state: SyncState = {
+  status: "idle",
+  serverUrl: null,
+  lastAt: null,
+  lastError: null,
+  pendingCount: 0,
+  spaces: [],
+}
+let personalCounters: LogCounters = { pendingCount: 0, lastAt: null }
+let spaceCounters: (LogCounters & { id: string })[] = []
 const listeners = new Set<() => void>()
-const runner = createSyncRunner<SyncOutcome>()
 let queryClient: QueryClient | null = null
-let writeTimer: ReturnType<typeof setTimeout> | null = null
 let started = false
 let paused = false
 
-function setState(changes: Partial<SyncState>): void {
-  state = { ...state, ...changes }
+const access: DbAccess = (task) => getLocalDatabase().run(task)
+
+function personalLog(): PersonalLog | null {
+  const serverUrl = resolveServerUrl()
+  return serverUrl === null ? null : { serverUrl, vault: getVault() }
+}
+
+const engine = createSyncEngine({
+  access,
+  fetch: runtimeFetch,
+  personal: personalLog,
+  upkeep: {
+    settle: async () => {
+      const masterKey = await readRecoveryKey()
+      return access((db) => settleSpaces(db, masterKey))
+    },
+    maintain: async (remote) => maintainSpaces(access, { ...remote, masterKey: await readRecoveryKey() }),
+  },
+  onData: () => {
+    if (queryClient) void invalidateData(queryClient)
+  },
+  onAttachments: () => void syncFilesNow().catch(() => undefined),
+  onStatus: () => {
+    publishState()
+    void refreshSyncState().catch(() => undefined)
+  },
+})
+
+function overallStatus(serverUrl: string | null, logs: readonly LogStatus[]): SyncStatus {
+  if (serverUrl === null && logs.length === 0) return "local"
+  const order = ["syncing", "error", "offline"] as const
+  return order.find((candidate) => logs.some((log) => log.state === candidate)) ?? "idle"
+}
+
+function latest(dates: readonly (string | null)[]): string | null {
+  return dates.reduce((left, right) => (right !== null && (left === null || right > left) ? right : left), null)
+}
+
+function publishState(): void {
+  const serverUrl = resolveServerUrl()
+  const spaces = spaceCounters.map((counters) => ({ ...counters, ...engine.statusOf(counters.id) }))
+  const logs = [...(serverUrl === null ? [] : [engine.statusOf(PERSONAL_LOG)]), ...spaces]
+  state = {
+    serverUrl,
+    spaces,
+    status: overallStatus(serverUrl, logs),
+    lastError: logs.find((log) => log.lastError !== null)?.lastError ?? null,
+    lastAt: serverUrl === null ? latest(spaces.map(({ lastAt }) => lastAt)) : personalCounters.lastAt,
+    pendingCount: spaces.reduce((total, space) => total + space.pendingCount, personalCounters.pendingCount),
+  }
   for (const listener of listeners) listener()
 }
 
@@ -55,140 +119,109 @@ export function useSyncState(): SyncState {
   return useSyncExternalStore(subscribe, getSyncState)
 }
 
+/** The account itself has a relay. */
 export function isSyncConfigured(current: SyncState = state): boolean {
   return current.serverUrl !== null
 }
 
+/** Something can be synchronized: the account, or a shared space that has its own relay. */
+export function canSynchronize(current: SyncState = state): boolean {
+  return isSyncConfigured(current) || current.spaces.length > 0
+}
+
 async function refreshSyncState(): Promise<void> {
-  const { settings, pendingCount } = await getLocalDatabase().run(async (db) => ({
-    settings: await readSyncSettings(db),
-    pendingCount: await countPendingRows(db),
-  }))
-  const serverUrl = resolveServerUrl()
-  setState({
-    serverUrl,
-    lastAt: settings.lastAt,
-    pendingCount,
-    ...(serverUrl === null ? { status: "local" as const, lastError: null } : {}),
+  const counters = await access(async (db) => {
+    const countersOf = async (scope: string | null): Promise<LogCounters> => ({
+      pendingCount: await countPendingRows(db, scope),
+      lastAt: (await readSyncSettings(db, scope)).lastAt,
+    })
+    const spaces = []
+    for (const { id } of await listActiveSpaces(db)) spaces.push({ id, ...(await countersOf(id)) })
+    return { personal: await countersOf(PERSONAL_LOG), spaces }
   })
+  personalCounters = counters.personal
+  spaceCounters = counters.spaces
+  publishState()
 }
 
-function syncConfigFor(serverUrl: string, signal?: AbortSignal): SyncConfig {
-  const database = getLocalDatabase()
-  return {
-    serverUrl,
-    vault: getVault(),
-    fetch: runtimeFetch,
-    access: (task) => database.run(task),
-    signal,
-  }
+export async function syncNow(): Promise<SyncOutcome> {
+  await refreshSyncState()
+  if (!canSynchronize()) return { ok: false, message: labels.sync.state.local }
+  return engine.syncAll()
 }
 
-function statusAfter(error: unknown): SyncStatus {
-  return error instanceof SyncError && error.kind === "network" ? "offline" : "error"
+/** Synchronizes one space right away, for instance after joining it or before leaving it. */
+export function syncSpaceNow(spaceId: string): Promise<SyncOutcome> {
+  return engine.syncLog(spaceId)
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : labels.sync.errors.unexpected
-}
-
-async function runSynchronization(signal: AbortSignal): Promise<SyncOutcome> {
-  const serverUrl = resolveServerUrl()
-  if (serverUrl === null) {
-    await refreshSyncState()
-    return { ok: false, message: labels.sync.state.local }
-  }
-  setState({ status: "syncing", serverUrl })
-  try {
-    const report = await synchronize(syncConfigFor(serverUrl, signal))
-    if (report.pulled > 0 && queryClient) await invalidateData(queryClient)
-    setState({ status: "idle", lastError: null })
-    return { ok: true, report }
-  } catch (error) {
-    const message = messageOf(error)
-    setState({ status: statusAfter(error), lastError: message })
-    return { ok: false, message }
-  } finally {
-    await refreshSyncState().catch(() => undefined)
-  }
-}
-
-export function syncNow(): Promise<SyncOutcome> {
-  return runner.joinOrStart(runSynchronization)
+/** What lib/sharing needs to invite, join, leave or remove someone. Never call it from inside a synchronization. */
+export async function sharingRemote(): Promise<SharingRemote> {
+  return { ...engine.remote(), masterKey: await readRecoveryKey() }
 }
 
 function syncInBackground(): void {
-  if (!paused && isSyncConfigured()) void syncNow().catch(() => undefined)
+  if (!paused) void syncNow().catch(() => undefined)
 }
 
 function scheduleAfterWrite(): void {
   void refreshSyncState().catch(() => undefined)
-  cancelWriteTimer()
-  writeTimer = setTimeout(() => {
-    writeTimer = null
-    syncInBackground()
-  }, WRITE_DELAY_MS)
+  if (!paused) engine.pushSoon()
 }
 
 async function adoptServerUrl(serverUrl: string | null): Promise<void> {
   const account = getCurrentAccount()
   await changeAccount(account.id, { serverUrl })
   setCurrentAccount({ ...account, serverUrl })
-  await getLocalDatabase().run((db) => db.transaction((tx) => restartFromLog(tx, null)))
-  setState({ lastError: null, status: "idle" })
+  await access((db) => db.transaction((tx) => restartFromLog(tx, null)))
 }
 
-export function changeServerUrl(serverUrl: string | null): Promise<SyncOutcome> {
-  return runner.replace(async (signal) => {
-    await adoptServerUrl(serverUrl)
-    return runSynchronization(signal)
-  })
+export async function changeServerUrl(serverUrl: string | null): Promise<SyncOutcome> {
+  const outcome = await engine.replacePersonal(() => adoptServerUrl(serverUrl))
+  return serverUrl === null ? { ok: false, message: labels.sync.state.local } : outcome
 }
 
 let intervalTimer: ReturnType<typeof setInterval> | null = null
 
-function startTimers(): void {
+function startFollowing(): void {
+  paused = false
   intervalTimer ??= setInterval(syncInBackground, SYNC_INTERVAL_MS)
-}
-
-function stopTimers(): void {
-  if (intervalTimer !== null) clearInterval(intervalTimer)
-  intervalTimer = null
-  cancelWriteTimer()
+  engine.watch()
+  if (document.visibilityState === "hidden") engine.unwatch()
 }
 
 export async function stopSync(): Promise<void> {
   paused = true
-  stopTimers()
-  await runner.settled()
+  if (intervalTimer !== null) clearInterval(intervalTimer)
+  intervalTimer = null
+  await engine.stop()
 }
 
 export async function deleteServerAccount(): Promise<void> {
-  const serverUrl = resolveServerUrl()
-  if (serverUrl === null) throw new Error(labels.sync.state.local)
+  const personal = personalLog()
+  if (personal === null) throw new Error(labels.sync.state.local)
   await stopSync()
   try {
-    await deleteRemoteAccount(syncConfigFor(serverUrl))
+    await deleteRemoteAccount({ ...personal, fetch: runtimeFetch, access })
   } catch (error) {
-    paused = false
-    startTimers()
+    startFollowing()
     throw error
   }
 }
 
-function cancelWriteTimer(): void {
-  if (writeTimer !== null) clearTimeout(writeTimer)
-  writeTimer = null
-}
-
-function pushBeforeLeaving(): void {
-  cancelWriteTimer()
+// Held requests would drain a phone in the background, where systems cut them anyway.
+function syncOnVisibilityChange(): void {
+  if (document.visibilityState === "hidden") engine.unwatch()
+  else if (!paused) engine.watch()
   syncInBackground()
 }
 
-function syncOnVisibilityChange(): void {
-  if (document.visibilityState === "hidden") pushBeforeLeaving()
-  else syncInBackground()
+// Held requests started before the network came back may never answer.
+function reconnect(): void {
+  if (paused) return
+  engine.unwatch()
+  if (document.visibilityState !== "hidden") engine.watch()
+  syncInBackground()
 }
 
 export function startSyncScheduler(client: QueryClient): void {
@@ -196,11 +229,9 @@ export function startSyncScheduler(client: QueryClient): void {
   if (started) return
   started = true
   onLocalWrite(scheduleAfterWrite)
-  startTimers()
   document.addEventListener("visibilitychange", syncOnVisibilityChange)
-  window.addEventListener("pagehide", pushBeforeLeaving)
-  window.addEventListener("online", syncInBackground)
-  void refreshSyncState()
-    .then(syncInBackground)
-    .catch(() => undefined)
+  window.addEventListener("pagehide", syncInBackground)
+  window.addEventListener("online", reconnect)
+  startFollowing()
+  syncInBackground()
 }

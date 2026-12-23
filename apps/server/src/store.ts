@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite"
 import { mkdirSync } from "node:fs"
 import { dirname } from "node:path"
+import type { Credentials } from "./auth"
 import { createFileStore, type FileStore } from "./file-store"
 import { prepareSchema } from "./schema"
 
@@ -19,8 +20,11 @@ export type AppendResult = { kind: "ok"; seq: number; logId: string } | WriteRef
 export type CompactResult = { kind: "ok" } | { kind: "out-of-range" }
 export type AccessResult = "ok" | "unauthorized" | "unknown" | "deleted"
 
+/** `sponsor`: an existing account that opens this log while signups are closed. */
+export type AppendOptions = { snapshot?: boolean; sponsor?: Credentials | null }
+
 export type Store = {
-  append(userId: string, secretHash: string, data: string, options?: { snapshot?: boolean }): AppendResult
+  append(userId: string, secretHash: string, data: string, options?: AppendOptions): AppendResult
   check(userId: string, secretHash: string): AccessResult
   read(userId: string, since: number, limit: number): LogPage
   status(userId: string): LogStatus
@@ -90,7 +94,10 @@ export function openStore(
   const findDeleted = db.query<{ secret_hash: string }, [string]>(
     "select secret_hash from deleted_accounts where id = ?",
   )
-  const insertUser = db.query("insert into users (id, secret_hash, created_at, log_id) values (?, ?, ?, ?)")
+  const insertUser = db.query(
+    "insert into users (id, secret_hash, created_at, log_id, sponsored) values (?, ?, ?, ?, ?)",
+  )
+  const findSponsorship = db.query<{ sponsored: number }, [string]>("select sponsored from users where id = ?")
   const findLastSeq = db.query<{ last: number }, [string]>(
     "select coalesce(max(seq), 0) as last from log where user_id = ?",
   )
@@ -123,11 +130,17 @@ export function openStore(
     return hashesMatch(deleted.secret_hash, secretHash) ? "deleted" : "unauthorized"
   }
 
-  function refuseAccess(userId: string, secretHash: string): WriteRefusal | null {
+  // A sponsored log cannot sponsor: whoever receives the key of a shared list gains no right to open logs.
+  function canSponsor(sponsor: Credentials | null): boolean {
+    if (!sponsor || check(sponsor.userId, sponsor.secretHash) !== "ok") return false
+    return findSponsorship.get(sponsor.userId)?.sponsored === 0
+  }
+
+  function refuseAccess(userId: string, secretHash: string, sponsor: Credentials | null): WriteRefusal | null {
     const access = check(userId, secretHash)
     if (access === "unauthorized") return { kind: "unauthorized" }
     if (access === "deleted") return { kind: "account-deleted" }
-    if (access === "unknown" && !allowSignup) return { kind: "signup-closed" }
+    if (access === "unknown" && !allowSignup && !canSponsor(sponsor)) return { kind: "signup-closed" }
     return null
   }
 
@@ -146,14 +159,19 @@ export function openStore(
 
   function createUser(userId: string, secretHash: string, now: string): string {
     const logId = createLogId()
-    insertUser.run(userId, secretHash, now, logId)
+    insertUser.run(userId, secretHash, now, logId, allowSignup ? 0 : 1)
     return logId
   }
 
   const appendTransaction = db.transaction(
-    (userId: string, secretHash: string, data: string, snapshot: boolean): AppendResult => {
+    (
+      userId: string,
+      secretHash: string,
+      data: string,
+      { snapshot = false, sponsor = null }: AppendOptions,
+    ): AppendResult => {
       const user = findUser.get(userId)
-      const refusal = refuseAccess(userId, secretHash) ?? refuseSize(user, data.length, snapshot)
+      const refusal = refuseAccess(userId, secretHash, sponsor) ?? refuseSize(user, data.length, snapshot)
       if (refusal) return refusal
       const now = new Date().toISOString()
       const logId = user?.log_id ?? createUser(userId, secretHash, now)
@@ -178,8 +196,7 @@ export function openStore(
   })
 
   return {
-    append: (userId, secretHash, data, { snapshot = false } = {}) =>
-      appendTransaction(userId, secretHash, data, snapshot),
+    append: (userId, secretHash, data, options = {}) => appendTransaction(userId, secretHash, data, options),
     check,
     read(userId, since, limit) {
       const meta = readMeta.all(userId, since, limit + 1)

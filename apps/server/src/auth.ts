@@ -9,10 +9,13 @@ export async function sha256Hex(value: string): Promise<string> {
   return Buffer.from(digest).toString("hex")
 }
 
-export async function parseCredentials(header: string | undefined): Promise<Credentials | null> {
-  if (!header?.startsWith(BEARER_PREFIX)) return null
-  const [userId, secret, ...rest] = header.slice(BEARER_PREFIX.length).trim().split(".")
+export async function parseToken(token: string): Promise<Credentials | null> {
+  const [userId, secret, ...rest] = token.trim().split(".")
   if (rest.length > 0 || !userId || !secret) return null
   if (!USER_ID_PATTERN.test(userId) || !SECRET_PATTERN.test(secret)) return null
   return { userId, secretHash: await sha256Hex(secret) }
+}
+
+export async function parseCredentials(header: string | undefined): Promise<Credentials | null> {
+  return header?.startsWith(BEARER_PREFIX) ? parseToken(header.slice(BEARER_PREFIX.length)) : null
 }

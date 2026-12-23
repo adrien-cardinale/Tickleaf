@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { labels } from "@/lib/labels"
 import { asksForServerUrl } from "@/lib/runtime"
 import { describeSyncStatus, formatLastSync } from "@/lib/sync/sync-labels"
-import { isSyncConfigured, type SyncState, syncNow } from "@/lib/sync/sync-store"
+import { canSynchronize, isSyncConfigured, type SyncState, syncNow } from "@/lib/sync/sync-store"
 
 const text = labels.settings.sync
 
@@ -68,7 +68,7 @@ export function SyncCard({ state }: { state: SyncState }) {
         <SyncDetails state={state} />
         <SyncError message={state.lastError} />
         {asksForServerUrl() && <ServerUrlForm current={state.serverUrl} />}
-        <Button onClick={() => void synchronizeNow()} disabled={!configured || syncing}>
+        <Button onClick={() => void synchronizeNow()} disabled={!canSynchronize(state) || syncing}>
           <RefreshCw className={syncing ? "animate-spin" : undefined} />
           {labels.sync.syncNow}
         </Button>

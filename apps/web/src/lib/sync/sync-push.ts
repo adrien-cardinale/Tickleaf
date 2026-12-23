@@ -2,126 +2,171 @@ import type { Db } from "@tickleaf/db"
 import { and, asc, gt, isNull } from "@tickleaf/db/orm"
 import { stampAcceptedRow } from "./sync-apply"
 import { isKnownLog, LogReplacedError, rememberLogId, restartFromLog } from "./sync-log-identity"
+import { type MergeableRow, pickFields } from "./sync-merge"
 import type { SyncRun } from "./sync-run"
-import { PAYLOAD_VERSION } from "./sync-schemas"
+import { OLDEST_READER_VERSION, PAYLOAD_VERSION } from "./sync-schemas"
 import { readSyncSettings, type SnapshotPlan, writeSyncSetting } from "./sync-settings"
-import { SYNC_TABLES, type SyncTableEntry, type SyncTableName } from "./sync-tables"
-import { type AcceptedEntry, appendToLog, type SyncConfig } from "./sync-transport"
+import { fieldsOf, type LogScope, rowsOfLog, type SyncTableEntry, type SyncTableName, tablesOf } from "./sync-tables"
+import { type AcceptedEntry, appendToLog } from "./sync-transport"
 
 const PUSH_BATCH_SIZE = 200
+const PUSH_BATCH_BYTES = 2 * 1024 * 1024
+// The relay takes 8 MiB of base64, which leaves 6 MiB for the encrypted text, its header and the payload keys.
+const MAX_ROW_BYTES = 6 * 1024 * 1024 - 1024
 
 type RowScope = "pending" | "all"
 type LastIds = Record<string, string>
-type OutgoingRow = { id: string; updatedAt: string; syncVersion: number | null }
-type RowBatch = { rows: Map<SyncTableEntry, OutgoingRow[]>; rowCount: number; lastIds: LastIds }
-type BatchCursor = { scope: RowScope; exhausted: Set<SyncTableName>; lastIds: LastIds }
+type StoredRow = MergeableRow & { syncVersion: number | null }
+type OutgoingRow = { entry: SyncTableEntry; row: StoredRow; text: string }
+type RowBatch = { rows: OutgoingRow[]; oversized: number; lastIds: LastIds }
+type BatchLimits = { rows: number; bytes: number }
+type BatchCursor = { log: LogScope; scope: RowScope; exhausted: Set<SyncTableName>; lastIds: LastIds }
 
-async function readRows(db: Db, { table }: SyncTableEntry, scope: RowScope, afterId: string, limit: number) {
+const encoder = new TextEncoder()
+
+function byteLength(text: string): number {
+  return encoder.encode(text).length
+}
+
+async function readRows(db: Db, entry: SyncTableEntry, { log, scope, lastIds }: BatchCursor, limit: number) {
+  const { table } = entry
   const inScope = scope === "pending" ? isNull(table.syncVersion) : undefined
-  const rows: OutgoingRow[] = await db
+  const rows: StoredRow[] = await db
     .select()
     .from(table)
-    .where(and(inScope, gt(table.id, afterId)))
+    .where(and(inScope, rowsOfLog(entry, log), gt(table.id, lastIds[entry.name] ?? "")))
     .orderBy(asc(table.id))
     .limit(limit)
   return rows
 }
 
-async function readBatch(db: Db, cursor: BatchCursor, size: number): Promise<RowBatch | null> {
-  const rowsByTable: RowBatch["rows"] = new Map()
-  let rowCount = 0
-  for (const entry of SYNC_TABLES) {
-    const room = size - rowCount
-    if (room <= 0) break
-    if (cursor.exhausted.has(entry.name)) continue
-    const rows = await readRows(db, entry, cursor.scope, cursor.lastIds[entry.name] ?? "", room)
-    if (rows.length < room) cursor.exhausted.add(entry.name)
-    const last = rows.at(-1)
-    if (!last) continue
-    cursor.lastIds[entry.name] = last.id
-    rowsByTable.set(entry, rows)
-    rowCount += rows.length
-  }
-  return rowCount > 0 ? { rows: rowsByTable, rowCount, lastIds: { ...cursor.lastIds } } : null
+function serializeRow(entry: SyncTableEntry, row: StoredRow, log: LogScope): string {
+  return JSON.stringify(pickFields(row, fieldsOf(entry, log)))
 }
 
-async function* readBatches(config: SyncConfig, scope: RowScope, startIds: LastIds = {}): AsyncGenerator<RowBatch> {
-  const cursor: BatchCursor = { scope, exhausted: new Set(), lastIds: { ...startIds } }
-  const size = config.pushBatchSize ?? PUSH_BATCH_SIZE
+type BatchDraft = { rows: OutgoingRow[]; bytes: number; oversized: number }
+
+/** Adds the next rows of a table; true once the batch is full. */
+async function fillFromTable(
+  db: Db,
+  entry: SyncTableEntry,
+  cursor: BatchCursor,
+  limits: BatchLimits,
+  draft: BatchDraft,
+): Promise<boolean> {
+  while (!cursor.exhausted.has(entry.name)) {
+    const room = limits.rows - draft.rows.length
+    if (room <= 0) return true
+    const rows = await readRows(db, entry, cursor, room)
+    for (const row of rows) {
+      const text = serializeRow(entry, row, cursor.log)
+      const size = byteLength(text)
+      const fits = size <= MAX_ROW_BYTES
+      if (fits && draft.rows.length > 0 && draft.bytes + size > limits.bytes) return true
+      cursor.lastIds[entry.name] = row.id
+      if (!fits) draft.oversized += 1
+      else {
+        draft.rows.push({ entry, row, text })
+        draft.bytes += size
+      }
+    }
+    if (rows.length < room) cursor.exhausted.add(entry.name)
+  }
+  return false
+}
+
+async function readBatch(db: Db, cursor: BatchCursor, limits: BatchLimits): Promise<RowBatch | null> {
+  const draft: BatchDraft = { rows: [], bytes: 0, oversized: 0 }
+  for (const entry of tablesOf(cursor.log)) {
+    if (await fillFromTable(db, entry, cursor, limits, draft)) break
+  }
+  if (draft.rows.length === 0 && draft.oversized === 0) return null
+  return { rows: draft.rows, oversized: draft.oversized, lastIds: { ...cursor.lastIds } }
+}
+
+async function* readBatches({ config, scope: log }: SyncRun, scope: RowScope, startIds: LastIds = {}) {
+  const cursor: BatchCursor = { log, scope, exhausted: new Set(), lastIds: { ...startIds } }
+  const limits = { rows: config.pushBatchSize ?? PUSH_BATCH_SIZE, bytes: config.pushBatchBytes ?? PUSH_BATCH_BYTES }
   for (;;) {
-    const batch = await config.access((db) => readBatch(db, cursor, size))
+    const batch = await config.access((db) => readBatch(db, cursor, limits))
     if (!batch) return
     yield batch
   }
 }
 
-function withoutSyncVersion({ syncVersion: _, ...row }: OutgoingRow) {
-  return row
+function serializeBatch({ rows }: RowBatch): string {
+  const names = [...new Set(rows.map(({ entry }) => entry.name))]
+  const tables = names.map((name) => {
+    const texts = rows.filter(({ entry }) => entry.name === name).map(({ text }) => text)
+    return `,"${name}":[${texts.join(",")}]`
+  })
+  return `{"v":${PAYLOAD_VERSION},"compatibleFrom":${OLDEST_READER_VERSION}${tables.join("")}}`
 }
 
-function serializeBatch(batch: RowBatch): string {
-  const payload: Record<string, unknown> = { v: PAYLOAD_VERSION }
-  for (const [entry, rows] of batch.rows) payload[entry.name] = rows.map(withoutSyncVersion)
-  return JSON.stringify(payload)
-}
-
-async function stampPendingRows(db: Db, batch: RowBatch, seq: number): Promise<number> {
-  let stamped = 0
-  for (const [entry, rows] of batch.rows) {
-    for (const row of rows.filter(({ syncVersion }) => syncVersion === null)) {
-      await stampAcceptedRow(db, entry, row, seq)
-      stamped += 1
-    }
-  }
-  return stamped
+async function stampPendingRows(db: Db, batch: RowBatch, seq: number, log: LogScope): Promise<number> {
+  const pending = batch.rows.filter(({ row }) => row.syncVersion === null)
+  for (const { entry, row } of pending) await stampAcceptedRow(db, entry, row, seq, log)
+  return pending.length
 }
 
 type RecordedBatch = { pushed: number; contiguous: boolean }
 
 async function recordAcceptedBatch(
   db: Db,
+  log: LogScope,
   batch: RowBatch,
   { seq, logId }: AcceptedEntry,
   snapshot: SnapshotPlan | null,
 ): Promise<RecordedBatch | null> {
-  const known = await readSyncSettings(db)
+  const known = await readSyncSettings(db, log)
   if (!isKnownLog(known.logId, logId)) {
-    await restartFromLog(db, logId)
+    await restartFromLog(db, logId, log)
     return null
   }
-  await rememberLogId(db, logId)
+  await rememberLogId(db, logId, log)
   if (snapshot) {
-    await writeSyncSetting(db, "compaction", JSON.stringify({ through: snapshot.through, lastIds: batch.lastIds }))
+    const plan: SnapshotPlan = { through: snapshot.through, lastIds: batch.lastIds }
+    await writeSyncSetting(db, "compaction", JSON.stringify(plan), log)
   }
   const contiguous = seq === known.cursor + 1
-  if (contiguous) await writeSyncSetting(db, "cursor", seq)
-  return { pushed: await stampPendingRows(db, batch, seq), contiguous }
+  if (contiguous) await writeSyncSetting(db, "cursor", seq, log)
+  return { pushed: await stampPendingRows(db, batch, seq, log), contiguous }
 }
 
 async function sendBatch(run: SyncRun, batch: RowBatch, snapshot: SnapshotPlan | null): Promise<void> {
   const accepted = await appendToLog(run.config, serializeBatch(batch), snapshot !== null)
   const recorded = await run.config.access((db) =>
-    db.transaction((tx) => recordAcceptedBatch(tx, batch, accepted, snapshot)),
+    db.transaction((tx) => recordAcceptedBatch(tx, run.scope, batch, accepted, snapshot)),
   )
   if (!recorded) throw new LogReplacedError()
   run.report.pushed += recorded.pushed
+  run.report.attachments += batch.rows.filter(({ entry }) => entry.name === "attachments").length
   if (recorded.contiguous) run.report.cursor = accepted.seq
   else run.missedChanges = true
 }
 
 export async function sendPendingRows(run: SyncRun): Promise<void> {
-  for await (const batch of readBatches(run.config, "pending")) await sendBatch(run, batch, null)
+  run.oversized = 0
+  for await (const batch of readBatches(run, "pending")) {
+    run.oversized += batch.oversized
+    if (batch.rows.length > 0) await sendBatch(run, batch, null)
+  }
 }
 
 export async function sendSnapshot(run: SyncRun, plan: SnapshotPlan): Promise<void> {
-  for await (const batch of readBatches(run.config, "all", plan.lastIds)) await sendBatch(run, batch, plan)
+  for await (const batch of readBatches(run, "all", plan.lastIds)) {
+    if (batch.rows.length > 0) await sendBatch(run, batch, plan)
+  }
 }
 
 const BASE64_GROWTH = 4 / 3
 
-export async function estimateSnapshotBytes(config: SyncConfig): Promise<number> {
-  const encoder = new TextEncoder()
+/** Infinite when a row fits in no entry: a snapshot without it would lose its last accepted version. */
+export async function estimateSnapshotBytes(run: SyncRun): Promise<number> {
   let bytes = 0
-  for await (const batch of readBatches(config, "all")) bytes += encoder.encode(serializeBatch(batch)).length
+  for await (const batch of readBatches(run, "all")) {
+    if (batch.oversized > 0) return Number.POSITIVE_INFINITY
+    for (const { text } of batch.rows) bytes += byteLength(text)
+  }
   return bytes * BASE64_GROWTH
 }

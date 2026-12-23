@@ -116,7 +116,7 @@ Every variable has a default. Copy `.env.example` to `.env` to change them in de
 |---|---|---|
 | `PORT` | `3000` | Listening port. |
 | `DATABASE_PATH` | `./data/relay.db` | Relay SQLite database (`/app/data/relay.db` in the image). |
-| `ALLOW_SIGNUP` | `true` | `false` refuses any new key. Set it to `false` once your devices are connected. |
+| `ALLOW_SIGNUP` | `true` | `false` refuses any new account. Existing accounts can still share lists and invite. Set it to `false` once your devices are connected. |
 | `STATIC_DIR` | `apps/web/dist` | Web build folder to serve. |
 | `MAX_USER_BYTES` | 512 MiB | Quota per key, for the log and the files together. Files can use up to 90% of it. `0` disables the quota. |
 | `MAX_TOTAL_BYTES` | 10 GiB | Database size limit for all keys together. `0` disables it. |
@@ -161,8 +161,8 @@ All routes live under `/api`. `data` is the base64 of a sealed blob (8 MiB max p
 | Route | Description |
 |---|---|
 | `GET /api/health` | Returns `{ "status": "ok" }`. |
-| `POST /api/log` | Appends `{ "data", "snapshot"? }` to the log and returns `{ "seq", "logId" }` (201). The first append from an unknown user id creates the account (403 if signups are closed); later appends need the matching secret (401 otherwise). 413 when the account quota or the relay limit is reached. `"snapshot": true` doubles the account quota, so that a full account can still compact its log. |
-| `GET /api/log?since=<seq>&limit=<n>` | Returns `{ entries: [{ seq, data }], cursor, hasMore, logId, lastSeq, usedBytes, maxBytes }` for entries after `since`. `limit` defaults to 200 and is capped at 500; a page is also capped at 8 MiB. Call again with `cursor` while `hasMore` is `true`. An unknown user id gets an empty list and a `null` `logId`. |
+| `POST /api/log` | Appends `{ "data", "snapshot"?, "sponsor"? }` to the log and returns `{ "seq", "logId" }` (201). The first append from an unknown user id creates the account (403 if signups are closed); later appends need the matching secret (401 otherwise). 413 when the account quota or the relay limit is reached. `"snapshot": true` doubles the account quota, so that a full account can still compact its log. `"sponsor"`, in the form `<user id>.<secret>`, lets an existing account open a new log while signups are closed. |
+| `GET /api/log?since=<seq>&limit=<n>&wait=<s>` | Returns `{ entries: [{ seq, data }], cursor, hasMore, logId, lastSeq, usedBytes, maxBytes }` for entries after `since`. `limit` defaults to 200 and is capped at 500; a page is also capped at 8 MiB. Call again with `cursor` while `hasMore` is `true`. An unknown user id gets an empty list and a `null` `logId`. With `wait`, the relay holds the request until the log grows, for 50 seconds at most, and adds `wait` to its answer: the seconds it accepted, `0` when it did not hold the request. |
 | `DELETE /api/log?through=<seq>` | Deletes the entries up to and including `through` (204). `through` must be lower than `lastSeq` (400 otherwise): the last entry always stays. |
 | `GET /api/files?after=<id>&limit=<n>` | Returns `{ files: [{ id, chunks, missing }], next, usedBytes, maxBytes }`, where `missing` lists the chunks still to upload. `usedBytes` counts the log and the files, `maxBytes` is what files may fill. Call again with `after=<next>` until `next` is `null`. |
 | `PUT /api/files/<id>/chunks/<index>?total=<n>` | Stores one sealed chunk, sent as raw bytes (4 MiB max). Sending a chunk again replaces it. 204, 409 when the log has no entry yet, 413 when files have no room left. |
@@ -173,6 +173,8 @@ All routes live under `/api`. `data` is the base64 of a sealed blob (8 MiB max p
 - `seq` numbers the entries of each account. It always increases and is never reused. After a compaction, the log can start above 1.
 - `logId` is a random identifier created with the account. A different value means that the relay lost or replaced the log.
 - `lastSeq` is the highest `seq` of the log, `0` when it is empty.
+- A log opened with a sponsor cannot sponsor another one. The relay stores that a log was sponsored, not by whom.
+- A reverse proxy must let a request stay silent for 25 seconds. The relay holds up to 20,000 requests, 200 per log.
 - `usedBytes` is the size of the stored `data`. In `GET /api/log`, `maxBytes` is the account quota minus the size of its files, `0` when the quota is disabled.
 
 The log lives in SQLite in WAL mode. A relay updated from an earlier version migrates its database on startup.
@@ -205,16 +207,20 @@ The relay sends a Content Security Policy with the web app, and `tauri.conf.json
 
 ## Synchronization
 
-The server is a blind, ordered log; clients do the merging.
+The server is a blind, ordered log; clients do the merging. Each account has its personal log, and each shared space has its own, with its own key, cursor and compaction. A log that fails does not stop the others.
 
-1. **Pull**: the client reads the log from its cursor, page by page, decrypts each entry and applies its rows. An unreadable entry aborts the sync without moving the cursor: the key does not match, or the data is corrupted.
-2. **Push**: local rows not yet sent (`sync_version` is `NULL`) go out in batches of 200, each sealed and appended to the log. Accepted rows get their sequence number as `sync_version`.
-3. **Conflicts**: the row with the most recent `updatedAt` wins. Deletions are soft (`deleted_at`) so they propagate between devices. `updatedAt` always moves past the latest value seen on any device, so an edit wins over the version it replaces even when a clock is wrong. Completion, creation and deletion dates keep the real time.
-4. **Compaction**: once the log passes half of the account quota and at least half of it is obsolete, a client uploads a snapshot of every row, deletions included, then deletes the entries the snapshot replaces. The old entries go only after the relay has accepted the whole snapshot, and an interrupted compaction resumes at the next sync. A push refused for lack of space triggers the same compaction when the data fits in 90% of the quota.
+1. **Pull**: the client reads the log from its cursor, page by page, decrypts each entry and applies its rows. In the personal log, an unreadable entry aborts the sync without moving the cursor: the key does not match, or the data is corrupted. In a space, it is skipped, so that no member can block the others with it.
+2. **Push**: local rows not yet sent (`sync_version` is `NULL`) go out in batches of 200 rows and 2 MiB at most, each sealed and appended to the log. A row over 6 MiB stays on the device, with a message, and the others go out. Accepted rows get their sequence number as `sync_version`.
+3. **Conflicts**: each field of a row carries the time of its last change (`clocks`), and the most recent change of each field wins. Two devices that change the title and the due date of the same task keep both changes. SQLite triggers write these clocks, so no code has to think about them. Deletions are a field like any other (`deleted_at`): they propagate, and restoring a task brings back the changes made meanwhile. A change always moves past the latest time seen on any device, so it wins over the version it replaces even when a clock is wrong. Rows written before the clocks existed count as changed as a whole at their `updatedAt`.
+4. **Compaction**: once the log passes half of the account quota and at least half of it is obsolete, a client uploads a snapshot of every row of that log, deletions included, then deletes the entries the snapshot replaces. The old entries go only after the relay has accepted the whole snapshot, and an interrupted compaction resumes at the next sync. A push refused for lack of space triggers the same compaction when the data fits in 90% of the quota.
 
 Each log has an identifier. When it changes, or when the log ends before the client's cursor, the relay has lost data: the client reads the log again from the start and sends back what is missing. When the account was deleted from the relay, the client stops with a message and sends nothing. Changing the relay address stops the running sync first, then starts over on the new relay.
 
-Synchronization runs at startup, every 5 minutes, 5 seconds after each change, as soon as the tab goes to the background, when it comes back to the foreground, when the network comes back, and on demand from the account menu at the bottom of the sidebar.
+**Versions**: a payload says which versions can read it (`compatibleFrom`). An older app that can read it ignores the fields and tables it does not know, never compacts that log, which would erase them for the others, and reads the log again once it is updated. When it cannot read it, it stops and asks for an update.
+
+**Live updates**: while the app is visible, it keeps a request open on each log, four at most, and reads a log as soon as it grows. Beyond four logs, they take turns of 5 seconds. A relay from before this feature is asked every 15 seconds instead. After a failure, the pause grows from 5 seconds to 5 minutes.
+
+Synchronization also runs at startup, every 5 minutes, 5 seconds after a personal change, less than a second after a change to a shared list, as soon as the tab goes to the background, when it comes back to the foreground, when the network comes back, and on demand from the account menu at the bottom of the sidebar.
 
 ## Shared lists
 
@@ -225,19 +231,22 @@ A **space** is a group of people who share one or more lists. It has its own ran
 - **Sharing a list** moves it, with its active subprojects, sections, tasks, subtasks and files, from the personal log to the log of the space. Rows get new ids there and the old ones are deleted. Archived subprojects stay personal. A list filed under another project becomes a top-level one.
 - **Moving things**: a task moved into or out of a shared list is re-created the same way. A project filed under a shared list becomes shared. A shared list cannot be filed under a personal project: stop sharing it first. **Stop sharing** leaves a personal copy to the person who does it and removes the list for the others.
 - **Archiving a shared list** archives it for everyone and moves its open tasks to the Inbox of the person who archives it.
-- **Reminders, focus and places** on a shared task stay personal. They travel in the personal log only.
+- **Reminders, focus and places** on a shared task stay personal. They travel in the personal log only. When someone moves the due date of a shared task, for instance by completing one that repeats, everyone's reminder moves with it.
 - **Invitation**: a link such as `https://<relay>/join#1.<secret>`. The part after `#` never reaches a server. The secret opens a small encrypted log that holds the space key, the space name, the name of the inviter and an expiry date (7 days by default, 90 at most). A link works for several people until it expires, is revoked, or a member is removed.
 - **Joining** needs no account on a relay: the space keeps its own address. The same person can join from several devices and appears once.
 - **Removing a member** creates a new key and a new log. The new key is sealed for each remaining member with X25519, HKDF-SHA-256 and AES-256-GCM, and announced in the old log. The others follow at their next sync and keep the changes they made offline.
 - **Leaving** erases the space from your devices. The others keep everything.
 
-A relay with closed signups refuses new logs, so it can refuse new spaces and invitations. The web app served by one relay can only join a space on another relay if that relay lists its origin in `ALLOWED_ORIGINS`.
+On a relay with closed signups, an existing account vouches for the logs it opens: spaces, invitations and changes of key. The app tells the relay which account vouches only after a first refusal, and never tells the relay of someone else. A person without an account there can join and take part, but cannot create a space, invite or remove anyone.
+
+The web app served by a relay reaches that relay only, because of its Content Security Policy. To join a space on another relay, use the web app of that relay, a desktop or mobile app, or the static build, whose origin the relay must list in `ALLOWED_ORIGINS`.
 
 ### What the relay learns
 
 The relay cannot read names, lists, tasks, members or keys. It can see:
 
 - one log per space, one per invitation, one per person who invites, and one per remaining member when someone is removed;
+- on a relay with closed signups, which account vouched for a new log, at the moment it is created (it is not stored);
 - the IP address, time and size of each request, and so roughly how many devices use a space, when they are active and how much they write;
 - which logs are used from the same address, and so which accounts probably belong to the same group.
 

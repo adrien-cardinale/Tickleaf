@@ -2,7 +2,7 @@ import { RefreshCw } from "lucide-react"
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { labels } from "@/lib/labels"
 import { describeSyncState, describeSyncStatus } from "@/lib/sync/sync-labels"
-import { isSyncConfigured, syncNow, useSyncState } from "@/lib/sync/sync-store"
+import { canSynchronize, syncNow, useSyncState } from "@/lib/sync/sync-store"
 import { cn } from "@/lib/utils"
 import { SyncStatusIcon } from "./sync-status-icon"
 
@@ -21,7 +21,7 @@ export function SyncIndicator({ className }: { className?: string }) {
 
 export function SyncMenuItems() {
   const state = useSyncState()
-  if (!isSyncConfigured(state)) return null
+  if (!canSynchronize(state)) return null
   return (
     <>
       <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">

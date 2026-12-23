@@ -342,13 +342,32 @@ describe("nouvel import", () => {
     expect(await livingTasks()).toHaveLength(2)
   })
 
-  test("sans horloges, garde toute la tâche modifiée dans Tickleaf", async () => {
+  for (const [name, clocksOf] of [
+    ["sans horloges", () => ({})],
+    ["modifiée par une version sans horloges", (updatedAt: string) => ({ "*": updatedAt })],
+  ] as const) {
+    test(`${name}, garde toute la tâche modifiée dans Tickleaf`, async () => {
+      const graph = graphOf(account([], [fakeTask("t1", { title: "Avant" })]))
+      await run(graph)
+      const { id } = await titled("Avant")
+      await updateTask(db, id, { due: "2030-01-01" })
+      const [edited] = await db.select().from(tasks).where(eq(tasks.id, id))
+      // As received from such a version: a local edit always sets the clocks.
+      const received = { clocks: clocksOf(edited?.updatedAt ?? ""), syncVersion: 1 }
+      await db.update(tasks).set(received).where(eq(tasks.id, id))
+      changeAtMicrosoft(homeTasks(graph)[0], { title: "Chez eux" })
+      await run(graph)
+      expect(await livingTasks()).toMatchObject([{ title: "Avant", due: "2030-01-01" }])
+    })
+  }
+
+  test("suit un champ et garde l'autre, modifié dans Tickleaf", async () => {
     const graph = graphOf(account([], [fakeTask("t1", { title: "Avant" })]))
     await run(graph)
     await updateTask(db, (await titled("Avant")).id, { due: "2030-01-01" })
     changeAtMicrosoft(homeTasks(graph)[0], { title: "Chez eux" })
     await run(graph)
-    expect(await livingTasks()).toMatchObject([{ title: "Avant", due: "2030-01-01" }])
+    expect(await livingTasks()).toMatchObject([{ title: "Chez eux", due: "2030-01-01" }])
   })
 
   test("met à jour les étapes ajoutées, cochées et supprimées", async () => {

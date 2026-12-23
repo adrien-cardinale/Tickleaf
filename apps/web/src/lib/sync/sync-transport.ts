@@ -2,6 +2,7 @@ import type { Db } from "@tickleaf/db"
 import { z } from "zod"
 import type { Vault } from "@/lib/crypto/envelope"
 import { labels } from "@/lib/labels"
+import type { LogScope } from "./sync-tables"
 
 const REQUEST_TIMEOUT_MS = 15_000
 const LOG_TRANSFER_TIMEOUT_MS = 120_000
@@ -14,12 +15,25 @@ export type SyncConfig = {
   vault: Vault
   fetch: FetchLike
   access: DbAccess
+  /** The space whose log this is; absent or null for the personal log. */
+  spaceId?: LogScope
+  /** An account of the same relay, shown only when signups are closed, to open this log. */
+  sponsor?: Vault
   signal?: AbortSignal
   pushBatchSize?: number
+  pushBatchBytes?: number
   pullPageSize?: number
 }
 
-export type SyncErrorKind = "network" | "unauthorized" | "quota" | "server" | "unreadable"
+export type SyncErrorKind =
+  | "network"
+  | "unauthorized"
+  | "closed"
+  | "deleted"
+  | "quota"
+  | "server"
+  | "unreadable"
+  | "too-large"
 
 export class SyncError extends Error {
   constructor(
@@ -38,6 +52,8 @@ const pullResponseSchema = z.object({
   lastSeq: z.number().int().min(0).optional(),
   usedBytes: z.number().min(0).optional(),
   maxBytes: z.number().min(0).optional(),
+  /** Seconds the relay accepted to hold the request: absent on relays that cannot wait. */
+  wait: z.number().min(0).optional(),
 })
 
 const pushResponseSchema = z.object({
@@ -56,7 +72,12 @@ const STATUS_MESSAGES: Record<number, string> = {
   429: labels.sync.errors.tooManyRequests,
 }
 
-const STATUS_KINDS: Record<number, SyncErrorKind> = { 401: "unauthorized", 413: "quota" }
+const STATUS_KINDS: Record<number, SyncErrorKind> = {
+  401: "unauthorized",
+  403: "closed",
+  410: "deleted",
+  413: "quota",
+}
 
 async function serverMessageOf(response: Response): Promise<string> {
   try {
@@ -72,9 +93,13 @@ async function ensureOk(response: Response): Promise<void> {
   throw new SyncError(message, STATUS_KINDS[response.status] ?? "server")
 }
 
-export function authorizationOf(vault: Vault): string {
+function tokenOf(vault: Vault): string {
   const { userId, secret } = vault.credentials
-  return `Bearer ${userId}.${secret}`
+  return `${userId}.${secret}`
+}
+
+export function authorizationOf(vault: Vault): string {
+  return `Bearer ${tokenOf(vault)}`
 }
 
 function networkError(): SyncError {
@@ -130,14 +155,27 @@ async function requestJson<Schema extends z.ZodType>(
   return parsed.data
 }
 
-export function fetchLogPage(config: SyncConfig, since: number, limit: number): Promise<LogPage> {
-  return requestJson(config, `/api/log?since=${since}&limit=${limit}`, { method: "GET" }, pullResponseSchema)
+export function fetchLogPage(config: SyncConfig, since: number, limit: number, waitSeconds?: number): Promise<LogPage> {
+  const wait = waitSeconds === undefined ? "" : `&wait=${waitSeconds}`
+  return requestJson(config, `/api/log?since=${since}&limit=${limit}${wait}`, { method: "GET" }, pullResponseSchema)
+}
+
+function isSignupRefusal(error: unknown): boolean {
+  return error instanceof SyncError && error.kind === "closed"
 }
 
 export async function appendToLog(config: SyncConfig, plain: string, snapshot: boolean): Promise<AcceptedEntry> {
   const data = await config.vault.encryptText(plain)
-  const body = JSON.stringify(snapshot ? { data, snapshot } : { data })
-  return requestJson(config, "/api/log", { method: "POST", body }, pushResponseSchema)
+  const append = (sponsor?: string) => {
+    const body = JSON.stringify({ data, snapshot: snapshot || undefined, sponsor })
+    return requestJson(config, "/api/log", { method: "POST", body }, pushResponseSchema)
+  }
+  try {
+    return await append()
+  } catch (error) {
+    if (!config.sponsor || !isSignupRefusal(error)) throw error
+    return append(tokenOf(config.sponsor))
+  }
 }
 
 export async function deleteLogThrough(config: SyncConfig, seq: number): Promise<void> {

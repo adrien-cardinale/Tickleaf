@@ -131,7 +131,9 @@ describe("partage d’une liste", () => {
     const task = await newTask(project.id)
     const source = { provider: "microsoft-todo", id: "AAMk", importedAt: "2026-12-01T00:00:00.000Z" } as const
     const clocks = { title: "2026-12-02T00:00:00.000Z", reminderAt: "2026-12-03T00:00:00.000Z" }
-    await db.update(tasks).set({ source, clocks, reminderAt: REMINDER }).where(eq(tasks.id, task.id))
+    // As received from another device: a local edit never moves a clock back.
+    const received = { source, clocks, reminderAt: REMINDER, syncVersion: 1 }
+    await db.update(tasks).set(received).where(eq(tasks.id, task.id))
     await shareProject(db, project.id, spaceId)
     const copy = await rowOf((await onlyTask()).id)
     expect(copy.source).toEqual(source)
