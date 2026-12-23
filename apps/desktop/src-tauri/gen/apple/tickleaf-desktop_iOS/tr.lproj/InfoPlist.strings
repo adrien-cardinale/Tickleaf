@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Tickleaf diğer cihazınızdaki QR kodu tarar ve bir göreve eklediğiniz fotoğrafları çeker.";
+"NSMicrophoneUsageDescription" = "Tickleaf bir göreve eklediğiniz videoların sesini kaydeder.";
+"NSLocationWhenInUseUsageDescription" = "Tickleaf yakınınızdaki görevleri gösterir ve bir görevin yerini doldurur.";
+"NSLocalNetworkUsageDescription" = "Tickleaf, ev ağınızda çalışan kendi sunucunuzla eşitleme yapar.";
+"NSPhotoLibraryAddUsageDescription" = "Tickleaf, kaydetmeyi seçtiğiniz resmi fotoğraf arşivinize kaydeder.";

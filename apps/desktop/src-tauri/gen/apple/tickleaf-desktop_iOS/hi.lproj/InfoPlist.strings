@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Tickleaf आपके दूसरे डिवाइस का QR कोड स्कैन करता है और वे तस्वीरें खींचता है जिन्हें आप टास्क से जोड़ते हैं।";
+"NSMicrophoneUsageDescription" = "Tickleaf उन वीडियो की आवाज़ रिकॉर्ड करता है जिन्हें आप टास्क से जोड़ते हैं।";
+"NSLocationWhenInUseUsageDescription" = "Tickleaf आपके आस-पास के टास्क दिखाता है और टास्क की जगह भरता है।";
+"NSLocalNetworkUsageDescription" = "Tickleaf आपके अपने सर्वर से सिंक करता है, जब वह आपके घर के नेटवर्क पर चलता है।";
+"NSPhotoLibraryAddUsageDescription" = "Tickleaf तस्वीर को आपकी फ़ोटो लाइब्रेरी में सेव करता है, जब आप उसे सेव करना चुनते हैं।";

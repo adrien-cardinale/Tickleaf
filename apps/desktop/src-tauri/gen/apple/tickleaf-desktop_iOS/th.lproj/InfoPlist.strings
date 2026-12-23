@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Tickleaf สแกน QR โค้ดของอุปกรณ์อีกเครื่องของคุณ และถ่ายรูปที่คุณแนบกับงาน";
+"NSMicrophoneUsageDescription" = "Tickleaf บันทึกเสียงของวิดีโอที่คุณแนบกับงาน";
+"NSLocationWhenInUseUsageDescription" = "Tickleaf แสดงงานที่อยู่ใกล้คุณและเติมสถานที่ของงาน";
+"NSLocalNetworkUsageDescription" = "Tickleaf ซิงค์กับเซิร์ฟเวอร์ของคุณเองเมื่อเซิร์ฟเวอร์ทำงานในเครือข่ายที่บ้านของคุณ";
+"NSPhotoLibraryAddUsageDescription" = "Tickleaf บันทึกรูปภาพลงในคลังรูปภาพของคุณเมื่อคุณเลือกบันทึกรูปนั้น";

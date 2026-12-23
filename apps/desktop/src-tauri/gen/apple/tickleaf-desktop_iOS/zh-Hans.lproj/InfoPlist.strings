@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Tickleaf 用相机扫描你另一台设备上的 QR 码，并拍摄你要附加到任务的照片。";
+"NSMicrophoneUsageDescription" = "Tickleaf 用麦克风录制你附加到任务的视频的声音。";
+"NSLocationWhenInUseUsageDescription" = "Tickleaf 用你的位置显示附近的任务，并填写任务的地点。";
+"NSLocalNetworkUsageDescription" = "当你自己的服务器在家庭网络中运行时，Tickleaf 会与它同步。";
+"NSPhotoLibraryAddUsageDescription" = "当你选择存储图片时，Tickleaf 会将其存入你的照片图库。";

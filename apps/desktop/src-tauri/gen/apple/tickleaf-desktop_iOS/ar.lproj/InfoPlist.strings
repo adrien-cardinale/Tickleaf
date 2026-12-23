@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "يمسح Tickleaf رمز QR الظاهر على جهازك الآخر، ويلتقط الصور التي ترفقها بمهمة.";
+"NSMicrophoneUsageDescription" = "يسجّل Tickleaf صوت مقاطع الفيديو التي ترفقها بمهمة.";
+"NSLocationWhenInUseUsageDescription" = "يعرض Tickleaf المهام القريبة منك ويملأ مكان المهمة.";
+"NSLocalNetworkUsageDescription" = "يزامن Tickleaf مهامك مع خادمك الخاص عندما يعمل على شبكتك المنزلية.";
+"NSPhotoLibraryAddUsageDescription" = "يحفظ Tickleaf صورة في مكتبة صورك عندما تختار حفظها.";

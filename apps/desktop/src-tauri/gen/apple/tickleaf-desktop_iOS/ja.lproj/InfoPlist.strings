@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "ほかのデバイスのQRコードをスキャンし、タスクに添付する写真を撮るために使います。";
+"NSMicrophoneUsageDescription" = "タスクに添付する動画の音声を録音するために使います。";
+"NSLocationWhenInUseUsageDescription" = "近くのタスクを表示し、タスクの場所を入力するために使います。";
+"NSLocalNetworkUsageDescription" = "自宅のネットワークで動いている自分のサーバーと同期するために使います。";
+"NSPhotoLibraryAddUsageDescription" = "保存を選んだ画像を写真ライブラリに追加するために使います。";

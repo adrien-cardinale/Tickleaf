@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "O Tickleaf lê o código QR do seu outro dispositivo e tira as fotos que você anexa a uma tarefa.";
+"NSMicrophoneUsageDescription" = "O Tickleaf grava o som dos vídeos que você anexa a uma tarefa.";
+"NSLocationWhenInUseUsageDescription" = "O Tickleaf mostra as tarefas perto de você e preenche o local de uma tarefa.";
+"NSLocalNetworkUsageDescription" = "O Tickleaf sincroniza com o seu próprio servidor quando ele funciona na rede da sua casa.";
+"NSPhotoLibraryAddUsageDescription" = "O Tickleaf salva uma imagem na sua fototeca quando você escolhe salvá-la.";

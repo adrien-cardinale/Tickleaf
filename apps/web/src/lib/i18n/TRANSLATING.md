@@ -75,7 +75,8 @@ localStorage.setItem("tickleaf.language", "ar-XB") // 40 % longer, right to left
 
 4. `bun run i18n:register`, then `bun run i18n:check <code>` until there is no error. Look at each warning: "same as English" is right for `Status` in German, wrong for a forgotten text.
 5. `bun run typecheck` and `bun run test`.
-6. Open the app in the language at 390 and 1366 pixels: today, a task, a repeat, the settings.
+6. Translate the permission texts of iOS in `apps/desktop/src-tauri/gen/apple/tickleaf-desktop_iOS/<code>.lproj/InfoPlist.strings`, with the words of the language file. iOS also offers the languages that have this folder, and only those.
+7. Open the app in the language at 390 and 1366 pixels: today, a task, a repeat, the settings.
 
 Nothing else to change: the picker offers every registered language, and only the chosen one is downloaded.
 

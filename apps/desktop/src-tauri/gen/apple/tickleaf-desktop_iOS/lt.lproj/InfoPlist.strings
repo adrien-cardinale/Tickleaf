@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Tickleaf nuskaito kito jūsų įrenginio QR kodą ir fotografuoja nuotraukas, kurias pridedate prie užduoties.";
+"NSMicrophoneUsageDescription" = "Tickleaf įrašo vaizdo įrašų, kuriuos pridedate prie užduoties, garsą.";
+"NSLocationWhenInUseUsageDescription" = "Tickleaf rodo netoli jūsų esančias užduotis ir užpildo užduoties vietą.";
+"NSLocalNetworkUsageDescription" = "Tickleaf sinchronizuoja su jūsų pačių serveriu, kai jis veikia jūsų namų tinkle.";
+"NSPhotoLibraryAddUsageDescription" = "Tickleaf įrašo paveikslėlį į jūsų nuotraukų biblioteką, kai pasirenkate jį įrašyti.";

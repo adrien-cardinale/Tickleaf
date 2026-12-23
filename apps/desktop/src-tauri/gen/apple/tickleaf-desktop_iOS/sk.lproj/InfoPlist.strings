@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Tickleaf skenuje QR kód z vášho druhého zariadenia a robí fotky, ktoré pripojíte k úlohe.";
+"NSMicrophoneUsageDescription" = "Tickleaf nahráva zvuk videí, ktoré pripojíte k úlohe.";
+"NSLocationWhenInUseUsageDescription" = "Tickleaf ukazuje úlohy vo vašom okolí a vypĺňa miesto úlohy.";
+"NSLocalNetworkUsageDescription" = "Tickleaf sa synchronizuje s vaším vlastným serverom, keď beží vo vašej domácej sieti.";
+"NSPhotoLibraryAddUsageDescription" = "Tickleaf uloží obrázok do vašej knižnice fotiek, keď zvolíte jeho uloženie.";

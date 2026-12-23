@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Tickleaf mengimbas kod QR pada peranti anda yang satu lagi dan mengambil foto yang anda lampirkan pada tugasan.";
+"NSMicrophoneUsageDescription" = "Tickleaf merakam bunyi video yang anda lampirkan pada tugasan.";
+"NSLocationWhenInUseUsageDescription" = "Tickleaf menunjukkan tugasan berdekatan anda dan mengisi tempat bagi tugasan.";
+"NSLocalNetworkUsageDescription" = "Tickleaf menyegerak dengan pelayan anda sendiri apabila pelayan itu berjalan pada rangkaian rumah anda.";
+"NSPhotoLibraryAddUsageDescription" = "Tickleaf menyimpan gambar ke pustaka foto anda apabila anda memilih untuk menyimpannya.";

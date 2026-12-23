@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "A Tickleaf beolvassa a másik eszközöd QR-kódját, és elkészíti a képeket, amelyeket egy feladathoz csatolsz.";
+"NSMicrophoneUsageDescription" = "A Tickleaf rögzíti a feladathoz csatolt videók hangját.";
+"NSLocationWhenInUseUsageDescription" = "A Tickleaf megmutatja a közeledben lévő feladatokat, és kitölti egy feladat helyét.";
+"NSLocalNetworkUsageDescription" = "A Tickleaf a saját szervereddel szinkronizál, amikor az az otthoni hálózatodon fut.";
+"NSPhotoLibraryAddUsageDescription" = "A Tickleaf képet ment a fotókönyvtáradba, amikor a mentését választod.";
