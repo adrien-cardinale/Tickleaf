@@ -1,4 +1,4 @@
-import { clockOf, DEFAULT_CLOCK } from "@tickleaf/core"
+import { clockOf, DEFAULT_CLOCK, type ImportSource, isIsoDate } from "@tickleaf/core"
 import { type Db, type PERSONAL_FIELDS, type TaskRow, taskOverlays, tasks } from "@tickleaf/db"
 import { and, eq, isNotNull, isNull } from "@tickleaf/db/orm"
 import { observeUpdate } from "../services/clock"
@@ -20,10 +20,25 @@ type RowOutcome = "applied" | "unchanged" | "ignored"
 
 // Same limit on every device, whatever its clock. Past the year 9999, no version reads the dates that would follow.
 const LATEST_CLOCK = Date.parse("9000-01-01T00:00:00.000Z")
+const LATEST_DAY = "9000-01-01"
+
+// Merging copies derives the clocks of a row from these.
+function sourceDates(source: ImportSource | null | undefined): (string | null | undefined)[] {
+  if (!source) return []
+  const { importedAt, createdAt, updatedAt, fullReadAt, mergedSince, settled = {} } = source
+  const settledAt = Object.values(settled).flatMap(({ clock, editedAt }) => [clock, editedAt])
+  return [importedAt, createdAt, updatedAt, fullReadAt, mergedSince, ...settledAt]
+}
+
+// Reminders follow the due date, in the personal log too, and the screens can't show a day that does not exist.
+function isUnusableDay(due: unknown): boolean {
+  return typeof due === "string" && !(isIsoDate(due) && due < LATEST_DAY)
+}
 
 // Anyone in a space can send such dates: the row is dropped rather than letting it freeze its fields for all.
-function isAbsurd({ createdAt, updatedAt, clocks }: MergeableRow): boolean {
-  return [createdAt, updatedAt, ...Object.values(clocks)].some((clock) => Date.parse(clock) >= LATEST_CLOCK)
+function isAbsurd({ createdAt, updatedAt, clocks, due, source }: MergeableRow): boolean {
+  const dates = [createdAt, updatedAt, ...Object.values(clocks), ...sourceDates(source as ImportSource | null)]
+  return isUnusableDay(due) || dates.some((date) => Date.parse(date ?? "") >= LATEST_CLOCK)
 }
 
 /** Row-level rule of the versions without field clocks. Nothing uses it any more: see mergeRows. */

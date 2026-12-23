@@ -678,6 +678,38 @@ describe("membre malveillant ou défaillant", () => {
     expect(await titlesOf(bo)).toContain("Lait entier")
   })
 
+  test.each(["9999-12-31", "bientôt"])("une échéance « %s » n’atteint pas le journal personnel", async (due) => {
+    const { ana, mallory, space } = await family()
+    const pain = (await taskNamed(ana, "Pain")).id
+    const reminderAt = "2026-12-30T20:00:00.000Z"
+    const schedule = { due: "2026-12-30", dueTime: "10:00" }
+    await updateTask(ana.db, pain, { ...schedule, reminderAt })
+    await syncAll(ana, mallory)
+    const row = await taskNamed(mallory, "Pain")
+    const changes = { due, dueTime: "23:59", updatedAt: "2090-01-01T00:00:00.000Z" }
+    const clocks = { due: changes.updatedAt, dueTime: changes.updatedAt }
+    await (await spaceLog(mallory, space)).append({ tasks: [{ ...row, ...changes, clocks }] })
+    await addTask(mallory, "Œufs")
+    await syncAll(mallory, ana)
+    expect(await titlesOf(ana)).toContain("Œufs")
+    expect(await taskNamed(ana, "Pain")).toMatchObject({ ...schedule, reminderAt })
+    const tablet = await person("Ana", { masterKey: ana.masterKey })
+    await syncAll(tablet)
+    expect(await titlesOf(tablet)).toContain("Pain")
+  })
+
+  test("une date d’import de la fin des temps n’entre pas dans les horloges d’une fusion", async () => {
+    const { ana, mallory, space } = await family()
+    const row = await taskNamed(mallory, "Pain")
+    const source = { provider: "microsoft-todo", id: "t", importedAt: "9999-12-31T23:59:59.999Z" }
+    const updatedAt = "2090-01-01T00:00:00.000Z"
+    await (await spaceLog(mallory, space)).append({
+      tasks: [{ ...row, source, updatedAt, clocks: { "*": updatedAt } }],
+    })
+    await syncDevice(ana)
+    expect((await taskNamed(ana, "Pain")).source).toBeNull()
+  })
+
   test("ne laisse aucun état d’un espace quitté", async () => {
     const { bo, space } = await family()
     await leaveSpace(bo.access, bo.remote, space.id)
