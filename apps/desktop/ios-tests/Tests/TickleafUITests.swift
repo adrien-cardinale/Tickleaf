@@ -53,7 +53,7 @@ final class TickleafUITests: XCTestCase {
     quickAddField.typeText("\(taskTitle) \(clockTime(due))\n")
     closeQuickAdd()
     taskRow(taskTitle).tap()
-    tap("Reminder")
+    tapField("Reminder")
     tap("At the due time")
     let allow = springboard.buttons["Allow"]
     if allow.waitForExistence(timeout: 20) {
@@ -61,6 +61,7 @@ final class TickleafUITests: XCTestCase {
       allow.tap()
     }
     XCTAssertTrue(element("At the due time").waitForNonExistence(timeout: 15), "The list of reminders stays open")
+    expect(field("Reminder", value: "At the due time"))
     capture("4-task-detail")
 
     XCUIDevice.shared.press(.home)
@@ -146,12 +147,24 @@ final class TickleafUITests: XCTestCase {
     app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
   }
 
+  /// VoiceOver reads the name of a field, then its chosen value.
+  private func field(_ name: String, value: String = "") -> XCUIElement {
+    app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "\(name) \(value)")).firstMatch
+  }
+
   private func expect(_ element: XCUIElement, timeout: TimeInterval = 15, line: UInt = #line) {
     XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing: \(element)", line: line)
   }
 
   private func tap(_ label: String, line: UInt = #line) {
-    let target = element(label)
+    tap(element(label), line: line)
+  }
+
+  private func tapField(_ name: String, line: UInt = #line) {
+    tap(field(name), line: line)
+  }
+
+  private func tap(_ target: XCUIElement, line: UInt) {
     expect(target, timeout: 60, line: line)
     for _ in 0..<5 where !target.isHittable { app.swipeUp() }
     target.tap()

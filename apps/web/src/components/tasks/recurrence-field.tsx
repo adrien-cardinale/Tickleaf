@@ -27,12 +27,13 @@ export function RecurrenceField({ task }: { task: Task }) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor="task-recurrence" className="text-xs text-muted-foreground">
+      <Label id="task-recurrence-label" htmlFor="task-recurrence" className="text-xs text-muted-foreground">
         {labels.detail.fieldRecurrence}
       </Label>
       <Select value={currentOptionKey(task) ?? NONE} onValueChange={choose}>
         <SelectTrigger
           id="task-recurrence"
+          labelId="task-recurrence-label"
           className="h-auto! min-h-9 w-full whitespace-normal pointer-coarse:min-h-11 *:data-[slot=select-value]:text-clip *:data-[slot=select-value]:text-start"
         >
           <SelectValue />

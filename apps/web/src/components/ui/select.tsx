@@ -15,22 +15,40 @@ function SelectGroup({
   return <SelectPrimitive.Group data-slot="select-group" {...props} />
 }
 
+const ValueIdContext = React.createContext<string | undefined>(undefined)
+
 function SelectValue({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Value>) {
-  return <SelectPrimitive.Value data-slot="select-value" {...props} />
+  const id = React.useContext(ValueIdContext)
+  return <SelectPrimitive.Value id={id} data-slot="select-value" {...props} />
 }
 
+type SelectTriggerName =
+  | { labelId: string; "aria-label"?: never }
+  | { labelId?: never; "aria-label": string }
+
+// WebKit sur iOS n'annonce pas la valeur d'un role="combobox" : le nom du bouton porte le libellé, puis la valeur choisie.
 function SelectTrigger({
   className,
   size = "default",
   children,
+  id,
+  labelId,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
+}: Omit<React.ComponentProps<typeof SelectPrimitive.Trigger>, "aria-label" | "aria-labelledby"> & {
   size?: "sm" | "default"
-}) {
+} & SelectTriggerName) {
+  const ownId = React.useId()
+  const triggerId = id ?? ownId
+  const valueId = `${ownId}-value`
   return (
     <SelectPrimitive.Trigger
+      id={triggerId}
+      role="button"
+      aria-haspopup="listbox"
+      aria-autocomplete={undefined}
+      aria-labelledby={`${labelId ?? triggerId} ${valueId}`}
       data-slot="select-trigger"
       data-size={size}
       className={cn(
@@ -39,7 +57,7 @@ function SelectTrigger({
       )}
       {...props}
     >
-      {children}
+      <ValueIdContext.Provider value={valueId}>{children}</ValueIdContext.Provider>
       <SelectPrimitive.Icon asChild>
         <ChevronDownIcon className="size-4" />
       </SelectPrimitive.Icon>
