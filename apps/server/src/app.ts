@@ -4,6 +4,7 @@ import { cors } from "hono/cors"
 import { HTTPException } from "hono/http-exception"
 import { rateLimit } from "./rate-limit"
 import { createAccountRoutes } from "./routes/account"
+import { createFileRoutes } from "./routes/files"
 import { healthRoutes } from "./routes/health"
 import { createLogRoutes } from "./routes/log"
 import type { Store } from "./store"
@@ -17,7 +18,7 @@ export type AppDeps = {
 
 const MAX_BODY_BYTES = 9 * 1024 * 1024
 const BODY_TOO_LARGE = "Requête trop volumineuse (9 Mo maximum)"
-const CORS_METHODS = ["GET", "POST", "DELETE"]
+const CORS_METHODS = ["GET", "POST", "PUT", "DELETE"]
 const CORS_HEADERS = ["Authorization", "Content-Type"]
 
 // À placer après la limite de débit : bodyLimit remplace la requête brute, qui sert à Bun pour donner l'adresse du client.
@@ -45,5 +46,6 @@ export function createApi({ store, rateLimitPerMinute = 0, trustProxy = false, a
     .use(limitBody)
     .route("/health", healthRoutes)
     .route("/log", createLogRoutes({ store }))
+    .route("/files", createFileRoutes(store))
     .route("/account", createAccountRoutes(store))
 }

@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query"
 import { todayIso } from "@tickleaf/core"
 import { changeAccount } from "@/lib/account/accounts"
 import { openActiveAccount } from "@/lib/crypto/onboarding"
+import { startFileSync } from "@/lib/files/file-sync-store"
 import { guardWindowClose } from "@/lib/local-db/close-guard"
 import { setLocalDatabase } from "@/lib/local-db/current-database"
 import { openLocalDb } from "@/lib/local-db/open-local-db"
@@ -29,6 +30,7 @@ export function bootApp(queryClient: QueryClient): Promise<void> {
   booted ??= openDatabase()
     .then(() => {
       startSyncScheduler(queryClient)
+      startFileSync()
       restoreMcpServer(queryClient)
     })
     .catch((error: unknown) => {

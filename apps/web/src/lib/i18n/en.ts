@@ -695,6 +695,20 @@ export const en: Dictionary = {
     dueTimeWithoutDate: "A due time needs a due date",
     taskNotFound: (id: string) => `Task ${id} not found`,
   },
+  files: {
+    unnamed: "File",
+    errors: {
+      unsupported:
+        "The server does not support files yet. They stay on the device where they were added until the server is updated.",
+      quota: "Not enough space left on the server for files. They stay on the device where they were added.",
+      waiting: "Files will be sent after the first synchronization of your tasks.",
+      missing: "This file is not available yet. A device that has it must send it first.",
+      corrupt: "This file arrived damaged or altered. It was not opened.",
+      storageFull: "Not enough space left on this device to save the file.",
+      tooLarge: (maxMegabytes: number) => `File too large: ${maxMegabytes} MB at most.`,
+      interrupted: "Transfer interrupted. It will resume later.",
+    },
+  },
   accounts: {
     defaultLabel: (n: number) => `Account ${n}`,
     switcher: "Switch account",
