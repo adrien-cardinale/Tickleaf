@@ -277,6 +277,17 @@ describe("groupe dont je ne fais plus partie", () => {
       }
     })
 
+    test("une tâche supprimée dans le groupe ne revient pas par l’appareil qui ne l’a pas su", async () => {
+      const { ana, bo, tablet } = await twoDevices()
+      await deleteTask(ana.db, (await taskNamed(ana, "Pain")).id)
+      await syncAll(ana, bo)
+      await remove(ana, "Bo")
+      await syncAll(bo, tablet)
+      await answer(bo, true)
+      await syncAll(bo, tablet, bo)
+      for (const device of [bo, tablet]) expect(await titlesOf(device)).toEqual(["Lait"])
+    })
+
     test("ce qui a été fait dans la copie depuis n’est pas défait", async () => {
       const { ana, bo, tablet } = await twoDevices()
       await addTask(tablet, "Œufs")

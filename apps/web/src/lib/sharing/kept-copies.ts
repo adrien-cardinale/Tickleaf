@@ -21,7 +21,7 @@ function copyIdsFrom(seed: string): CopyId {
   }
 }
 
-/** Personal copies of what was set aside, archived lists, finished tasks and unsent deletions included. */
+/** Personal copies of what was set aside, archived lists, finished tasks and deletions included. */
 export async function keepCopies(db: Db, content: LeftSpaceContent, seed: string): Promise<void> {
   const copyIdOf = copyIdsFrom(seed)
   const known = new Set([content.projects, content.sections, content.tasks].flatMap((rows) => rows.map(({ id }) => id)))

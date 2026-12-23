@@ -14,7 +14,7 @@ import {
   taskOverlays,
   tasks,
 } from "@tickleaf/db"
-import { and, asc, eq, inArray, isNotNull, isNull, notInArray, or } from "@tickleaf/db/orm"
+import { and, asc, eq, inArray, isNotNull, isNull, notInArray } from "@tickleaf/db/orm"
 import { deriveBytes, toHex } from "@/lib/crypto/envelope"
 import { newId, nowIso, touched } from "@/lib/services/clock"
 import { justAfter } from "@/lib/sync/sync-reminders"
@@ -60,15 +60,13 @@ async function withOverlays(db: Db, rows: readonly TaskRow[]): Promise<TaskRow[]
   })
 }
 
-// With what was deleted here and that nobody knows yet: a copy kept on another device must lose it too.
+// With what was deleted: another of my devices may not have heard of it, and would bring it back in the copy.
 async function contentOf(db: Db, spaceId: string): Promise<LeftSpaceContent> {
-  const wanted = (table: typeof projects | typeof sections | typeof tasks | typeof attachments) =>
-    and(eq(table.spaceId, spaceId), or(isNull(table.deletedAt), isNull(table.syncVersion)))
   return {
-    projects: await db.select().from(projects).where(wanted(projects)),
-    sections: await db.select().from(sections).where(wanted(sections)),
-    tasks: await withOverlays(db, await db.select().from(tasks).where(wanted(tasks))),
-    attachments: await db.select().from(attachments).where(wanted(attachments)),
+    projects: await db.select().from(projects).where(eq(projects.spaceId, spaceId)),
+    sections: await db.select().from(sections).where(eq(sections.spaceId, spaceId)),
+    tasks: await withOverlays(db, await db.select().from(tasks).where(eq(tasks.spaceId, spaceId))),
+    attachments: await db.select().from(attachments).where(eq(attachments.spaceId, spaceId)),
   }
 }
 
