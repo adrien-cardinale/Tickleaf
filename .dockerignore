@@ -9,3 +9,7 @@ data
 **/dist-desktop
 apps/desktop/src-tauri/target
 apps/desktop/src-tauri/gen
+**/*.key
+**/*.key.pub
+**/*.jks
+**/keystore.properties

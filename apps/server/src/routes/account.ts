@@ -1,14 +1,15 @@
 import { Hono } from "hono"
 import { parseCredentials } from "../auth"
 import type { Store } from "../store"
+import { UNAUTHORIZED } from "./log"
 
 export function createAccountRoutes(store: Store) {
   return new Hono().delete("/", async (c) => {
     const credentials = await parseCredentials(c.req.header("Authorization"))
-    if (!credentials || store.check(credentials.userId, credentials.secretHash) !== "ok") {
-      return c.json({ error: "Identifiants invalides" }, 401)
-    }
-    store.deleteUser(credentials.userId)
+    if (!credentials) return c.json({ error: UNAUTHORIZED }, 401)
+    const access = store.check(credentials.userId, credentials.secretHash)
+    if (access === "unauthorized" || access === "unknown") return c.json({ error: UNAUTHORIZED }, 401)
+    if (access === "ok") store.deleteUser(credentials.userId)
     return c.body(null, 204)
   })
 }

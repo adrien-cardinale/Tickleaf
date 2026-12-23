@@ -1,4 +1,5 @@
 import { Hono, type MiddlewareHandler } from "hono"
+import { bodyLimit } from "hono/body-limit"
 import { cors } from "hono/cors"
 import { HTTPException } from "hono/http-exception"
 import { rateLimit } from "./rate-limit"
@@ -7,17 +8,30 @@ import { healthRoutes } from "./routes/health"
 import { createLogRoutes } from "./routes/log"
 import type { Store } from "./store"
 
-export type AppDeps = { store: Store; rateLimitPerMinute?: number; allowedOrigins?: string[] }
+export type AppDeps = {
+  store: Store
+  rateLimitPerMinute?: number
+  trustProxy?: boolean
+  allowedOrigins?: string[]
+}
 
+const MAX_BODY_BYTES = 9 * 1024 * 1024
+const BODY_TOO_LARGE = "Requête trop volumineuse (9 Mo maximum)"
 const CORS_METHODS = ["GET", "POST", "DELETE"]
 const CORS_HEADERS = ["Authorization", "Content-Type"]
+
+// À placer après la limite de débit : bodyLimit remplace la requête brute, qui sert à Bun pour donner l'adresse du client.
+const limitBody = bodyLimit({
+  maxSize: MAX_BODY_BYTES,
+  onError: (c) => c.json({ error: BODY_TOO_LARGE }, 413),
+})
 
 function corsFor(allowedOrigins: string[]): MiddlewareHandler {
   if (allowedOrigins.length === 0) return (_c, next) => next()
   return cors({ origin: allowedOrigins, allowMethods: CORS_METHODS, allowHeaders: CORS_HEADERS })
 }
 
-export function createApi({ store, rateLimitPerMinute = 0, allowedOrigins = [] }: AppDeps) {
+export function createApi({ store, rateLimitPerMinute = 0, trustProxy = false, allowedOrigins = [] }: AppDeps) {
   return new Hono()
     .basePath("/api")
     .onError((error, c) => {
@@ -27,7 +41,8 @@ export function createApi({ store, rateLimitPerMinute = 0, allowedOrigins = [] }
     })
     .notFound((c) => c.json({ error: "Ressource introuvable" }, 404))
     .use(corsFor(allowedOrigins))
-    .use(rateLimit(rateLimitPerMinute))
+    .use(rateLimit({ limit: rateLimitPerMinute, trustProxy }))
+    .use(limitBody)
     .route("/health", healthRoutes)
     .route("/log", createLogRoutes({ store }))
     .route("/account", createAccountRoutes(store))

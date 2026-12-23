@@ -47,7 +47,7 @@ The public site under `site/` comes in both languages too: English at the root, 
 docker compose up -d --build
 ```
 
-Open `http://localhost:3000`. The image builds the web UI, then starts the relay with the server dependencies only. The relay database lives in the `tickleaf-data` volume, mounted on `/app/data`.
+Open `http://localhost:3002`. The image builds the web UI, then starts the relay with the server dependencies only. The relay database lives in the `tickleaf-data` volume, mounted on `/app/data`.
 
 Without Compose:
 
@@ -103,8 +103,29 @@ Every variable has a default. Copy `.env.example` to `.env` to change them in de
 | `ALLOW_SIGNUP` | `true` | `false` refuses any new key. Set it to `false` once your devices are connected. |
 | `STATIC_DIR` | `apps/web/dist` | Web build folder to serve. |
 | `MAX_USER_BYTES` | 512 MiB | Log quota per key. `0` disables the quota. |
-| `RATE_LIMIT_PER_MINUTE` | `300` | Requests per minute and per client. `0` disables the limit. |
+| `MAX_TOTAL_BYTES` | 10 GiB | Database size limit for all keys together. `0` disables it. |
+| `RATE_LIMIT_PER_MINUTE` | `300` | Requests per minute and per client IP address. IPv6 clients are counted per /64 network. `0` disables the limit. |
+| `TRUST_PROXY` | `false` | `true` reads the client address from the last `X-Forwarded-For` entry. |
 | `ALLOWED_ORIGINS` | empty | Allowed CORS origins, comma-separated. Needed for a static build hosted elsewhere. |
+
+### Closing signups
+
+Signups are open by default, because the first device creates its account on its first synchronization. While they are open, anyone who can reach the relay can create an account and use disk space.
+
+With Docker Compose, close them once your devices are connected:
+
+1. Create a `.env` file next to `docker-compose.yml` with the line `ALLOW_SIGNUP=false`.
+2. Run `docker compose up -d`.
+
+Existing accounts keep working, and new devices can still join them with the recovery key. Compose reads `MAX_USER_BYTES`, `MAX_TOTAL_BYTES`, `RATE_LIMIT_PER_MINUTE`, `TRUST_PROXY` and `ALLOWED_ORIGINS` from the same file.
+
+### Behind a reverse proxy
+
+Set `TRUST_PROXY=true` when a single reverse proxy sits in front of the relay and adds the client address to `X-Forwarded-For`. Without it, all clients share the proxy address and one rate limit. Keep it `false` when clients can reach the relay directly: they could forge the header.
+
+### Full relay
+
+`MAX_TOTAL_BYTES` counts the used pages of the database, indexes included. Past the limit, writes get a 413. Snapshots from existing accounts can exceed it by up to `MAX_USER_BYTES` (never more than twice `MAX_TOTAL_BYTES`), so that accounts can still compact their log. If the relay stays full, raise the limit or delete accounts. The files on disk can be slightly larger, because of the SQLite write-ahead log.
 
 ## Encryption model
 
@@ -124,11 +145,21 @@ All routes live under `/api`. `data` is the base64 of a sealed blob (8 MiB max p
 | Route | Description |
 |---|---|
 | `GET /api/health` | Returns `{ "status": "ok" }`. |
-| `POST /api/log` | Appends `{ "data" }` to the log and returns `{ "seq" }` (201). The first append from an unknown user id creates the account (403 if signups are closed); later appends need the matching secret (401 otherwise). 413 when the quota is reached. |
-| `GET /api/log?since=<seq>&limit=<n>` | Returns `{ entries: [{ seq, data }], cursor, hasMore }` for entries after `since`. `limit` defaults to 200 and is capped at 500; a page is also capped at 8 MiB. Call again with `cursor` while `hasMore` is `true`. |
-| `DELETE /api/account` | Deletes the account and its whole log (204). |
+| `POST /api/log` | Appends `{ "data", "snapshot"? }` to the log and returns `{ "seq", "logId" }` (201). The first append from an unknown user id creates the account (403 if signups are closed); later appends need the matching secret (401 otherwise). 413 when the account quota or the relay limit is reached. `"snapshot": true` doubles the account quota, so that a full account can still compact its log. |
+| `GET /api/log?since=<seq>&limit=<n>` | Returns `{ entries: [{ seq, data }], cursor, hasMore, logId, lastSeq, usedBytes, maxBytes }` for entries after `since`. `limit` defaults to 200 and is capped at 500; a page is also capped at 8 MiB. Call again with `cursor` while `hasMore` is `true`. An unknown user id gets an empty list and a `null` `logId`. |
+| `DELETE /api/log?through=<seq>` | Deletes the entries up to and including `through` (204). `through` must be lower than `lastSeq` (400 otherwise): the last entry always stays. |
+| `DELETE /api/account` | Deletes the account and its whole log (204). The relay keeps only the user id and the secret hash. Any later read or write with this key gets a 410, so another device cannot upload the data again. |
 
-The log is append-only, numbered per account with a gapless sequence (`seq`), stored in SQLite in WAL mode.
+- `seq` numbers the entries of each account. It always increases and is never reused. After a compaction, the log can start above 1.
+- `logId` is a random identifier created with the account. A different value means that the relay lost or replaced the log.
+- `lastSeq` is the highest `seq` of the log, `0` when it is empty.
+- `usedBytes` is the size of the stored `data`. `maxBytes` is the account quota, `0` when it is disabled.
+
+The log lives in SQLite in WAL mode. A relay updated from an earlier version migrates its database on startup.
+
+## Content Security Policy
+
+The relay sends a Content Security Policy with the web app, and `tauri.conf.json` declares one for the desktop and Android apps. Scripts come from the app only. The external hosts are `tile.openstreetmap.org` (map tiles) and `nominatim.openstreetmap.org` (place search). A new external host must be added to `apps/server/src/security-headers.ts` and to `tauri.conf.json`.
 
 ## Synchronization
 

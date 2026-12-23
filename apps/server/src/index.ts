@@ -1,20 +1,17 @@
 import { Hono } from "hono"
-import { bodyLimit } from "hono/body-limit"
 import { HTTPException } from "hono/http-exception"
-import { secureHeaders } from "hono/secure-headers"
 import { createApi } from "./app"
 import { ConfigError, loadConfig } from "./config"
+import { securityHeaders } from "./security-headers"
 import { mountSpa } from "./static"
 import { openStore } from "./store"
-
-const MAX_BODY_BYTES = 9 * 1024 * 1024
-const BODY_TOO_LARGE = "Requête trop volumineuse (9 Mo maximum)"
 
 function start(): void {
   const config = loadConfig()
   const store = openStore(config.databasePath, {
     allowSignup: config.allowSignup,
     ...(config.maxUserBytes === undefined ? {} : { maxUserBytes: config.maxUserBytes }),
+    ...(config.maxTotalBytes === undefined ? {} : { maxTotalBytes: config.maxTotalBytes }),
   })
 
   const app = new Hono()
@@ -28,11 +25,15 @@ function start(): void {
   app.notFound((c) =>
     c.req.path.startsWith("/api") ? c.json({ error: "Ressource introuvable" }, 404) : c.text("404 Not Found", 404),
   )
-  app.use(secureHeaders())
-  app.use(bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json({ error: BODY_TOO_LARGE }, 413) }))
+  app.use(securityHeaders())
   app.route(
     "/",
-    createApi({ store, rateLimitPerMinute: config.rateLimitPerMinute, allowedOrigins: config.allowedOrigins }),
+    createApi({
+      store,
+      rateLimitPerMinute: config.rateLimitPerMinute,
+      trustProxy: config.trustProxy,
+      allowedOrigins: config.allowedOrigins,
+    }),
   )
   mountSpa(app, config.staticDir)
 

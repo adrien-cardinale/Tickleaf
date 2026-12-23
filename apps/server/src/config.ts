@@ -8,7 +8,9 @@ export type Config = {
   staticDir: string
   isProduction: boolean
   maxUserBytes: number | undefined
+  maxTotalBytes: number | undefined
   rateLimitPerMinute: number
+  trustProxy: boolean
   allowedOrigins: string[]
 }
 
@@ -72,9 +74,11 @@ export function loadConfig(): Config {
     staticDir: staticDir ? resolve(projectRoot, staticDir) : defaultStaticDir,
     isProduction: process.env.NODE_ENV === "production",
     maxUserBytes: parseNonNegativeInt("MAX_USER_BYTES", optionalEnv("MAX_USER_BYTES")),
+    maxTotalBytes: parseNonNegativeInt("MAX_TOTAL_BYTES", optionalEnv("MAX_TOTAL_BYTES")),
     rateLimitPerMinute:
       parseNonNegativeInt("RATE_LIMIT_PER_MINUTE", optionalEnv("RATE_LIMIT_PER_MINUTE")) ??
       DEFAULT_RATE_LIMIT_PER_MINUTE,
+    trustProxy: parseBoolean("TRUST_PROXY", optionalEnv("TRUST_PROXY"), false),
     allowedOrigins: parseOrigins(optionalEnv("ALLOWED_ORIGINS")),
   }
 }

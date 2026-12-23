@@ -6,7 +6,12 @@ services:
     ports:
       - "3002:3000"
     environment:
-      ALLOW_SIGNUP: "true"
+      ALLOW_SIGNUP: "${ALLOW_SIGNUP:-true}"
+      MAX_USER_BYTES: "${MAX_USER_BYTES:-}"
+      MAX_TOTAL_BYTES: "${MAX_TOTAL_BYTES:-}"
+      RATE_LIMIT_PER_MINUTE: "${RATE_LIMIT_PER_MINUTE:-}"
+      TRUST_PROXY: "${TRUST_PROXY:-false}"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-}"
     volumes:
       - tickleaf-data:/app/data
 
