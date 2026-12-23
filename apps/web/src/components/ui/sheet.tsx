@@ -50,11 +50,20 @@ function SheetOverlay({
   )
 }
 
+type InteractOutsideEvent = Parameters<
+  NonNullable<React.ComponentProps<typeof SheetPrimitive.Content>["onInteractOutside"]>
+>[0]
+
+function isOnToast(event: InteractOutsideEvent) {
+  return event.target instanceof Element && event.target.closest("[data-sonner-toaster]") !== null
+}
+
 function SheetContent({
   className,
   children,
   side = "right",
   showCloseButton = true,
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
@@ -65,6 +74,10 @@ function SheetContent({
       <SheetOverlay />
       <SheetPrimitive.Content
         data-slot="sheet-content"
+        onInteractOutside={(event) => {
+          if (isOnToast(event)) event.preventDefault()
+          onInteractOutside?.(event)
+        }}
         className={cn(
           "fixed z-50 flex flex-col gap-4 bg-background transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500",
           (side === "left" || side === "right") &&
