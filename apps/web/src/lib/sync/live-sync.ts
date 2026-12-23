@@ -21,9 +21,14 @@ export type LiveSyncOptions = {
   timings?: Partial<LiveSyncTimings>
 }
 
-export type LiveSync = { start(): void; stop(): void }
+export type LiveSync = {
+  start(): void
+  stop(): void
+  /** This device just wrote to the log: a relay that did not hold it, because it did not exist yet, may hold it now. */
+  wrote(scope: LogScope): void
+}
 
-type LogState = { servedAt: number; resumeAt: number; failures: number }
+type LogState = { servedAt: number; resumeAt: number; wroteAt: number; failures: number }
 
 // A browser opens six connections per HTTP/1.1 relay: two of them stay free for the rest.
 const MAX_HELD_REQUESTS = 4
@@ -54,16 +59,16 @@ function sleep(delayMs: number, signal: AbortSignal): Promise<void> {
 export function createLiveSync({ logs, listen, synchronize, timings: chosen }: LiveSyncOptions): LiveSync {
   const timings = { ...DEFAULT_TIMINGS, ...chosen }
   let controller: AbortController | null = null
+  let states = new Map<LogScope, LogState>()
+
+  function stateOf(scope: LogScope): LogState {
+    const state = states.get(scope) ?? { servedAt: 0, resumeAt: 0, wroteAt: 0, failures: 0 }
+    states.set(scope, state)
+    return state
+  }
 
   function createWorkers(signal: AbortSignal): void {
-    const states = new Map<LogScope, LogState>()
     const busy = new Set<LogScope>()
-
-    function stateOf(scope: LogScope): LogState {
-      const state = states.get(scope) ?? { servedAt: 0, resumeAt: 0, failures: 0 }
-      states.set(scope, state)
-      return state
-    }
 
     async function takeNext(): Promise<{ scope: LogScope; waitSeconds: number } | null> {
       const all = await logs().catch(() => [])
@@ -93,7 +98,8 @@ export function createLiveSync({ logs, listen, synchronize, timings: chosen }: L
         state.failures = 0
         // An empty answer that comes early was not held: asking again at once would flood the relay.
         const answeredEarly = Date.now() - startedAt < waitSeconds * 500
-        if (news === "unheld" || (news === "quiet" && answeredEarly)) state.resumeAt = Date.now() + timings.pollMs
+        const isUnheld = news === "unheld" || (news === "quiet" && answeredEarly)
+        if (isUnheld && state.wroteAt < startedAt) state.resumeAt = Date.now() + timings.pollMs
       } catch {
         postpone(state)
       }
@@ -114,11 +120,17 @@ export function createLiveSync({ logs, listen, synchronize, timings: chosen }: L
     start() {
       if (controller) return
       controller = new AbortController()
+      states = new Map()
       createWorkers(controller.signal)
     },
     stop() {
       controller?.abort()
       controller = null
+    },
+    wrote(scope) {
+      const state = stateOf(scope)
+      state.wroteAt = Date.now()
+      if (state.failures === 0) state.resumeAt = 0
     },
   }
 }

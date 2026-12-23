@@ -126,6 +126,24 @@ describe("temps réel", () => {
   )
 
   test(
+    "un groupe suivi avant son premier envoi est écouté dès que son journal existe",
+    async () => {
+      const alice = await openDevice()
+      const bob = await openDevice()
+      alice.engine.watch()
+      await until(() => relay.requests.filter(isHeld).length >= 1)
+      await Bun.sleep(200)
+      await shareTask(alice.db, "Pain")
+      await alice.engine.syncLog(space.row.id)
+      await bob.engine.syncAll()
+      await shareTask(bob.db, "De Bob")
+      await bob.engine.syncLog(space.row.id)
+      expect(await until(async () => (await titlesOf(alice.db)).includes("De Bob"), 20_000)).toBeLessThan(4000)
+    },
+    TIMEOUT_MS,
+  )
+
+  test(
     "un relais qui ne sait pas attendre est interrogé de temps en temps",
     async () => {
       const oldRelay: FetchLike = async (url, init) => {

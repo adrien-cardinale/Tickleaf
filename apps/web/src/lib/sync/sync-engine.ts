@@ -124,6 +124,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     if (!outcome.ok || outcome.report.pulled > 0) onData()
     if (!outcome.ok || outcome.report.attachments > 0) onAttachments()
     setStatus(scope, outcome.ok ? IDLE : failedStatus(outcome.error))
+    if (outcome.ok && outcome.report.pushed > 0) live.wrote(scope)
     if (outcome.ok) await pushLeftovers(scope)
     // A change to a shared task can move my reminder, which travels in my own log.
     if (scope !== PERSONAL_LOG && outcome.ok && outcome.report.pulled > 0) await pushLeftovers(PERSONAL_LOG)
