@@ -26,6 +26,13 @@ pub struct SyncResponse {
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ExactAlarmStatus {
+    pub allowed: bool,
+    pub has_switch: bool,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PermissionStatus {
     pub location: PermissionState,
     pub background_location: PermissionState,

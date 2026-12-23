@@ -3,6 +3,8 @@ const COMMANDS: &[&str] = &[
     "request_permissions",
     "sync_geofences",
     "clear_geofences",
+    "check_exact_alarms",
+    "open_exact_alarm_settings",
 ];
 
 fn main() {

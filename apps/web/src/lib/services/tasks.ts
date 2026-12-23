@@ -66,6 +66,15 @@ export async function listAllTasks(db: Db): Promise<Task[]> {
   return db.select().from(tasks).where(notDeleted)
 }
 
+/** Every task that must not ring, the deleted ones included. */
+export async function listTaskIdsWithoutReminder(db: Db): Promise<string[]> {
+  const rows = await db
+    .select({ id: tasks.id })
+    .from(tasks)
+    .where(or(isNull(tasks.reminderAt), isNotNull(tasks.completedAt), isNotNull(tasks.deletedAt)))
+  return rows.map(({ id }) => id)
+}
+
 export async function listOpenTasks(db: Db): Promise<Task[]> {
   return db
     .select()

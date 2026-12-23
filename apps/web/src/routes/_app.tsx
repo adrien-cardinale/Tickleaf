@@ -3,6 +3,7 @@ import { Menu, RotateCw } from "lucide-react"
 import type { ReactNode } from "react"
 import { AppBreadcrumb } from "@/components/app-breadcrumb"
 import { AppSidebar } from "@/components/app-sidebar"
+import { ExactAlarmOffer } from "@/components/exact-alarm-offer"
 import { MobileTabBar } from "@/components/mobile-tab-bar"
 import { PlaceScheduler } from "@/components/place-scheduler"
 import { ReminderScheduler } from "@/components/reminder-scheduler"
@@ -75,6 +76,7 @@ function AppShell({ children }: { children: ReactNode }) {
         <TaskDetailSheet />
         <KeyboardShortcuts />
         {isTauri() && <ReminderScheduler />}
+        {isAndroid() && <ExactAlarmOffer />}
         {isAndroid() && <PlaceScheduler />}
       </SidebarProvider>
     </WorkspaceProvider>

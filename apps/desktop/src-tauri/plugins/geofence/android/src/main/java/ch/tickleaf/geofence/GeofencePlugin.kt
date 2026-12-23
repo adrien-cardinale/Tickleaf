@@ -3,7 +3,9 @@ package ch.tickleaf.geofence
 import android.Manifest
 import android.app.Activity
 import android.os.Build
+import androidx.activity.result.ActivityResult
 import app.tauri.PermissionState
+import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
 import app.tauri.annotation.Permission
 import app.tauri.annotation.PermissionCallback
@@ -59,6 +61,26 @@ class GeofencePlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
+    @Command
+    fun checkExactAlarms(invoke: Invoke) {
+        invoke.resolve(exactAlarmStatus())
+    }
+
+    // Answers once the person comes back from the page. Turning the switch off kills the app: no answer then.
+    @Command
+    fun openExactAlarmSettings(invoke: Invoke) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            invoke.resolve(exactAlarmStatus())
+        } else {
+            startActivityForResult(invoke, ExactAlarms.settingsIntent(activity), "exactAlarmSettingsCallback")
+        }
+    }
+
+    @ActivityCallback
+    fun exactAlarmSettingsCallback(invoke: Invoke, result: ActivityResult) {
+        invoke.resolve(exactAlarmStatus())
+    }
+
     @PermissionCallback
     private fun locationPermissionCallback(invoke: Invoke) {
         val needsBackground = GeofencePermissions.hasForegroundLocation(activity) &&
@@ -79,6 +101,13 @@ class GeofencePlugin(private val activity: Activity) : Plugin(activity) {
         val result = JSObject()
         result.put("registered", GeofenceStore.registered(activity.applicationContext).size)
         return result
+    }
+
+    private fun exactAlarmStatus(): JSObject {
+        val status = JSObject()
+        status.put("allowed", ExactAlarms.isAllowed(activity))
+        status.put("hasSwitch", ExactAlarms.hasSwitch())
+        return status
     }
 
     private fun permissionStatus(): JSObject {

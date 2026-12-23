@@ -26,3 +26,11 @@
 -keep class com.google.android.gms.internal.mlkit_vision_common.** { *; }
 -keep class com.google.android.gms.internal.mlkit_common.** { *; }
 -keep class com.google.firebase.components.** { *; }
+
+# Jackson lit et écrit ces types de tauri-plugin-notification par réflexion, mais ils n'ont pas l'annotation que
+# gardent les règles de Tauri. Élagués par R8, ils ne cassent qu'en release : sans PendingNotification, la liste des
+# rappels en attente est illisible. Les autres (pièces jointes, répétitions, canaux) ne servent pas encore à l'app.
+-keep class app.tauri.notification.PendingNotification { *; }
+-keep class app.tauri.notification.NotificationAttachment { *; }
+-keep class app.tauri.notification.DateMatch { *; }
+-keep enum app.tauri.notification.NotificationInterval,app.tauri.notification.Importance,app.tauri.notification.Visibility { *; }
