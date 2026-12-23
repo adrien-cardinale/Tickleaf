@@ -10,6 +10,7 @@ import { labels } from "../labels"
 import { seedUpdateClock } from "../services/clock"
 import { createProject, listProjects } from "../services/projects"
 import { createTask, listAllTasks, setFocus, updateTask } from "../services/tasks"
+import { PAYLOAD_VERSION } from "../sync/sync-schemas"
 import type { FetchLike } from "../sync/sync-transport"
 import { type Device, openDevice, readableIn, SERVER_URL, syncDevice, syncSpace } from "../test-support/space-devices"
 import {
@@ -636,6 +637,17 @@ describe("membre malveillant ou défaillant", () => {
       expect((await onlySpace(device)).id).toBe(renewed.id)
       expect(await rotationOf(device.db, renewed.id)).toBeNull()
     }
+  })
+
+  test("un journal rendu illisible n’empêche pas de retirer le coupable", async () => {
+    const { ana, bo, mallory, space } = await family()
+    await (await spaceLog(mallory, space)).append({ v: PAYLOAD_VERSION + 1 })
+    await addTask(bo, "Œufs")
+    await remove(ana, "Mallory")
+    await maintainSpaces(bo.access, { ...bo.remote, now: () => new Date(Date.now() + DAY_MS) })
+    await syncAll(bo, ana)
+    expect(await titlesOf(ana)).toEqual(["Lait", "Pain", "Œufs"])
+    expect((await onlySpace(bo)).id).toBe((await onlySpace(ana)).id)
   })
 
   test("des entrées absurdes ne bloquent ni l’espace, ni le reste", async () => {

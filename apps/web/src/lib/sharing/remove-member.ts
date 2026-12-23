@@ -147,7 +147,8 @@ export async function removeMember(
 ): Promise<SpaceRow> {
   let currentId = spaceId
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-    await remote.syncSpace?.(currentId)
+    // Whoever has to go can make the log unreadable. Nothing is lost: every row goes to the new one.
+    await remote.syncSpace?.(currentId).catch(() => undefined)
     await access((db) => settleSpaces(db, remote.masterKey))
     const current = await access((db) => currentSpace(db, currentId))
     const hasMoved = current.id !== currentId
