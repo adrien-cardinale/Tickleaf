@@ -190,7 +190,7 @@ export async function removeMember(
       return result.space
     }
     const followed = await followWinner(access, remote, removal.space, result.lostTo)
-    if (!(memberId in result.lostTo.seals)) return followed
+    if (!(await access((db) => isListed(db, followed.id, memberId)))) return followed
     currentId = followed.id
   }
   throw new Error(labels.sharing.errors.busy)

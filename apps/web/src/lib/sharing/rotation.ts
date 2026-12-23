@@ -3,10 +3,10 @@ import { and, eq, isNull, notInArray } from "@tickleaf/db/orm"
 import { deriveBytes, fromBase64, toBase64 } from "@/lib/crypto/envelope"
 import { generateMasterKey } from "@/lib/crypto/master-key"
 import { nowIso, touched } from "@/lib/services/clock"
-import { isGenuineMember, type MemberKeys, pairVault } from "./member-keys"
+import { isGenuineMember, type MemberKeys, memberIdOf, pairVault } from "./member-keys"
 import type { Rotation } from "./rotation-notice"
 import { purgeSpace, relabelSpace } from "./space-rows"
-import { spaceIdOf } from "./spaces"
+import { listMembers, spaceIdOf } from "./spaces"
 
 type SealTarget = { id: string; publicKey: string }
 
@@ -60,11 +60,16 @@ async function openSeal(spaceId: string, rotation: Rotation, me: MemberKeys): Pr
 }
 
 // The new key was not sealed to them: they are out, and must not be offered it by the next change of key.
-async function dropMembersWithoutSeal(db: Db, spaceId: string, { seals }: Rotation): Promise<void> {
+// Whoever made it knows it all the same: they stay on the list, where they can still be removed. When nobody on the
+// list made it, there is no telling who knows it, and nobody is said to be out.
+async function dropMembersWithoutSeal(db: Db, spaceId: string, { from, seals }: Rotation): Promise<void> {
+  const authorId = await memberIdOf(from)
+  if (!(await listMembers(db, spaceId)).some(({ id }) => id === authorId)) return
+  const kept = [authorId, ...Object.keys(seals)]
   await db
     .update(members)
     .set({ deletedAt: nowIso(), ...touched() })
-    .where(and(eq(members.spaceId, spaceId), isNull(members.deletedAt), notInArray(members.id, Object.keys(seals))))
+    .where(and(eq(members.spaceId, spaceId), isNull(members.deletedAt), notInArray(members.id, kept)))
 }
 
 /** Gives the space its new key and id. Returns null when I already left the new space from another device. */

@@ -666,6 +666,22 @@ describe("membre malveillant ou défaillant", () => {
     expect(await titlesOf(ana)).toContain("Œufs")
   })
 
+  test("changer la clé soi-même ne fait pas passer pour parti, et le retrait en donne une autre", async () => {
+    const { ana, bo, mallory, space } = await family()
+    const id = await memberNamed(ana, "Mallory")
+    const trap = await trapFor(mallory, space)
+    await (await spaceLog(mallory, space)).append({ rotation: trap.rotation })
+    await syncAll(bo)
+    expect(await namesIn(bo)).toContain("Mallory")
+    expect((await removeMember(ana.access, ana.remote, space.id, id)).key).not.toBe(trap.space.key)
+    await syncAll(ana, bo)
+    await addTask(ana, "Œufs")
+    await syncAll(ana, bo)
+    expect(await titlesOf(bo)).toContain("Œufs")
+    expect(await namesIn(bo)).toEqual(["Ana", "Bo"])
+    expect(await readableIn(mallory, trap.space)).not.toContain("Œufs")
+  })
+
   test("un journal rendu illisible n’empêche pas de retirer le coupable", async () => {
     const { ana, bo, mallory, space } = await family()
     await (await spaceLog(mallory, space)).append({ v: PAYLOAD_VERSION + 1 })
