@@ -52,7 +52,10 @@ export function InviteLinkView({ invite, groupName, myName }: InviteLinkViewProp
         {invite.link}
       </p>
       {canUseShareSheet() && (
-        <Button className="h-12 w-full text-base" onClick={() => void send()}>
+        <Button
+          className="h-auto min-h-12 w-full whitespace-normal text-base pointer-coarse:h-auto"
+          onClick={() => void send()}
+        >
           <Share2 />
           {text.send}
         </Button>

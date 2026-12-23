@@ -209,7 +209,11 @@ export function ShareForm({ lists, choosing = false, onShared }: ShareFormProps)
         {text.consequence} {subprojects > 0 && text.withSubprojects(subprojects)}
       </p>
       <FieldError>{error}</FieldError>
-      <Button type="submit" className="h-12 w-full text-base" disabled={!isReady || busy}>
+      <Button
+        type="submit"
+        className="h-auto min-h-12 w-full whitespace-normal text-base pointer-coarse:h-auto"
+        disabled={!isReady || busy}
+      >
         {isNew ? text.submit : text.submitExisting}
       </Button>
     </form>

@@ -35,7 +35,11 @@ export function JoinWelcome({ link, onDone, onHaveAccount }: JoinWelcomeProps) {
       error={error}
       onJoin={(memberName) => void join(memberName)}
       actions={
-        <Button variant="ghost" className="w-full" onClick={onHaveAccount}>
+        <Button
+          variant="ghost"
+          className="h-auto min-h-9 w-full whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11"
+          onClick={onHaveAccount}
+        >
           {labels.join.haveAccount}
         </Button>
       }

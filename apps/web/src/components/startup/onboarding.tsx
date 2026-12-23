@@ -16,6 +16,7 @@ import { canSignInWithMicrosoft } from "@/lib/import/microsoft-auth"
 import { labels } from "@/lib/labels"
 import { asksForServerUrl, isMobileApp } from "@/lib/runtime"
 import { parseServerUrl } from "@/lib/sync/server-url"
+import { withUnbrokenName } from "@/lib/unbroken-name"
 import { OpenedLinkPrompt } from "./opened-link-prompt"
 import { ScanLinkButton } from "./scan-link-button"
 import { WelcomeLayout } from "./welcome-layout"
@@ -25,7 +26,7 @@ type Mode = "choose" | "create" | "restore"
 type StepProps = { onDone: () => void; onBack: () => void }
 
 const FOOTER_CLASS = "flex-col-reverse gap-2 sm:flex-row sm:justify-end"
-const START_BUTTON_CLASS = "h-12 text-base"
+const START_BUTTON_CLASS = "h-auto min-h-12 whitespace-normal text-base pointer-coarse:h-auto"
 const FOOTER_BUTTON_CLASS = "w-full sm:w-auto"
 
 function ServerField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
@@ -193,7 +194,7 @@ function ChooseStep({ onChoose, onDone, onImport }: ChooseStepProps) {
       {onImport && (
         <Button className={START_BUTTON_CLASS} onClick={onImport}>
           <Import />
-          {labels.importScreen.onboarding}
+          {withUnbrokenName(labels.importScreen.onboarding)}
         </Button>
       )}
       <div className="mt-1 flex flex-col gap-2 border-t border-border-inner pt-4">

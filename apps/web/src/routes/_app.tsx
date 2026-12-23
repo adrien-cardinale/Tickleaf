@@ -78,7 +78,7 @@ function AppShell({ children }: { children: ReactNode }) {
             <SidebarTrigger className="-ms-1 rounded-full text-foreground-secondary max-md:hidden" />
             <MobileMenuButton />
             <AppBreadcrumb />
-            <SyncIndicator className="ms-auto max-w-[56%] pe-2 text-[13px] md:hidden [&_[data-slot=sync-dot]]:size-[7px]" />
+            <SyncIndicator className="ms-auto max-w-[60%] pe-2 text-[13px] md:hidden [&_[data-slot=sync-dot]]:size-[7px]" />
             <SearchField />
             <ShortcutsButton />
           </header>

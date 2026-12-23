@@ -248,7 +248,11 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
                 </span>
               )}
               <LabelPills names={task.labels} />
-              {task.description !== "" && <bdi className="basis-full truncate">{task.description}</bdi>}
+              {task.description !== "" && (
+                <bdi className="basis-full truncate [text-align:-webkit-match-parent] [text-align:match-parent]">
+                  {task.description}
+                </bdi>
+              )}
             </span>
           )}
         </button>

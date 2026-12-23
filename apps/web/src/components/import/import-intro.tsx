@@ -3,6 +3,7 @@ import { toast } from "sonner"
 import { FieldError } from "@/components/form-fields"
 import { Button } from "@/components/ui/button"
 import { copyText } from "@/lib/clipboard"
+import { formatNumber } from "@/lib/format"
 import type { DeviceCode } from "@/lib/import/microsoft-auth"
 import { cancelImport } from "@/lib/import-session/import-session"
 import { labels } from "@/lib/labels"
@@ -20,14 +21,14 @@ export function ImportIntro({ error, onStart }: { error: string | null; onStart:
               aria-hidden="true"
               className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-on-brand"
             >
-              {index + 1}
+              {formatNumber(index + 1)}
             </span>
             <span className="font-medium">{step}</span>
           </li>
         ))}
       </ol>
       <FieldError>{error}</FieldError>
-      <Button className="h-12 w-full text-base" onClick={onStart}>
+      <Button className="h-auto min-h-12 w-full whitespace-normal text-base pointer-coarse:h-auto" onClick={onStart}>
         {text.start}
       </Button>
       <p className="text-sm text-muted-foreground">{text.privacy}</p>
@@ -50,7 +51,7 @@ function CodeToType({ code }: { code: DeviceCode }) {
         </span>
       </p>
       <Button
-        className="h-12 w-full text-base"
+        className="h-auto min-h-12 w-full whitespace-normal text-base pointer-coarse:h-auto"
         onClick={(event) => void copyAndOpen(event.currentTarget.parentElement ?? document.body)}
       >
         <ExternalLink />

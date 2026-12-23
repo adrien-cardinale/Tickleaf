@@ -18,7 +18,7 @@ export function ShareButton({ project }: { project: Project }) {
     <button
       type="button"
       onClick={() => openSharing({ kind: "list", id: project.id })}
-      aria-label={space ? `${text.shared} : ${text.sharedWith(space.name, members.length)}` : undefined}
+      aria-label={space ? `${text.shared}, ${text.sharedWith(space.name, members.length)}` : undefined}
       className="inline-flex min-h-8 max-w-full items-center gap-2 rounded-full border border-border px-3 text-sm font-medium text-foreground outline-none hover:bg-app focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-10"
     >
       {space ? (

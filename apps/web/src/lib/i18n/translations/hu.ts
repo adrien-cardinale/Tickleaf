@@ -864,7 +864,7 @@ export const translation: Translation = {
     },
   },
   importScreen: {
-    title: "Importálás a Microsoft To Do alkalmazásból",
+    title: "Microsoft To Do importálása",
     intro:
       "A listáid, a feladataid és az emlékeztetőik átkerülnek a Tickleafbe. A Microsoft To Do alkalmazásban semmi sem változik.",
     steps: ["Bejelentkezel a Microsoft-fiókodba", "A listáid ide másolódnak", "Újra megosztod a családi listákat"],
@@ -923,7 +923,7 @@ export const translation: Translation = {
     settingsDescription:
       "Másold át a listáidat és a feladataidat a Microsoft To Do alkalmazásból, ahányszor csak szeretnéd.",
     settingsAction: "Listáim importálása",
-    onboarding: "Áttérek a Microsoft To Do alkalmazásról",
+    onboarding: "Microsoft To Do-ról váltok",
     shareTitle: "Oszd meg ezeket újra a családoddal",
     shareDescription:
       "Ezek meg voltak osztva a To Do alkalmazásban. Egyetlen link elég: aki rákoppint, megkapja az összes listát.",
