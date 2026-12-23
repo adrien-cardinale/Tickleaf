@@ -1036,13 +1036,15 @@ export const translation: Translation = {
   merge: {
     title: (list) => `‘${list}’ 목록이 두 개 있습니다`,
     description:
-      "이 목록의 내 사본이 따로 있습니다. 공유 목록과 하나로 합치세요. 사라지거나 두 번 생기는 것이 없고, 내 미리 알림도 그대로 남습니다.",
+      "이 목록의 내 사본이 따로 있습니다. 공유 목록과 하나로 합치세요. 사라지거나 두 번 생기는 것은 없습니다. 다른 사람들에게 내 메모와 변경 내용이 보입니다. 내 미리 알림은 나만의 것으로 남습니다.",
     maybeTitle: (mine, shared) => (mine === shared ? `‘${mine}’ 목록 두 개` : `‘${mine}’ 목록과 ‘${shared}’ 목록`),
-    maybeDescription: "같은 목록인가요? 그렇다면 하나로 합쳐 한 개만 남기세요.",
+    maybeDescription:
+      "같은 목록인가요? 그렇다면 하나로 합쳐 한 개만 남기세요. 다른 사람들에게 내 메모와 변경 내용이 보입니다.",
     submit: "하나로 합치기",
     keep: "둘 다 유지",
     allTitle: (count: number) => `목록 ${number(count)}개가 두 개씩 있습니다`,
-    allDescription: "공유 목록과 한 번에 합치세요. 사라지거나 두 번 생기는 것이 없고, 내 미리 알림도 그대로 남습니다.",
+    allDescription:
+      "공유 목록과 한 번에 합치세요. 사라지거나 두 번 생기는 것은 없습니다. 다른 사람들에게 내 메모와 변경 내용이 보입니다. 내 미리 알림은 나만의 것으로 남습니다.",
     all: "모두 합치기",
     done: "목록을 합쳤습니다",
     doneAdded: (count) => `공유 목록에 할 일 ${number(count)}개를 추가했습니다`,

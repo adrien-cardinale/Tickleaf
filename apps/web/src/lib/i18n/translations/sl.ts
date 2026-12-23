@@ -1170,9 +1170,10 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Seznam »${list}« imate dvakrat`,
     description:
-      "Imate svojo kopijo tega seznama. Združite jo s skupnim seznamom: nič se ne izgubi ali podvoji, vaši opomniki pa ostanejo.",
+      "Imate svojo kopijo tega seznama. Združite jo s skupnim seznamom: nič se ne izgubi ali podvoji. Drugi bodo videli vaše opombe in spremembe, vaši opomniki pa ostanejo samo vaši.",
     maybeTitle: (mine, shared) => (mine === shared ? `Dva seznama »${mine}«` : `»${mine}« in »${shared}«`),
-    maybeDescription: "Je to isti seznam? Če je, ju združite, da ostane samo eden.",
+    maybeDescription:
+      "Je to isti seznam? Če je, ju združite, da ostane samo eden. Drugi bodo videli vaše opombe in spremembe.",
     submit: "Združi ju",
     keep: "Obdrži oba",
     allTitle: (count: number) =>
@@ -1183,7 +1184,7 @@ export const translation: Translation = {
         other: "# seznamov imate dvakrat",
       }),
     allDescription:
-      "Združite jih naenkrat s skupnimi seznami: nič se ne izgubi ali podvoji, vaši opomniki pa ostanejo.",
+      "Združite jih naenkrat s skupnimi seznami: nič se ne izgubi ali podvoji. Drugi bodo videli vaše opombe in spremembe, vaši opomniki pa ostanejo samo vaši.",
     all: "Združi vse",
     done: "Seznama združena",
     doneAdded: (count) => `Dodano na skupni seznam: ${tasks(count)}`,

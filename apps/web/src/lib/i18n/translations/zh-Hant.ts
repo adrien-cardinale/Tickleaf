@@ -1023,13 +1023,15 @@ export const translation: Translation = {
   },
   merge: {
     title: (list) => `你有兩份「${list}」清單`,
-    description: "這份清單你自己也有一份。把它和共用清單合併吧：不會遺失內容，也不會重複，你的提醒會保留。",
+    description:
+      "這份清單你自己也有一份。把它和共用清單合併吧：不會遺失內容，也不會重複。其他人會看到你的備註和變更，你的提醒仍然只屬於你自己。",
     maybeTitle: (mine, shared) => (mine === shared ? `兩份「${mine}」清單` : `「${mine}」和「${shared}」`),
-    maybeDescription: "它們是同一份清單嗎？如果是，請合併，只留下一份。",
+    maybeDescription: "它們是同一份清單嗎？如果是，請合併，只留下一份。其他人會看到你的備註和變更。",
     submit: "合併",
     keep: "兩份都保留",
     allTitle: (count: number) => `你有 ${number(count)} 份清單重複了`,
-    allDescription: "把它們一次和共用清單合併吧：不會遺失內容，也不會重複，你的提醒會保留。",
+    allDescription:
+      "把它們一次和共用清單合併吧：不會遺失內容，也不會重複。其他人會看到你的備註和變更，你的提醒仍然只屬於你自己。",
     all: "全部合併",
     done: "已合併清單",
     doneAdded: (count) => `已將 ${number(count)} 項任務加到共用清單`,

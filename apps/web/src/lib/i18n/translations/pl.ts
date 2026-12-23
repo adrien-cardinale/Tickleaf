@@ -1116,15 +1116,16 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Masz listę „${list}” dwa razy`,
     description:
-      "Masz własną kopię tej listy. Połącz ją z udostępnioną listą: nic nie zginie ani się nie zdubluje, a twoje przypomnienia zostaną.",
+      "Masz własną kopię tej listy. Połącz ją z udostępnioną listą: nic nie zginie ani się nie zdubluje. Inni zobaczą twoje notatki i zmiany, a twoje przypomnienia pozostaną tylko twoje.",
     maybeTitle: (mine, shared) => (mine === shared ? `Dwie listy „${mine}”` : `„${mine}” i „${shared}”`),
-    maybeDescription: "Czy to ta sama lista? Jeśli tak, połącz je, aby została tylko jedna.",
+    maybeDescription:
+      "Czy to ta sama lista? Jeśli tak, połącz je, aby została tylko jedna. Inni zobaczą twoje notatki i zmiany.",
     submit: "Połącz je",
     keep: "Zachowaj obie",
     allTitle: (count: number) =>
       plural(count, { one: "Masz # listę dwa razy", few: "Masz # listy dwa razy", many: "Masz # list dwa razy" }),
     allDescription:
-      "Połącz je naraz z udostępnionymi listami: nic nie zginie ani się nie zdubluje, a twoje przypomnienia zostaną.",
+      "Połącz je naraz z udostępnionymi listami: nic nie zginie ani się nie zdubluje. Inni zobaczą twoje notatki i zmiany, a twoje przypomnienia pozostaną tylko twoje.",
     all: "Połącz wszystkie",
     done: "Połączono listy",
     doneAdded: (count) => `Dodano ${tasks(count)} do udostępnionej listy`,

@@ -1116,15 +1116,16 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Seznam „${list}“ máte dvakrát`,
     description:
-      "Máte vlastní kopii tohoto seznamu. Spojte ji se sdíleným seznamem: nic se neztratí ani nezdvojí a vaše připomenutí zůstanou.",
+      "Máte vlastní kopii tohoto seznamu. Spojte ji se sdíleným seznamem: nic se neztratí ani nezdvojí. Ostatní uvidí vaše poznámky a změny; vaše připomenutí zůstanou jen vaše.",
     maybeTitle: (mine, shared) => (mine === shared ? `Dva seznamy „${mine}“` : `„${mine}“ a „${shared}“`),
-    maybeDescription: "Je to stejný seznam? Pokud ano, spojte je, ať vám zůstane jen jeden.",
+    maybeDescription:
+      "Je to stejný seznam? Pokud ano, spojte je, ať vám zůstane jen jeden. Ostatní uvidí vaše poznámky a změny.",
     submit: "Spojit je",
     keep: "Nechat oba",
     allTitle: (count: number) =>
       plural(count, { one: "# seznam máte dvakrát", few: "# seznamy máte dvakrát", other: "# seznamů máte dvakrát" }),
     allDescription:
-      "Spojte je najednou se sdílenými seznamy: nic se neztratí ani nezdvojí a vaše připomenutí zůstanou.",
+      "Spojte je najednou se sdílenými seznamy: nic se neztratí ani nezdvojí. Ostatní uvidí vaše poznámky a změny; vaše připomenutí zůstanou jen vaše.",
     all: "Spojit všechny",
     done: "Seznamy spojeny",
     doneAdded: (count) => `${tasksChanged(count, "přidán")} do sdíleného seznamu`,

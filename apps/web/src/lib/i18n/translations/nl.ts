@@ -1068,15 +1068,16 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Je hebt “${list}” twee keer`,
     description:
-      "Je hebt een eigen kopie van deze lijst. Voeg die samen met de gedeelde lijst: niets gaat verloren of komt er dubbel in, en je herinneringen blijven.",
+      "Je hebt een eigen kopie van deze lijst. Voeg die samen met de gedeelde lijst: niets gaat verloren of komt er dubbel in. De anderen zien je notities en wijzigingen; je herinneringen blijven alleen van jou.",
     maybeTitle: (mine, shared) => (mine === shared ? `Twee lijsten “${mine}”` : `“${mine}” en “${shared}”`),
-    maybeDescription: "Is het dezelfde lijst? Voeg ze dan samen, zodat er één overblijft.",
+    maybeDescription:
+      "Is het dezelfde lijst? Voeg ze dan samen, zodat er één overblijft. De anderen zien je notities en wijzigingen.",
     submit: "Samenvoegen",
     keep: "Allebei houden",
     allTitle: (count: number) =>
       plural(count, { one: "Je hebt # lijst twee keer", other: "Je hebt # lijsten twee keer" }),
     allDescription:
-      "Voeg ze in één keer samen met de gedeelde lijsten: niets gaat verloren of komt er dubbel in, en je herinneringen blijven.",
+      "Voeg ze in één keer samen met de gedeelde lijsten: niets gaat verloren of komt er dubbel in. De anderen zien je notities en wijzigingen; je herinneringen blijven alleen van jou.",
     all: "Alles samenvoegen",
     done: "Lijsten samengevoegd",
     doneAdded: (count) => `${tasks(count)} toegevoegd aan de gedeelde lijst`,

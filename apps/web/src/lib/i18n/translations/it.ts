@@ -1090,14 +1090,15 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Hai “${list}” due volte`,
     description:
-      "Hai una tua copia di questa lista. Uniscila alla lista condivisa: niente va perso né viene duplicato, e i tuoi promemoria restano.",
+      "Hai una tua copia di questa lista. Uniscila alla lista condivisa: niente va perso né viene duplicato. Le altre persone vedranno le tue note e le tue modifiche; i tuoi promemoria restano solo tuoi.",
     maybeTitle: (mine, shared) => (mine === shared ? `Due liste “${mine}”` : `“${mine}” e “${shared}”`),
-    maybeDescription: "È la stessa lista? Se sì, uniscile per tenerne una sola.",
+    maybeDescription:
+      "È la stessa lista? Se sì, uniscile per tenerne una sola. Le altre persone vedranno le tue note e le tue modifiche.",
     submit: "Uniscile",
     keep: "Tienile entrambe",
     allTitle: (count: number) => plural(count, { one: "Hai # lista due volte", other: "Hai # liste due volte" }),
     allDescription:
-      "Uniscile in un colpo solo alle liste condivise: niente va perso né viene duplicato, e i tuoi promemoria restano.",
+      "Uniscile in un colpo solo alle liste condivise: niente va perso né viene duplicato. Le altre persone vedranno le tue note e le tue modifiche; i tuoi promemoria restano solo tuoi.",
     all: "Uniscile tutte",
     done: "Liste unite",
     doneAdded: (count) =>

@@ -1157,9 +1157,10 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Saraksts „${list}” jums ir divreiz`,
     description:
-      "Jums ir sava šī saraksta kopija. Apvienojiet to ar kopīgoto sarakstu: nekas nepazudīs un nedublēsies, un jūsu atgādinājumi paliks.",
+      "Jums ir sava šī saraksta kopija. Apvienojiet to ar kopīgoto sarakstu: nekas nepazudīs un nedublēsies. Pārējie redzēs jūsu piezīmes un izmaiņas, bet jūsu atgādinājumi paliks tikai jūsu.",
     maybeTitle: (mine, shared) => (mine === shared ? `Divi saraksti „${mine}”` : `„${mine}” un „${shared}”`),
-    maybeDescription: "Vai tas ir viens un tas pats saraksts? Ja jā, apvienojiet tos, lai paliktu tikai viens.",
+    maybeDescription:
+      "Vai tas ir viens un tas pats saraksts? Ja jā, apvienojiet tos, lai paliktu tikai viens. Pārējie redzēs jūsu piezīmes un izmaiņas.",
     submit: "Apvienot",
     keep: "Paturēt abus",
     allTitle: (count: number) =>
@@ -1169,7 +1170,7 @@ export const translation: Translation = {
         other: "# saraksti jums ir divreiz",
       }),
     allDescription:
-      "Apvienojiet tos uzreiz ar kopīgotajiem sarakstiem: nekas nepazudīs un nedublēsies, un jūsu atgādinājumi paliks.",
+      "Apvienojiet tos uzreiz ar kopīgotajiem sarakstiem: nekas nepazudīs un nedublēsies. Pārējie redzēs jūsu piezīmes un izmaiņas, bet jūsu atgādinājumi paliks tikai jūsu.",
     all: "Apvienot visus",
     done: "Saraksti apvienoti",
     doneAdded: (count) =>

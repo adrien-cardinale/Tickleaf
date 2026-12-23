@@ -1076,15 +1076,16 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Você tem “${list}” duas vezes`,
     description:
-      "Você tem sua própria cópia desta lista. Junte com a lista compartilhada: nada se perde nem fica duplicado, e seus lembretes continuam.",
+      "Você tem sua própria cópia desta lista. Junte com a lista compartilhada: nada se perde nem fica duplicado. As outras pessoas vão ver suas notas e alterações; seus lembretes continuam só seus.",
     maybeTitle: (mine, shared) => (mine === shared ? `Duas listas “${mine}”` : `“${mine}” e “${shared}”`),
-    maybeDescription: "É a mesma lista? Se for, junte as duas para ficar com uma só.",
+    maybeDescription:
+      "É a mesma lista? Se for, junte as duas para ficar com uma só. As outras pessoas vão ver suas notas e alterações.",
     submit: "Juntar as duas",
     keep: "Manter as duas",
     allTitle: (count: number) =>
       plural(count, { one: "Você tem # lista duas vezes", other: "Você tem # listas duas vezes" }),
     allDescription:
-      "Junte todas de uma vez com as listas compartilhadas: nada se perde nem fica duplicado, e seus lembretes continuam.",
+      "Junte todas de uma vez com as listas compartilhadas: nada se perde nem fica duplicado. As outras pessoas vão ver suas notas e alterações; seus lembretes continuam só seus.",
     all: "Juntar todas",
     done: "Agora é uma lista só",
     doneAdded: (count) =>

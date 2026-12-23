@@ -1118,15 +1118,16 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Popis „${list}” imate dvaput`,
     description:
-      "Imate vlastitu kopiju ovog popisa. Spojite je sa zajedničkim popisom: ništa se ne gubi ni ne udvostručuje, a vaši podsjetnici ostaju.",
+      "Imate vlastitu kopiju ovog popisa. Spojite je sa zajedničkim popisom: ništa se ne gubi ni ne udvostručuje. Ostali će vidjeti vaše bilješke i promjene, a vaši podsjetnici ostaju samo vaši.",
     maybeTitle: (mine, shared) => (mine === shared ? `Dva popisa „${mine}”` : `„${mine}” i „${shared}”`),
-    maybeDescription: "Je li to isti popis? Ako jest, spojite ih da ostane samo jedan.",
+    maybeDescription:
+      "Je li to isti popis? Ako jest, spojite ih da ostane samo jedan. Ostali će vidjeti vaše bilješke i promjene.",
     submit: "Spoji ih",
     keep: "Zadrži oba",
     allTitle: (count: number) =>
       plural(count, { one: "# popis imate dvaput", few: "# popisa imate dvaput", other: "# popisa imate dvaput" }),
     allDescription:
-      "Spojite ih odjednom sa zajedničkim popisima: ništa se ne gubi ni ne udvostručuje, a vaši podsjetnici ostaju.",
+      "Spojite ih odjednom sa zajedničkim popisima: ništa se ne gubi ni ne udvostručuje. Ostali će vidjeti vaše bilješke i promjene, a vaši podsjetnici ostaju samo vaši.",
     all: "Spoji sve",
     done: "Popisi su spojeni",
     doneAdded: (count) => `Dodano na zajednički popis: ${tasks(count)}`,

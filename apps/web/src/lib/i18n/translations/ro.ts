@@ -1153,9 +1153,10 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Ai „${list}” de două ori`,
     description:
-      "Ai propria ta copie a acestei liste. Unește-o cu lista partajată: nimic nu se pierde și nu se dublează, iar mementourile tale rămân.",
+      "Ai propria ta copie a acestei liste. Unește-o cu lista partajată: nimic nu se pierde și nu se dublează. Ceilalți vor vedea notele și modificările tale; mementourile tale rămân doar ale tale.",
     maybeTitle: (mine, shared) => (mine === shared ? `Două liste „${mine}”` : `„${mine}” și „${shared}”`),
-    maybeDescription: "Este aceeași listă? Dacă da, unește-le ca să rămână una singură.",
+    maybeDescription:
+      "Este aceeași listă? Dacă da, unește-le ca să rămână una singură. Ceilalți vor vedea notele și modificările tale.",
     submit: "Unește-le",
     keep: "Păstrează-le pe amândouă",
     allTitle: (count: number) =>
@@ -1165,7 +1166,7 @@ export const translation: Translation = {
         other: "Ai # de liste de două ori",
       }),
     allDescription:
-      "Unește-le dintr-o dată cu listele partajate: nimic nu se pierde și nu se dublează, iar mementourile tale rămân.",
+      "Unește-le dintr-o dată cu listele partajate: nimic nu se pierde și nu se dublează. Ceilalți vor vedea notele și modificările tale; mementourile tale rămân doar ale tale.",
     all: "Unește-le pe toate",
     done: "Liste unite",
     doneAdded: (count) =>

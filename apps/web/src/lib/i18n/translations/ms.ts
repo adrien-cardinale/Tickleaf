@@ -1065,14 +1065,15 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Anda ada dua “${list}”`,
     description:
-      "Anda mempunyai salinan sendiri bagi senarai ini. Satukannya dengan senarai yang dikongsi: tiada apa-apa hilang atau menjadi dua, dan peringatan anda kekal.",
+      "Anda mempunyai salinan sendiri bagi senarai ini. Satukannya dengan senarai yang dikongsi: tiada apa-apa hilang atau menjadi dua. Orang lain akan melihat nota dan perubahan anda, tetapi peringatan anda kekal milik anda seorang.",
     maybeTitle: (mine, shared) => (mine === shared ? `Dua senarai “${mine}”` : `“${mine}” dan “${shared}”`),
-    maybeDescription: "Adakah ini senarai yang sama? Jika ya, satukannya supaya tinggal satu sahaja.",
+    maybeDescription:
+      "Adakah ini senarai yang sama? Jika ya, satukannya supaya tinggal satu sahaja. Orang lain akan melihat nota dan perubahan anda.",
     submit: "Satukan",
     keep: "Simpan kedua-duanya",
     allTitle: (count: number) => `Ada ${number(count)} senarai yang berganda`,
     allDescription:
-      "Satukan sekali gus dengan senarai yang dikongsi: tiada apa-apa hilang atau menjadi dua, dan peringatan anda kekal.",
+      "Satukan sekali gus dengan senarai yang dikongsi: tiada apa-apa hilang atau menjadi dua. Orang lain akan melihat nota dan perubahan anda, tetapi peringatan anda kekal milik anda seorang.",
     all: "Satukan semua",
     done: "Senarai disatukan",
     doneAdded: (count) => `${tasks(count)} ditambah pada senarai yang dikongsi`,

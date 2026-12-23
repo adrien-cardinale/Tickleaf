@@ -1079,14 +1079,15 @@ export const translation: Translation = {
   merge: {
     title: (list) => `“${list}” listesi sizde iki kez var`,
     description:
-      "Bu listenin size ait bir kopyası var. Onu paylaşılan listeyle birleştirin: hiçbir şey kaybolmaz veya iki kez eklenmez, hatırlatıcılarınız da kalır.",
+      "Bu listenin size ait bir kopyası var. Onu paylaşılan listeyle birleştirin: hiçbir şey kaybolmaz veya iki kez eklenmez. Diğerleri notlarınızı ve değişikliklerinizi görecek, hatırlatıcılarınız ise yalnızca size ait kalır.",
     maybeTitle: (mine, shared) => (mine === shared ? `İki tane “${mine}” listesi` : `“${mine}” ve “${shared}”`),
-    maybeDescription: "Bu ikisi aynı liste mi? Öyleyse tek liste kalması için birleştirin.",
+    maybeDescription:
+      "Bu ikisi aynı liste mi? Öyleyse tek liste kalması için birleştirin. Diğerleri notlarınızı ve değişikliklerinizi görecek.",
     submit: "Birleştir",
     keep: "İkisi de kalsın",
     allTitle: (count: number) => plural(count, { one: "# listeniz iki kez var", other: "# listeniz iki kez var" }),
     allDescription:
-      "Hepsini tek seferde paylaşılan listelerle birleştirin: hiçbir şey kaybolmaz veya iki kez eklenmez, hatırlatıcılarınız da kalır.",
+      "Hepsini tek seferde paylaşılan listelerle birleştirin: hiçbir şey kaybolmaz veya iki kez eklenmez. Diğerleri notlarınızı ve değişikliklerinizi görecek, hatırlatıcılarınız ise yalnızca size ait kalır.",
     all: "Tümünü birleştir",
     done: "Listeler birleştirildi",
     doneAdded: (count) =>

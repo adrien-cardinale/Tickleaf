@@ -1164,9 +1164,10 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Sąrašą „${list}“ turite du kartus`,
     description:
-      "Turite savo šio sąrašo kopiją. Sujunkite ją su bendrinamu sąrašu: niekas nedings ir nesidubliuos, o jūsų priminimai liks.",
+      "Turite savo šio sąrašo kopiją. Sujunkite ją su bendrinamu sąrašu: niekas nedings ir nesidubliuos. Kiti matys jūsų pastabas ir pakeitimus, o jūsų priminimai liks tik jūsų.",
     maybeTitle: (mine, shared) => (mine === shared ? `Du sąrašai „${mine}“` : `„${mine}“ ir „${shared}“`),
-    maybeDescription: "Ar tai tas pats sąrašas? Jei taip, sujunkite juos, kad liktų tik vienas.",
+    maybeDescription:
+      "Ar tai tas pats sąrašas? Jei taip, sujunkite juos, kad liktų tik vienas. Kiti matys jūsų pastabas ir pakeitimus.",
     submit: "Sujungti",
     keep: "Palikti abu",
     allTitle: (count: number) =>
@@ -1176,7 +1177,7 @@ export const translation: Translation = {
         other: "# sąrašų turite du kartus",
       }),
     allDescription:
-      "Sujunkite juos iš karto su bendrinamais sąrašais: niekas nedings ir nesidubliuos, o jūsų priminimai liks.",
+      "Sujunkite juos iš karto su bendrinamais sąrašais: niekas nedings ir nesidubliuos. Kiti matys jūsų pastabas ir pakeitimus, o jūsų priminimai liks tik jūsų.",
     all: "Sujungti visus",
     done: "Sąrašai sujungti",
     doneAdded: (count) =>

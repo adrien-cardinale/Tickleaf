@@ -1047,15 +1047,16 @@ export const fr = {
   merge: {
     title: (list: string) => `« ${list} » est en double`,
     description:
-      "Vous avez votre propre copie de cette liste. Réunissez-la avec la liste partagée : rien n’est perdu ni doublé, et vos rappels restent.",
+      "Vous avez votre propre copie de cette liste. Réunissez-la avec la liste partagée : rien n’est perdu ni doublé. Les autres verront vos notes et vos modifications ; vos rappels restent à vous.",
     maybeTitle: (mine: string, shared: string) =>
       mine === shared ? `Deux listes « ${mine} »` : `« ${mine} » et « ${shared} »`,
-    maybeDescription: "Est-ce la même liste ? Si oui, réunissez-les pour n’en garder qu’une.",
+    maybeDescription:
+      "Est-ce la même liste ? Si oui, réunissez-les pour n’en garder qu’une. Les autres verront vos notes et vos modifications.",
     submit: "Réunir les deux",
     keep: "Garder les deux",
     allTitle: (count: number) => `${counted(count, "liste est", "listes sont")} en double`,
     allDescription:
-      "Réunissez-les d’un seul coup avec les listes partagées : rien n’est perdu ni doublé, et vos rappels restent.",
+      "Réunissez-les d’un seul coup avec les listes partagées : rien n’est perdu ni doublé. Les autres verront vos notes et vos modifications ; vos rappels restent à vous.",
     all: "Tout réunir",
     done: "Listes réunies",
     doneAdded: (count: number) => `${counted(count, "tâche ajoutée", "tâches ajoutées")} à la liste partagée`,

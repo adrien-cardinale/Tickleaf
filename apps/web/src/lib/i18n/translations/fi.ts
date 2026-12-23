@@ -1075,15 +1075,16 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Lista ”${list}” on sinulla kahdesti`,
     description:
-      "Sinulla on oma kopio tästä listasta. Yhdistä se jaettuun listaan: mitään ei katoa eikä tule kahteen kertaan, ja muistutuksesi säilyvät.",
+      "Sinulla on oma kopio tästä listasta. Yhdistä se jaettuun listaan: mitään ei katoa eikä tule kahteen kertaan. Muut näkevät muistiinpanosi ja muutoksesi, mutta muistutuksesi näkyvät edelleen vain sinulle.",
     maybeTitle: (mine, shared) => (mine === shared ? `Kaksi listaa nimeltä ”${mine}”` : `”${mine}” ja ”${shared}”`),
-    maybeDescription: "Onko se sama lista? Jos on, yhdistä ne, niin jäljelle jää vain yksi.",
+    maybeDescription:
+      "Onko se sama lista? Jos on, yhdistä ne, niin jäljelle jää vain yksi. Muut näkevät muistiinpanosi ja muutoksesi.",
     submit: "Yhdistä ne",
     keep: "Pidä molemmat",
     allTitle: (count: number) =>
       plural(count, { one: "# lista on sinulla kahdesti", other: "# listaa on sinulla kahdesti" }),
     allDescription:
-      "Yhdistä ne kerralla jaettuihin listoihin: mitään ei katoa eikä tule kahteen kertaan, ja muistutuksesi säilyvät.",
+      "Yhdistä ne kerralla jaettuihin listoihin: mitään ei katoa eikä tule kahteen kertaan. Muut näkevät muistiinpanosi ja muutoksesi, mutta muistutuksesi näkyvät edelleen vain sinulle.",
     all: "Yhdistä kaikki",
     done: "Listat yhdistetty",
     doneAdded: (count) => `${tasks(count)} lisätty jaettuun listaan`,

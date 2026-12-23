@@ -1011,15 +1011,16 @@ export const en: Dictionary = {
   merge: {
     title: (list: string) => `You have “${list}” twice`,
     description:
-      "You have your own copy of this list. Bring it together with the shared list: nothing is lost or duplicated, and your reminders stay.",
+      "You have your own copy of this list. Bring it together with the shared list: nothing is lost or duplicated. The others will see your notes and changes; your reminders stay yours alone.",
     maybeTitle: (mine: string, shared: string) =>
       mine === shared ? `Two “${mine}” lists` : `“${mine}” and “${shared}”`,
-    maybeDescription: "Is it the same list? If so, bring them together to keep only one.",
+    maybeDescription:
+      "Is it the same list? If so, bring them together to keep only one. The others will see your notes and changes.",
     submit: "Bring them together",
     keep: "Keep both",
     allTitle: (count: number) => `You have ${counted(count, "list", "lists")} twice`,
     allDescription:
-      "Bring them together with the shared lists in one go: nothing is lost or duplicated, and your reminders stay.",
+      "Bring them together with the shared lists in one go: nothing is lost or duplicated. The others will see your notes and changes; your reminders stay yours alone.",
     all: "Bring them all together",
     done: "Lists brought together",
     doneAdded: (count: number) => `${counted(count, "task", "tasks")} added to the shared list`,

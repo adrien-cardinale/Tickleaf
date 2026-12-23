@@ -1023,13 +1023,15 @@ export const translation: Translation = {
   },
   merge: {
     title: (list) => `你有两个“${list}”清单`,
-    description: "这个清单你自己也有一份。把它和共享清单合并吧：不会丢失内容，也不会重复，你的提醒会保留。",
+    description:
+      "这个清单你自己也有一份。把它和共享清单合并吧：不会丢失内容，也不会重复。其他人会看到你的备注和更改，你的提醒仍然只属于你自己。",
     maybeTitle: (mine, shared) => (mine === shared ? `两个“${mine}”清单` : `“${mine}”和“${shared}”`),
-    maybeDescription: "它们是同一个清单吗？如果是，请合并，只保留一个。",
+    maybeDescription: "它们是同一个清单吗？如果是，请合并，只保留一个。其他人会看到你的备注和更改。",
     submit: "合并",
     keep: "两个都保留",
     allTitle: (count: number) => `你有 ${number(count)} 个清单重复了`,
-    allDescription: "把它们一次和共享清单合并吧：不会丢失内容，也不会重复，你的提醒会保留。",
+    allDescription:
+      "把它们一次和共享清单合并吧：不会丢失内容，也不会重复。其他人会看到你的备注和更改，你的提醒仍然只属于你自己。",
     all: "全部合并",
     done: "清单已合并",
     doneAdded: (count) => `已将 ${number(count)} 个任务添加到共享清单`,

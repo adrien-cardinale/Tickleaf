@@ -1066,14 +1066,15 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Anda punya dua “${list}”`,
     description:
-      "Anda punya salinan sendiri dari daftar ini. Gabungkan dengan daftar bersama: tidak ada yang hilang atau menjadi ganda, dan pengingat Anda tetap ada.",
+      "Anda punya salinan sendiri dari daftar ini. Gabungkan dengan daftar bersama: tidak ada yang hilang atau menjadi ganda. Orang lain akan melihat catatan dan perubahan Anda, sedangkan pengingat Anda tetap hanya milik Anda.",
     maybeTitle: (mine, shared) => (mine === shared ? `Dua daftar “${mine}”` : `“${mine}” dan “${shared}”`),
-    maybeDescription: "Apakah ini daftar yang sama? Jika ya, gabungkan supaya hanya ada satu.",
+    maybeDescription:
+      "Apakah ini daftar yang sama? Jika ya, gabungkan supaya hanya ada satu. Orang lain akan melihat catatan dan perubahan Anda.",
     submit: "Gabungkan",
     keep: "Simpan keduanya",
     allTitle: (count: number) => `Ada ${number(count)} daftar yang ganda`,
     allDescription:
-      "Gabungkan sekaligus dengan daftar bersama: tidak ada yang hilang atau menjadi ganda, dan pengingat Anda tetap ada.",
+      "Gabungkan sekaligus dengan daftar bersama: tidak ada yang hilang atau menjadi ganda. Orang lain akan melihat catatan dan perubahan Anda, sedangkan pengingat Anda tetap hanya milik Anda.",
     all: "Gabungkan semua",
     done: "Daftar digabungkan",
     doneAdded: (count) => `${tasks(count)} ditambahkan ke daftar bersama`,

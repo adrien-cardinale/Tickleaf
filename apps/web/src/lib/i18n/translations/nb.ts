@@ -1079,14 +1079,15 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Du har «${list}» to ganger`,
     description:
-      "Du har din egen kopi av listen. Slå den sammen med den delte listen: ingenting går tapt eller blir dobbelt, og påminnelsene dine blir værende.",
+      "Du har din egen kopi av listen. Slå den sammen med den delte listen: ingenting går tapt eller blir dobbelt. De andre får se notatene og endringene dine; påminnelsene dine er fortsatt bare dine.",
     maybeTitle: (mine, shared) => (mine === shared ? `To lister heter «${mine}»` : `«${mine}» og «${shared}»`),
-    maybeDescription: "Er det den samme listen? Slå dem i så fall sammen, så det bare blir én.",
+    maybeDescription:
+      "Er det den samme listen? Slå dem i så fall sammen, så det bare blir én. De andre får se notatene og endringene dine.",
     submit: "Slå dem sammen",
     keep: "Behold begge",
     allTitle: (count: number) => plural(count, { one: "Du har # liste to ganger", other: "Du har # lister to ganger" }),
     allDescription:
-      "Slå dem sammen med de delte listene på én gang: ingenting går tapt eller blir dobbelt, og påminnelsene dine blir værende.",
+      "Slå dem sammen med de delte listene på én gang: ingenting går tapt eller blir dobbelt. De andre får se notatene og endringene dine; påminnelsene dine er fortsatt bare dine.",
     all: "Slå sammen alle",
     done: "Listene er slått sammen",
     doneAdded: (count) => `${tasks(count)} lagt til i den delte listen`,

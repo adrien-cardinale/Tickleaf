@@ -1049,15 +1049,16 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Kétszer van meg ez a listád: „${list}”`,
     description:
-      "Van egy saját másolatod erről a listáról. Egyesítsd a megosztott listával: semmi sem vész el és semmi sem lesz dupla, az emlékeztetőid pedig megmaradnak.",
+      "Van egy saját másolatod erről a listáról. Egyesítsd a megosztott listával: semmi sem vész el és semmi sem lesz dupla. A többiek látni fogják a jegyzeteidet és a módosításaidat, az emlékeztetőidet viszont továbbra is csak te látod.",
     maybeTitle: (mine, shared) =>
       mine === shared ? `Két lista ugyanazzal a névvel: „${mine}”` : `„${mine}” és „${shared}”`,
-    maybeDescription: "Ez ugyanaz a lista? Ha igen, egyesítsd őket, hogy csak egy maradjon.",
+    maybeDescription:
+      "Ez ugyanaz a lista? Ha igen, egyesítsd őket, hogy csak egy maradjon. A többiek látni fogják a jegyzeteidet és a módosításaidat.",
     submit: "Egyesítés",
     keep: "Mindkettő megtartása",
     allTitle: (count: number) => plural(count, { one: "# listád kétszer van meg", other: "# listád kétszer van meg" }),
     allDescription:
-      "Egyesítsd őket egyszerre a megosztott listákkal: semmi sem vész el és semmi sem lesz dupla, az emlékeztetőid pedig megmaradnak.",
+      "Egyesítsd őket egyszerre a megosztott listákkal: semmi sem vész el és semmi sem lesz dupla. A többiek látni fogják a jegyzeteidet és a módosításaidat, az emlékeztetőidet viszont továbbra is csak te látod.",
     all: "Összes egyesítése",
     done: "Listák egyesítve",
     doneAdded: (count) => `${tasks(count)} bekerült a megosztott listába`,

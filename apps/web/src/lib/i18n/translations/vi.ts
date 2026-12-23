@@ -1055,14 +1055,15 @@ export const translation: Translation = {
   merge: {
     title: (list) => `Bạn có hai danh sách “${list}”`,
     description:
-      "Bạn có bản riêng của danh sách này. Hãy gộp với danh sách dùng chung: không có gì bị mất hay trùng lặp, và lời nhắc của bạn vẫn còn.",
+      "Bạn có bản riêng của danh sách này. Hãy gộp với danh sách dùng chung: không có gì bị mất hay trùng lặp. Những người khác sẽ thấy ghi chú và thay đổi của bạn, còn lời nhắc vẫn là của riêng bạn.",
     maybeTitle: (mine, shared) => (mine === shared ? `Hai danh sách “${mine}”` : `“${mine}” và “${shared}”`),
-    maybeDescription: "Đây có phải là cùng một danh sách không? Nếu phải, hãy gộp lại để chỉ còn một.",
+    maybeDescription:
+      "Đây có phải là cùng một danh sách không? Nếu phải, hãy gộp lại để chỉ còn một. Những người khác sẽ thấy ghi chú và thay đổi của bạn.",
     submit: "Gộp làm một",
     keep: "Giữ cả hai",
     allTitle: (count: number) => `Bạn có ${number(count)} danh sách bị trùng`,
     allDescription:
-      "Hãy gộp một lần với các danh sách dùng chung: không có gì bị mất hay trùng lặp, và lời nhắc của bạn vẫn còn.",
+      "Hãy gộp một lần với các danh sách dùng chung: không có gì bị mất hay trùng lặp. Những người khác sẽ thấy ghi chú và thay đổi của bạn, còn lời nhắc vẫn là của riêng bạn.",
     all: "Gộp tất cả",
     done: "Đã gộp các danh sách",
     doneAdded: (count) => `Đã thêm ${number(count)} việc vào danh sách dùng chung`,
