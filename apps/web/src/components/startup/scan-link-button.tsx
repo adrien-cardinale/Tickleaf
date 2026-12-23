@@ -1,6 +1,13 @@
-import { checkPermissions, Format, openAppSettings, requestPermissions, scan } from "@tauri-apps/plugin-barcode-scanner"
+import {
+  cancel,
+  checkPermissions,
+  Format,
+  openAppSettings,
+  requestPermissions,
+  scan,
+} from "@tauri-apps/plugin-barcode-scanner"
 import { ScanLine } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -16,6 +23,8 @@ import { Button } from "@/components/ui/button"
 import { parseDeviceLink } from "@/lib/crypto/device-link"
 import { completeOnboarding } from "@/lib/crypto/onboarding"
 import { labels } from "@/lib/labels"
+import { isIos } from "@/lib/runtime"
+import { ScanOverlay } from "./scan-overlay"
 
 const text = labels.onboarding.scan
 
@@ -35,10 +44,23 @@ function showScanError(error: unknown) {
 
 export function ScanLinkButton({ onDone }: { onDone: () => void }) {
   const [pending, setPending] = useState(false)
+  const [overlayOpen, setOverlayOpen] = useState(false)
+  const cancelled = useRef(false)
   const [settingsPromptOpen, setSettingsPromptOpen] = useState(false)
 
+  // On iOS the camera would cover the whole app with no way out: it goes behind the page, which draws the way out.
+  const readCode = async () => {
+    const windowed = isIos()
+    setOverlayOpen(windowed)
+    try {
+      return await scan({ formats: [Format.QRCode], cameraDirection: "back", windowed })
+    } finally {
+      setOverlayOpen(false)
+    }
+  }
+
   const scanLink = async () => {
-    const scanned = await scan({ formats: [Format.QRCode], cameraDirection: "back" })
+    const scanned = await readCode()
     const link = await parseDeviceLink(scanned.content)
     await completeOnboarding({ key: link.key, created: false, serverUrl: link.serverUrl })
     onDone()
@@ -46,20 +68,27 @@ export function ScanLinkButton({ onDone }: { onDone: () => void }) {
 
   const run = async () => {
     setPending(true)
+    cancelled.current = false
     try {
       const access = await requestCameraAccess()
       if (access === "blocked") return setSettingsPromptOpen(true)
       if (access === "refused") return void toast.error(text.cameraDenied)
       await scanLink()
     } catch (error) {
-      showScanError(error)
+      if (!cancelled.current) showScanError(error)
     } finally {
       setPending(false)
     }
   }
 
+  const giveUp = () => {
+    cancelled.current = true
+    void cancel()
+  }
+
   return (
     <>
+      {overlayOpen && <ScanOverlay onCancel={giveUp} />}
       <Button onClick={() => void run()} disabled={pending}>
         <ScanLine />
         {pending ? text.scanning : text.action}

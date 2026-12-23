@@ -1,6 +1,7 @@
 import { downloadDir, join } from "@tauri-apps/api/path"
 import { mkdir, writeFile } from "@tauri-apps/plugin-fs"
-import { isAndroid } from "@/lib/runtime"
+import { shareFileOnIos } from "@/lib/ios-native"
+import { isAndroid, isIos } from "@/lib/runtime"
 
 export type SavedFile = { path: string | null }
 
@@ -23,7 +24,12 @@ async function saveToDownloadDir(blob: Blob, fileName: string): Promise<string> 
   return path
 }
 
-export async function downloadBlob(blob: Blob, fileName: string): Promise<SavedFile> {
+/** Resolves to null when the user gave up in the iOS share sheet. */
+export async function downloadBlob(blob: Blob, fileName: string): Promise<SavedFile | null> {
+  if (isIos()) {
+    const shared = await shareFileOnIos(fileName, new Uint8Array(await blob.arrayBuffer()))
+    return shared ? { path: null } : null
+  }
   if (isAndroid()) return { path: await saveToDownloadDir(blob, fileName) }
   triggerBrowserDownload(blob, fileName)
   return { path: null }

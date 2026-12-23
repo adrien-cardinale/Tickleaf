@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Tickleaf scans the QR code shown by your other device to open your tasks here.";
+"NSLocationWhenInUseUsageDescription" = "Tickleaf shows the tasks near you and fills in the place of a task.";
+"NSLocalNetworkUsageDescription" = "Tickleaf syncs with your own server when it runs on your home network.";
+"NSPhotoLibraryAddUsageDescription" = "Tickleaf saves a picture to your library when you choose Save Image.";

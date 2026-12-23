@@ -12,8 +12,10 @@ import { toast } from "sonner"
 import { useWorkspace } from "@/components/workspace-context"
 import { dueLabel } from "@/lib/format"
 import { activeLanguage } from "@/lib/i18n/locale"
+import { tapFeedbackOnIos } from "@/lib/ios-native"
 import { labels } from "@/lib/labels"
 import { useDbAction } from "@/lib/queries"
+import { isIos } from "@/lib/runtime"
 import { removeProject } from "@/lib/services/projects"
 import { addQuickTask } from "@/lib/services/quick-add"
 import {
@@ -77,6 +79,7 @@ export function useTaskActions() {
         done ? [await reopenTask(db, task.id)] : await completeTask(db, task.id),
       )
       if (!previous) return
+      if (!done && isIos()) tapFeedbackOnIos()
       showUndo({ message: toggleMessage(task), undo: (db) => restoreTasks(db, previous) })
     },
 

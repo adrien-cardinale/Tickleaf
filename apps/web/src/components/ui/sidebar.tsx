@@ -236,7 +236,7 @@ function Sidebar({
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className="flex h-full w-full flex-col gap-5 bg-sidebar py-4"
+          className="flex h-full w-full flex-col gap-5 bg-sidebar pt-[calc(1rem+env(safe-area-inset-top))] pb-4"
         >
           {children}
         </div>
@@ -302,7 +302,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
       data-slot="sidebar-inset"
       className={cn(
         "relative flex w-full min-w-0 flex-1 flex-col bg-background",
-        "md:my-3 md:mr-3 md:h-[calc(100svh-1.5rem)] md:overflow-hidden md:rounded-[20px] md:border md:border-border",
+        "md:mt-[calc(0.75rem+env(safe-area-inset-top))] md:mr-3 md:mb-3 md:h-[calc(100svh-1.5rem-env(safe-area-inset-top))] md:overflow-hidden md:rounded-[20px] md:border md:border-border",
         className
       )}
       {...props}

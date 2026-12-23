@@ -12,7 +12,7 @@
     },
     "apps/desktop": {
       "name": "@tickleaf/desktop",
-      "version": "0.6.0",
+      "version": "0.9.0",
       "devDependencies": {
         "@tauri-apps/cli": "^2",
       },
@@ -39,6 +39,7 @@
         "@tanstack/react-router": "^1.170.39",
         "@tauri-apps/api": "^2.12.0",
         "@tauri-apps/plugin-barcode-scanner": "^2",
+        "@tauri-apps/plugin-deep-link": "^2",
         "@tauri-apps/plugin-fs": "^2",
         "@tauri-apps/plugin-geolocation": "^2",
         "@tauri-apps/plugin-http": "^2.7.0",
@@ -743,6 +744,8 @@
     "@tauri-apps/cli-win32-x64-msvc": ["@tauri-apps/cli-win32-x64-msvc@2.12.3", "", { "os": "win32", "cpu": "x64" }, "sha512-L7wndWAgX2mLW7alswpL3d1R0P9FN2WYBgHaQkAYEBxHHGkY4vFX9CjcRQ1LAxDAMIJxrY7/aDziFJeChS84NQ=="],
 
     "@tauri-apps/plugin-barcode-scanner": ["@tauri-apps/plugin-barcode-scanner@2.5.3", "", { "dependencies": { "@tauri-apps/api": "^2.12.0" } }, "sha512-Ienqx/XkIcxkf6oM7CCy5FnWNUtiuWC5mkLtM7GughgrYvd5EIGPGxuISboFhvtgiNSJZF8hSan8+dSznlsdBQ=="],
+
+    "@tauri-apps/plugin-deep-link": ["@tauri-apps/plugin-deep-link@2.6.3", "", { "dependencies": { "@tauri-apps/api": "^2.12.0" } }, "sha512-L+fjyGe5RPBtfh3VUSl1HslC0/xW7frDvdsZk37d9UdqOpKwD9P0PmblSk7Q/WCiAEHZ9J9Pn7VyiecBBdiy/A=="],
 
     "@tauri-apps/plugin-fs": ["@tauri-apps/plugin-fs@2.7.1", "", { "dependencies": { "@tauri-apps/api": "^2.12.0" } }, "sha512-4TBVjpi/q8PuNzjpkAc2iBGXMTLjOrAyfTiiOL8ORaJCZJRG3tjzmQ4sqs2CMG75FvLyRkOkERfP7AyY4iBNwQ=="],
 

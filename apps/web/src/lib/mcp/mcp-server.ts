@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query"
 import { invoke } from "@tauri-apps/api/core"
 import { useSyncExternalStore } from "react"
-import { isAndroid, isTauri } from "@/lib/runtime"
+import { isDesktopApp } from "@/lib/runtime"
 import { listenForMcpRequests, stopListeningForMcpRequests } from "./mcp-bridge"
 import { generateMcpToken, type McpSettings, readMcpSettings, saveMcpSettings } from "./mcp-settings"
 import { errorMessage } from "./tool"
@@ -34,7 +34,7 @@ export function useMcpServer(): McpServerState {
 }
 
 export function isMcpAvailable(): boolean {
-  return isTauri() && !isAndroid()
+  return isDesktopApp()
 }
 
 export function mcpUrl(port: number): string {

@@ -8,7 +8,7 @@ Task app inspired by Todoist. Local-first: data lives in the browser, the app in
 - `packages/core`: domain types, quick-add parser (French and English vocabularies), dates and due times, sorting, recurrence, reminder offsets, and the matrix, focus and place rules. No dependency.
 - `packages/db`: Drizzle SQLite schema, bundled migrations.
 - `apps/web`: React 19, Vite, TanStack Router and Query, Tailwind 4, shadcn/ui, sql.js, vite-plugin-pwa, Leaflet for the map, DM Sans bundled through Fontsource. Encryption lives in `src/lib/crypto`, synchronization in `src/lib/sync`, the French and English interface strings in `src/lib/i18n` (`fr.ts`, `en.ts`).
-- `apps/desktop`: Tauri 2 shell for Windows, macOS, Linux and Android. It packages the `apps/web` build made with `--mode desktop`. The `src-tauri/plugins/geofence` plugin registers place zones with Android.
+- `apps/desktop`: Tauri 2 shell for Windows, macOS, Linux, Android and iOS. It packages the `apps/web` build made with `--mode desktop`. The `src-tauri/plugins/geofence` plugin registers place zones with Android, and `src-tauri/plugins/ios-native` holds what iOS needs in Swift (reminders, share sheet, keyboard).
 - `apps/server`: Hono relay on `bun:sqlite`. It stores a log of encrypted blobs and serves the web build. No business logic.
 
 ## Languages
@@ -32,6 +32,8 @@ The public site under `site/` comes in both languages too: English at the root, 
 | `bun run desktop:build` | Builds the desktop installers into `apps/desktop/src-tauri/target/release/bundle`. |
 | `bun run android:dev` | Starts the app on a connected Android device or emulator. |
 | `bun run android:build` | Builds the Android APK and AAB. |
+| `bun run ios:init` | Generates the Xcode project, on a Mac with Xcode. |
+| `bun run ios:dev` | Starts the app in the iOS simulator. |
 | `bun run desktop:check-version` | Checks that `package.json`, `Cargo.toml` and `Cargo.lock` of `apps/desktop` carry the same version. |
 | `bun run typecheck` | Type-checks every package. |
 | `bun run test` | Runs the unit tests of `core`, `web` and `server`. |
@@ -58,11 +60,21 @@ docker run -d -p 3000:3000 -v tickleaf-data:/app/data tickleaf
 
 Encryption also works over plain HTTP, thanks to a JavaScript fallback when Web Crypto is unavailable. Only the service worker (PWA install, offline mode) requires HTTPS or `localhost`. Put a TLS reverse proxy in front of port 3000 for remote access.
 
-## Desktop and Android apps
+## Desktop, Android and iOS apps
 
 The version lives in `apps/desktop/package.json`, `src-tauri/Cargo.toml` and `src-tauri/Cargo.lock`. The web build displays it too.
 
 Building needs Rust, plus the Android SDK, NDK and a JDK for Android. The apps ask for the relay address, like the static build. Requests go through the Tauri HTTP plugin, so `ALLOWED_ORIGINS` is not needed.
+
+`tickleaf://link` (device pairing, always confirmed by the user) and `tickleaf://join` open the installed app on every system.
+
+### iOS
+
+The app needs iOS or iPadOS 16.4. It is not published yet: the `ios.yml` workflow builds it unsigned for the simulator, drives it with the tests of `apps/desktop/ios-tests` on an iPhone and an iPad, and uploads the app and the screenshots.
+
+The Xcode project is generated, not versioned: run `bun run ios:init` once, and again after a change of the Tauri version or of the app identifier. Settings go in `tauri.conf.json` and `src-tauri/Info.ios.plist`. Only the app icon, the privacy manifest and the translated permission texts are versioned in `src-tauri/gen/apple`.
+
+With the four `APPLE_*` secrets below, running the workflow by hand with **testflight** checked also signs the app and sends it to TestFlight.
 
 ### Releasing
 
@@ -81,6 +93,10 @@ The desktop app installs updates from **Settings** through the Tauri updater. Th
 | `ANDROID_KEYSTORE` | Base64 of the release keystore. |
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore and key password. |
 | `ANDROID_KEY_ALIAS` | Key alias (`tickleaf`). |
+| `APPLE_API_ISSUER` | Issuer ID of the App Store Connect API keys. |
+| `APPLE_API_KEY` | ID of an API key with the Admin role. |
+| `APPLE_API_KEY_P8` | Content of the `.p8` file of that key. |
+| `APPLE_DEVELOPMENT_TEAM` | Team ID of the Apple developer account. |
 
 The updater public key sits in `tauri.conf.json`. Losing the private key stops updates for installed apps. Losing the keystore prevents installing a new APK over the old one.
 
@@ -161,7 +177,7 @@ Before a migration, the relay copies the database next to it, as `relay.db.backu
 
 ## Content Security Policy
 
-The relay sends a Content Security Policy with the web app, and `tauri.conf.json` declares one for the desktop and Android apps. Scripts come from the app only. The external hosts are `tile.openstreetmap.org` (map tiles) and `nominatim.openstreetmap.org` (place search). A new external host must be added to `apps/server/src/security-headers.ts` and to `tauri.conf.json`.
+The relay sends a Content Security Policy with the web app, and `tauri.conf.json` declares one for the desktop and mobile apps. Scripts come from the app only. The external hosts are `tile.openstreetmap.org` (map tiles) and `nominatim.openstreetmap.org` (place search). A new external host must be added to `apps/server/src/security-headers.ts` and to `tauri.conf.json`.
 
 ## Synchronization
 
@@ -179,8 +195,8 @@ Synchronization runs at startup, every 5 minutes, 5 seconds after each change, a
 ## Connecting a device
 
 1. On first launch the app asks for a key: **Create a key** (write down the displayed recovery key) or **Enter an existing key** to join your data.
-   The Android app can also **Scan a QR code**: on a device already set up, **Settings** shows a QR code holding the recovery key and the relay address.
-2. In the browser, the server is the one that served the page: synchronization starts on its own. The static build (GitHub Pages) and the desktop and Android apps ask for the relay address. For the static build, the relay must list its origin in `ALLOWED_ORIGINS`. Without an address, the app stays local.
+   The Android and iOS apps can also **Scan a QR code**: on a device already set up, **Settings** shows a QR code holding the recovery key and the relay address.
+2. In the browser, the server is the one that served the page: synchronization starts on its own. The static build (GitHub Pages) and the desktop and mobile apps ask for the relay address. For the static build, the relay must list its origin in `ALLOWED_ORIGINS`. Without an address, the app stays local.
 3. The **Settings** page (`/settings`) shows the synchronization status, reveals the recovery key behind a warning, exports the tasks and checks for updates.
 
 A device that already had data before this version goes through **Create a key** and keeps its data; it is then sent to the relay.
@@ -198,7 +214,7 @@ Account names and relay addresses are stored in clear text in IndexedDB.
 
 ## Export
 
-**Settings › Export** downloads every task of the open account as CSV: `;` separator, UTF-8 with BOM, one row per task, subtasks included with the title of their parent task. Columns, named in the active language: Title, Description, Project, Parent task, Due date, Time (in the exporting device's time zone), Repeat, Place (name, or coordinates without one), Priority, Focus (focus date), Status, Completed on, Created on. The Android app saves the file in its Download folder and shows the path.
+**Settings › Export** downloads every task of the open account as CSV: `;` separator, UTF-8 with BOM, one row per task, subtasks included with the title of their parent task. Columns, named in the active language: Title, Description, Project, Parent task, Due date, Time (in the exporting device's time zone), Repeat, Place (name, or coordinates without one), Priority, Focus (focus date), Status, Completed on, Created on. The Android app saves the file in its Download folder and shows the path. The iOS app opens the share sheet.
 
 ## Due time
 
@@ -208,7 +224,7 @@ A task with a due date can carry an optional time, set in the task detail under 
 
 `Ctrl`/`⌘`+click, `Shift`+click or `s` on a focused row selects a task, and a checkbox appears on every row while a selection exists. On touch screens, **Select** in the long-press menu starts the selection. A toolbar at the bottom completes, reschedules, reprioritises, moves, puts in focus or deletes the selection, with undo. `Esc` or leaving the view clears it.
 
-Right-clicking a task opens a menu to open, complete, focus, reschedule, reprioritise, move or delete it; it applies to the whole selection when the task belongs to it. Right-clicking a project in the sidebar renames it, adds a subproject, changes its color, moves or archives it. A new project gets a random color. The desktop and Android apps block the browser menu outside text fields.
+Right-clicking a task opens a menu to open, complete, focus, reschedule, reprioritise, move or delete it; it applies to the whole selection when the task belongs to it. Right-clicking a project in the sidebar renames it, adds a subproject, changes its color, moves or archives it. A new project gets a random color. The desktop and mobile apps block the browser menu outside text fields.
 
 ## Focus
 
@@ -216,7 +232,7 @@ Each task can be put in focus for the current day, from the star on its row, the
 
 ## Reminders
 
-The task detail sets a reminder at the due time or a delay before it, so it needs a due time. The reminder is still stored as an instant (`reminderAt`); `packages/core/src/reminders.ts` derives the delay from it and moves it when the due date or time moves. Clearing the due date or time keeps the reminder where it is. The desktop and Android apps show a notification at that time; the web build stores the reminder but never rings. On the desktop, the reminder only rings while the app is open. On Android, the system schedules it, so it rings with the app closed.
+The task detail sets a reminder at the due time or a delay before it, so it needs a due time. The reminder is still stored as an instant (`reminderAt`); `packages/core/src/reminders.ts` derives the delay from it and moves it when the due date or time moves. Clearing the due date or time keeps the reminder where it is. The desktop and mobile apps show a notification at that time; the web build stores the reminder but never rings. On the desktop, the reminder only rings while the app is open. On Android and iOS, the system schedules it, so it rings with the app closed. iOS keeps 64 scheduled notifications per app: Tickleaf gives it the next 64 reminders and refreshes them each time it opens.
 
 ## Places
 
@@ -228,6 +244,7 @@ The **Place** field in the task detail attaches a place to a task: latitude, lon
 - When you enter the zone of a task, the Android app shows a notification, even when it is closed. Android watches the zones itself (geofencing through Google Play services) and wakes Tickleaf on arrival. A task notifies on entry only, so it notifies again only after you leave its zone and come back.
 - Background alerts need the location permission set to **Allow all the time**. The app asks for it the first time a task has a place, after the regular location permission: Android requires that order, and from Android 11 it opens the system settings for this choice. Without it, the app notifies only while it is open, when it reads the position.
 - **Settings › Favorite places** keeps named places, on every platform. The star button in the **Place** field applies a favorite to a task, and the star next to the radius saves the task place as a favorite.
+- On iOS, the app notifies only while it is open.
 - **Settings › Places**, on Android only, shows whether the alert works with the app closed, asks for the permission again, and counts the zones Android watches.
 - Android watches at most 100 zones per app. Tickleaf registers the first 100 armed tasks with a place and ignores the rest. The zones are registered again after a restart of the phone.
 - With the app closed, the phone only knows the tasks of its last synchronization, as synchronization runs in the app. A place added or changed on another device is registered the next time the Android app opens.
@@ -260,7 +277,7 @@ The server speaks Streamable HTTP, protocol versions `2026-07-28` (stateless) an
 
 Changes go through the same code as the interface, so they show up at once and sync to the other devices.
 
-- Desktop only: the Android app and the web build have no MCP server.
+- Desktop only: the mobile apps and the web build have no MCP server.
 - The app must stay open; the server stops with it.
 - The server listens on `127.0.0.1` only and requires the token. Any app that holds the token reads and changes your tasks. **Regenerate the token** revokes the old one. The port (default `47821`) and the token are stored on this device only, in `localStorage` (`tickleaf.mcp`), and never synced.
 

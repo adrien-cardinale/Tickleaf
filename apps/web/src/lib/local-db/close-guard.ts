@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
-import { isAndroid, isTauri } from "@/lib/runtime"
+import { isDesktopApp } from "@/lib/runtime"
 import { getLocalDatabase } from "./current-database"
 
 const CLOSE_REQUESTED_EVENT = "tickleaf://close-requested"
@@ -17,7 +17,7 @@ async function saveBeforeClose(): Promise<void> {
 }
 
 export function guardWindowClose(): void {
-  if (guarded || !isTauri() || isAndroid()) return
+  if (guarded || !isDesktopApp()) return
   guarded = true
   void listen(CLOSE_REQUESTED_EVENT, () => void saveBeforeClose()).catch(() => {
     guarded = false

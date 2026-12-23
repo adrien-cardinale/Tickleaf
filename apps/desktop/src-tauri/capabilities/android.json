@@ -1,0 +1,17 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "android",
+  "description": "Permissions supplémentaires de Tickleaf sur Android : notifications, export dans le dossier Download et alerte à l'arrivée en arrière-plan",
+  "platforms": ["android"],
+  "windows": ["main"],
+  "permissions": [
+    "notification:default",
+    "geofence:default",
+    "fs:allow-mkdir",
+    "fs:allow-write-file",
+    {
+      "identifier": "fs:scope",
+      "allow": [{ "path": "$DOWNLOAD" }, { "path": "$DOWNLOAD/**" }]
+    }
+  ]
+}

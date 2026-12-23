@@ -27,7 +27,7 @@ const SESSION_KEYS: Readonly<Record<string, SessionCommand>> = {
 }
 
 const FULL_SCREEN_CLASSES =
-  "top-0 left-0 flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col items-center gap-8 overflow-y-auto rounded-none border-0 p-6 shadow-none sm:max-w-none data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100"
+  "top-0 left-0 flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col items-center gap-8 overflow-y-auto rounded-none border-0 px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-none sm:max-w-none data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100"
 
 function commandOf(event: KeyboardEvent): SessionCommand | null {
   if (hasAnyModifier(event)) return null

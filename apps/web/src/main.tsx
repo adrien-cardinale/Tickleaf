@@ -8,7 +8,9 @@ import { AppBoot } from "@/components/startup/app-boot"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { bootApp } from "@/lib/boot"
+import { listenForDeepLinks } from "@/lib/deep-links"
 import { activeLanguage } from "@/lib/i18n/locale"
+import { prepareIosShell } from "@/lib/ios-shell"
 import { blockNativeContextMenu } from "@/lib/native-context-menu"
 import { isDesktopBuild, isTauri } from "@/lib/runtime"
 import { APP_SCROLL_SELECTOR } from "@/lib/scroll"
@@ -28,6 +30,8 @@ const boot = () => bootApp(queryClient)
 document.documentElement.lang = activeLanguage
 
 if (isTauri()) blockNativeContextMenu()
+prepareIosShell()
+listenForDeepLinks().catch((error: unknown) => console.warn("Liens tickleaf:// indisponibles", error))
 
 const router = createRouter({
   routeTree,

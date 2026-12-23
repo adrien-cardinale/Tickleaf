@@ -17,7 +17,7 @@ import { canReadPosition } from "@/lib/places/position"
 import { refreshPosition } from "@/lib/places/position-store"
 import { warnPositionFailure } from "@/lib/places/position-warnings"
 import { useFavoritePlaces } from "@/lib/queries"
-import { isAndroid } from "@/lib/runtime"
+import { isAndroid, isIos } from "@/lib/runtime"
 
 let backgroundWarningPending = false
 
@@ -166,6 +166,7 @@ export function PlaceField({ task }: { task: Task }) {
         </div>
       )}
       <PlaceMapDialog open={mapOpen} onOpenChange={setMapOpen} draft={draft} onConfirm={pickOnMap} />
+      {task.place !== null && isIos() && <p className="text-xs text-muted-foreground">{labels.places.iosHint}</p>}
       {!locatable && <p className="text-xs text-muted-foreground">{labels.places.webHint}</p>}
     </div>
   )

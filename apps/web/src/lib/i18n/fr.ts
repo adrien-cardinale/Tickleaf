@@ -280,7 +280,7 @@ export const fr = {
     },
     reminderCustom: (date: string) => `Le ${date}`,
     reminderPast: "Ce rappel est déjà passé.",
-    reminderWebHint: "Le rappel sonne sur les apps ordinateur et Android.",
+    reminderWebHint: "Le rappel sonne sur les apps ordinateur, iPhone et Android.",
     fieldPlace: "Lieu",
     fieldProject: "Projet",
     fieldSection: "Section",
@@ -332,7 +332,8 @@ export const fr = {
     permissionHint: "Autorisez la localisation de Tickleaf dans les réglages de l’appareil.",
     unavailable: "Position indisponible",
     unavailableHint: "Activez la localisation de l’appareil, puis revenez dans Tickleaf.",
-    webHint: "La position se lit sur l’app Android et dans le navigateur.",
+    iosHint: "Sur iPhone et iPad, l’alerte à l’arrivée arrive seulement quand Tickleaf est ouvert.",
+    webHint: "La position se lit sur les apps iPhone et Android et dans le navigateur.",
     backgroundDenied: "Alerte à l’arrivée inactive app fermée",
     backgroundHint:
       "Autorisez la position « Toujours » dans les réglages de l’appareil pour être prévenu à l’arrivée, même app fermée.",
@@ -449,6 +450,7 @@ export const fr = {
     scan: {
       action: "Scanner un QR code",
       scanning: "Scan en cours…",
+      aim: "Placez le QR code dans le cadre",
       hint: "Depuis un appareil déjà configuré : Paramètres → Clé de récupération → Afficher le QR code.",
       cameraDenied: "Accès à la caméra refusé : autorisez-le pour scanner un QR code",
       failed: "Scan interrompu",
@@ -456,6 +458,13 @@ export const fr = {
       settingsDescription:
         "L’accès à la caméra a été refusé. Autorisez-le dans les réglages de l’appareil pour scanner un QR code.",
       openSettings: "Ouvrir les réglages",
+    },
+    openedLink: {
+      title: "Ouvrir ce compte sur cet appareil ?",
+      description:
+        "Vous avez ouvert un lien d’appairage. Continuez seulement s’il vient d’un de vos appareils : la personne qui l’a créé peut lire toutes les tâches de ce compte.",
+      confirm: "Ouvrir ce compte",
+      failed: "Lien d’appairage inutilisable",
     },
   },
   sync: {
@@ -529,7 +538,7 @@ export const fr = {
       secretTitle: "Ce QR code contient votre clé de chiffrement",
       secretDescription:
         "Quiconque le photographie peut lire toutes vos tâches. Ne le montrez qu’à votre appareil et masquez-le ensuite.",
-      steps: "Au premier lancement de l’application Android, choisissez « Scanner un QR code ».",
+      steps: "Au premier lancement de l’application iPhone ou Android, choisissez « Scanner un QR code ».",
       show: "Afficher le QR code",
       hide: "Masquer le QR code",
       buildFailed: "Génération du QR code impossible",
@@ -540,6 +549,7 @@ export const fr = {
         web: "Tickleaf se met à jour automatiquement. Vous pouvez aussi vérifier maintenant.",
         desktop: "Tickleaf vérifie les nouvelles versions publiées et les installe en un clic.",
         android: "Les nouvelles versions se téléchargent en APK, à installer par-dessus l’application.",
+        ios: "L’App Store installe les nouvelles versions.",
       },
       installedVersion: "Version installée",
       check: "Vérifier les mises à jour",

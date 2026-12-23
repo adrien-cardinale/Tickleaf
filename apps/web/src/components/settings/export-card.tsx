@@ -16,6 +16,7 @@ const text = labels.settings.export
 async function exportTasks(): Promise<void> {
   const csv = await runDb(async (db) => tasksToCsv(await listAllTasks(db), await listProjects(db)))
   const saved = await downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), exportFileName(todayIso()))
+  if (saved === null) return
   if (saved.path === null) toast.success(text.done)
   else toast.success(text.saved, { description: saved.path })
 }

@@ -9,6 +9,9 @@ const LEAF_PATHS = ["M4.5 19.5C4.5 10.5 10 4.5 19.5 4.5c0 9.5-6 15-15 15z", "M9 
 
 const publicDir = fileURLToPath(new URL("../public/", import.meta.url))
 const iconsDir = fileURLToPath(new URL("../public/icons/", import.meta.url))
+const iosIcon = fileURLToPath(
+  new URL("../../desktop/src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png", import.meta.url),
+)
 const siteFavicon = fileURLToPath(new URL("../../../site/favicon.svg", import.meta.url))
 const desktopIcon = fileURLToPath(new URL("../../desktop/src-tauri/icons/icon.png", import.meta.url))
 
@@ -62,4 +65,11 @@ writeFileSync(siteFavicon, faviconSvg())
 await sharp(Buffer.from(iconSvg(DESKTOP_ICON)))
   .png()
   .toFile(desktopIcon)
-console.log(`${PNG_ICONS.length} icônes PNG et favicon.svg écrits dans ${publicDir}, icône desktop dans ${desktopIcon}`)
+// The App Store refuses an icon with an alpha channel.
+await sharp(Buffer.from(iconSvg(DESKTOP_ICON)))
+  .removeAlpha()
+  .png()
+  .toFile(iosIcon)
+console.log(
+  `${PNG_ICONS.length} icônes PNG et favicon.svg écrits dans ${publicDir}, icône desktop dans ${desktopIcon}, icône iOS dans ${iosIcon}`,
+)

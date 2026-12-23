@@ -281,7 +281,7 @@ export const en: Dictionary = {
     },
     reminderCustom: (date: string) => `On ${date}`,
     reminderPast: "This reminder has already passed.",
-    reminderWebHint: "The reminder rings in the desktop and Android apps.",
+    reminderWebHint: "The reminder rings in the desktop, iPhone and Android apps.",
     fieldPlace: "Place",
     fieldProject: "Project",
     fieldSection: "Section",
@@ -333,7 +333,8 @@ export const en: Dictionary = {
     permissionHint: "Allow location for Tickleaf in the device settings.",
     unavailable: "Location unavailable",
     unavailableHint: "Turn on device location, then come back to Tickleaf.",
-    webHint: "Location works in the Android app and in the browser.",
+    iosHint: "On iPhone and iPad, the arrival alert only shows while Tickleaf is open.",
+    webHint: "Location works in the iPhone and Android apps and in the browser.",
     backgroundDenied: "Arrival alert off while the app is closed",
     backgroundHint:
       "Allow location “All the time” in the device settings to get an arrival alert, even with the app closed.",
@@ -443,12 +444,20 @@ export const en: Dictionary = {
     scan: {
       action: "Scan a QR code",
       scanning: "Scanning…",
+      aim: "Place the QR code inside the frame",
       hint: "On a device already set up: Settings → Recovery key → Show QR code.",
       cameraDenied: "Camera access denied: allow it to scan a QR code",
       failed: "Scan interrupted",
       settingsTitle: "Allow the camera in settings?",
       settingsDescription: "Camera access was denied. Allow it in the device settings to scan a QR code.",
       openSettings: "Open settings",
+    },
+    openedLink: {
+      title: "Open this account on this device?",
+      description:
+        "You opened a pairing link. Only continue if it comes from one of your own devices: whoever made it can read every task of this account.",
+      confirm: "Open this account",
+      failed: "This pairing link can’t be used",
     },
   },
   sync: {
@@ -520,7 +529,7 @@ export const en: Dictionary = {
       secretTitle: "This QR code contains your encryption key",
       secretDescription:
         "Anyone who photographs it can read all your tasks. Show it only to your device, then hide it.",
-      steps: "When you first open the Android app, choose “Scan a QR code”.",
+      steps: "When you first open the iPhone or Android app, choose “Scan a QR code”.",
       show: "Show QR code",
       hide: "Hide QR code",
       buildFailed: "Can’t generate the QR code",
@@ -531,6 +540,7 @@ export const en: Dictionary = {
         web: "Tickleaf updates itself. You can also check now.",
         desktop: "Tickleaf checks for new releases and installs them in one click.",
         android: "New versions download as an APK, to install over the app.",
+        ios: "The App Store installs new versions.",
       },
       installedVersion: "Installed version",
       check: "Check for updates",
