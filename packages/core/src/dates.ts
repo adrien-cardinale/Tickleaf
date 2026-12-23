@@ -40,8 +40,12 @@ export function addDays(value: IsoDate, days: number): IsoDate {
   return toIsoDate(date)
 }
 
+export function weekdayOf(value: IsoDate): Weekday {
+  return fromIsoDate(value).getDay() as Weekday
+}
+
 export function nextWeekday(weekday: Weekday, today: IsoDate): IsoDate {
-  const current = fromIsoDate(today).getDay()
+  const current = weekdayOf(today)
   const delta = (weekday - current + 7) % 7
   return addDays(today, delta === 0 ? 7 : delta)
 }
@@ -58,7 +62,7 @@ export function nextDayMonth(day: number, month: number, today: IsoDate): IsoDat
 }
 
 export function upcomingWeekday(weekday: Weekday, today: IsoDate): IsoDate {
-  const current = fromIsoDate(today).getDay()
+  const current = weekdayOf(today)
   return addDays(today, (weekday - current + 7) % 7)
 }
 
@@ -79,7 +83,7 @@ export function daysBetween(from: IsoDate, to: IsoDate): number {
 }
 
 export function isWeekend(value: IsoDate): boolean {
-  const day = fromIsoDate(value).getDay()
+  const day = weekdayOf(value)
   return day === 0 || day === 6
 }
 

@@ -67,8 +67,21 @@ export function buildUpcomingView(openTasks: readonly Task[], today: IsoDate): U
   return { days, later }
 }
 
-export function matchesSearch(task: Pick<Task, "title" | "description">, query: string): boolean {
-  const needle = query.trim().toLowerCase()
+const LABEL_QUERY = /(?<=^|\s)@(?:"([^"]*)"?|(\S*))/g
+
+type Searchable = Pick<Task, "title" | "description" | "labels">
+
+function matchesLabel({ title, description, labels }: Searchable, needle: string): boolean {
+  if (labels.some((label) => label.toLowerCase().startsWith(needle))) return true
+  return [title, description].some((text) => text.toLowerCase().includes(`@${needle}`))
+}
+
+/** Words are looked up in the title, the description and the labels; "@name" only finds the labels that start so. */
+export function matchesSearch(task: Searchable, query: string): boolean {
+  const text = query.toLowerCase()
+  const wantedLabels = [...text.matchAll(LABEL_QUERY)].map((match) => match[1] ?? match[2] ?? "")
+  if (!wantedLabels.every((label) => matchesLabel(task, label))) return false
+  const needle = text.replace(LABEL_QUERY, " ").replace(/\s+/g, " ").trim()
   if (needle === "") return true
-  return task.title.toLowerCase().includes(needle) || task.description.toLowerCase().includes(needle)
+  return [task.title, task.description, ...task.labels].some((field) => field.toLowerCase().includes(needle))
 }

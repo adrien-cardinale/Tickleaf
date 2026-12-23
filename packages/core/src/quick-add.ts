@@ -1,8 +1,9 @@
-import { upcomingWeekday, upcomingWorkday } from "./dates"
 import { englishVocabulary } from "./quick-add-en"
 import { frenchVocabulary } from "./quick-add-fr"
+import { extractRepeat } from "./quick-add-repeat"
 import type { QuickAddVocabulary } from "./quick-add-vocabulary"
-import type { Recurrence } from "./recurrence"
+import { type Recurrence, recurrenceRule } from "./recurrence"
+import { withLabel } from "./task-labels"
 import type { DueTime, IsoDate, Language, Priority } from "./types"
 import { DEFAULT_PRIORITY } from "./types"
 
@@ -14,34 +15,13 @@ export type QuickAddResult = {
   projectName: string | null
   recurrence: Recurrence | null
   focusDate: IsoDate | null
+  /** Only when the text names some. */
+  labels?: string[]
 }
 
 const VOCABULARIES: Record<Language, QuickAddVocabulary> = {
   fr: frenchVocabulary,
   en: englishVocabulary,
-}
-
-type ExtractedRecurrence = { text: string; recurrence: Recurrence | null; start: IsoDate | null }
-
-function extractRecurrence(text: string, today: IsoDate, vocabulary: QuickAddVocabulary): ExtractedRecurrence {
-  const weekly = text.match(vocabulary.weeklyPattern)
-  if (weekly) {
-    return {
-      text: text.replace(vocabulary.weeklyPattern, " "),
-      recurrence: { unit: "week", interval: 1 },
-      start: upcomingWeekday(vocabulary.weekdayOf(String(weekly[1])), today),
-    }
-  }
-  const periodic = text.match(vocabulary.intervalPattern)
-  if (!periodic) return { text, recurrence: null, start: null }
-  const interval = Number(periodic[1] ?? 1)
-  if (interval < 1) return { text, recurrence: null, start: null }
-  const unit = vocabulary.unitOf(String(periodic[2]))
-  return {
-    text: text.replace(vocabulary.intervalPattern, " "),
-    recurrence: { unit, interval },
-    start: unit === "weekday" ? upcomingWorkday(today) : today,
-  }
 }
 
 function extractTime(text: string, vocabulary: QuickAddVocabulary): { text: string; dueTime: DueTime | null } {
@@ -57,6 +37,8 @@ function extractTime(text: string, vocabulary: QuickAddVocabulary): { text: stri
 const PRIORITY_PATTERN = /(?:^|\s)[p!]([1-4])(?=\s|$)/i
 const PROJECT_PATTERN = /(?<=^|[\s([{"«,;])#([\p{L}\d_-]+)/u
 const FOCUS_PATTERN = /(?:^|\s)[@!]focus(?=\s|$)/i
+
+const LABEL_PATTERN = /(?<=^|[\s([{"«,;])@(?:"([^"]+)"|(\p{L}[\p{L}\d_-]*))(?=$|[\s)\]}"»,;:!?]|\.(?:\s|$))/gu
 
 const URL_PLACEHOLDER = "\uE000"
 const URL_OR_PLACEHOLDER_PATTERN =
@@ -99,17 +81,31 @@ function extractFocus(text: string, today: IsoDate): { text: string; focusDate: 
   return { text: text.replace(FOCUS_PATTERN, " "), focusDate: today }
 }
 
+function extractLabels(text: string): { text: string; labels: string[] } {
+  let labels: string[] = []
+  const rest = text.replace(LABEL_PATTERN, (_, quoted: string | undefined, word: string | undefined) => {
+    labels = withLabel(labels, quoted ?? word ?? "")
+    return " "
+  })
+  return { text: rest, labels }
+}
+
 function extractProject(text: string): { text: string; projectName: string | null } {
   const match = text.match(PROJECT_PATTERN)
   if (!match) return { text, projectName: null }
   return { text: text.replace(PROJECT_PATTERN, " "), projectName: match[1] ?? null }
 }
 
+function withoutAnchor(recurrence: Recurrence | null): Recurrence | null {
+  return recurrence === null ? null : recurrenceRule(recurrence)
+}
+
 export function parseQuickAdd(input: string, today: IsoDate, language: Language): QuickAddResult {
   const vocabulary = VOCABULARIES[language]
   const { text, urls } = hideUrls(input.trim())
   const focused = extractFocus(text, today)
-  const repeated = extractRecurrence(focused.text, today, vocabulary)
+  const labelled = extractLabels(focused.text)
+  const repeated = extractRepeat(labelled.text, today, vocabulary)
   const timed = extractTime(repeated.text, vocabulary)
   const dated = extractDate(timed.text, today, vocabulary)
   const prioritized = extractPriority(dated.text)
@@ -120,7 +116,8 @@ export function parseQuickAdd(input: string, today: IsoDate, language: Language)
     dueTime: timed.dueTime,
     priority: prioritized.priority,
     projectName: assigned.projectName,
-    recurrence: repeated.recurrence,
+    recurrence: dated.due === null ? repeated.recurrence : withoutAnchor(repeated.recurrence),
     focusDate: focused.focusDate,
+    ...(labelled.labels.length > 0 && { labels: labelled.labels }),
   }
 }
