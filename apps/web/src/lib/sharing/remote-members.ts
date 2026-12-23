@@ -1,3 +1,6 @@
+import type { Space } from "@tickleaf/core"
+import { type Db, members } from "@tickleaf/db"
+import { eq } from "@tickleaf/db/orm"
 import { z } from "zod"
 import { memberRowSchema } from "@/lib/sync/sync-schemas"
 import { memberIdOf } from "./member-keys"
@@ -27,6 +30,14 @@ export function membersIn(entries: readonly RemoteEntry[]): RemoteMember[] {
   const latest = new Map<string, RemoteMember>()
   for (const entry of entries) learn(latest, entry)
   return [...latest.values()]
+}
+
+/** My row as the others receive it. */
+export async function ownMemberRow(db: Db, space: Pick<Space, "memberId">) {
+  const [me] = await db.select().from(members).where(eq(members.id, space.memberId))
+  if (!me) return null
+  const { syncVersion: _, ...row } = me
+  return row
 }
 
 /** Entries are missing at the start: a compaction, or someone who hides something. */

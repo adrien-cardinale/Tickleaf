@@ -1,9 +1,9 @@
-import { type Db, members, type SpaceRow } from "@tickleaf/db"
-import { eq } from "@tickleaf/db/orm"
+import type { Db, SpaceRow } from "@tickleaf/db"
 import { nowIso, touched } from "@/lib/services/clock"
 import type { DbAccess } from "@/lib/sync/sync-transport"
 import { revokeAllInvites } from "./invites"
 import { LogGoneError, openRemoteLog, type SharingRemote } from "./remote-log"
+import { ownMemberRow } from "./remote-members"
 import { purgeSpace } from "./space-rows"
 import { requireSpace, spaceVault } from "./spaces"
 
@@ -25,9 +25,8 @@ export async function leaveSpace(access: DbAccess, remote: SharingRemote, spaceI
 }
 
 async function tombstoneOf(db: Db, space: SpaceRow) {
-  const [me] = await db.select().from(members).where(eq(members.id, space.memberId))
+  const me = await ownMemberRow(db, space)
   if (!me) return null
-  const { syncVersion: _, ...row } = me
   const { updatedAt } = touched()
-  return { ...row, deletedAt: nowIso(), updatedAt, clocks: { ...me.clocks, deletedAt: updatedAt } }
+  return { ...me, deletedAt: nowIso(), updatedAt, clocks: { ...me.clocks, deletedAt: updatedAt } }
 }

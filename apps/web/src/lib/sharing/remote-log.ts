@@ -2,6 +2,7 @@ import type { Vault } from "@/lib/crypto/envelope"
 import { PAYLOAD_VERSION } from "@/lib/sync/sync-schemas"
 import {
   appendToLog,
+  deleteLogThrough,
   deleteRemoteAccount,
   type FetchLike,
   fetchLogPage,
@@ -29,9 +30,16 @@ export class LogGoneError extends Error {}
 export type RemoteEntry = { seq: number; plain: unknown }
 
 export type RemoteLog = {
-  append(content: Record<string, unknown>): Promise<number>
+  /** `urgent`: takes the room that the relay keeps for snapshots, for what must go through when a log is full. */
+  append(content: Record<string, unknown>, urgent?: boolean): Promise<number>
   read(since?: number): Promise<RemoteEntry[]>
+  /** Deletes the entries up to this one. The relay refuses to delete the last. */
+  removeThrough(seq: number): Promise<void>
   remove(): Promise<void>
+}
+
+export function isFull(error: unknown): boolean {
+  return error instanceof SyncError && error.kind === "quota"
 }
 
 export function nowOf(remote: SharingRemote): Date {
@@ -76,10 +84,11 @@ export function openRemoteLog(remote: SharingRemote, serverUrl: string, vault: V
   }
 
   return {
-    async append(content) {
+    async append(content, urgent = false) {
       const plain = JSON.stringify({ v: PAYLOAD_VERSION, ...content })
-      return (await orGone(appendToLog(config, plain, false))).seq
+      return (await orGone(appendToLog(config, plain, urgent))).seq
     },
+    removeThrough: (seq) => orGone(deleteLogThrough(config, seq)),
     async read(since = 0) {
       const entries: RemoteEntry[] = []
       let cursor = since

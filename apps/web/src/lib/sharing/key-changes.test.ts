@@ -1,14 +1,18 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+import type { Space } from "@tickleaf/core"
 import { generateMasterKey } from "../crypto/master-key"
 import { seedUpdateClock } from "../services/clock"
+import { appendToLog } from "../sync/sync-transport"
 import {
   addTask,
   closeRelays,
   family,
   invite,
   join,
+  namesIn,
   onlySpace,
   openRelay,
+  type Person,
   person,
   relay,
   remove,
@@ -16,8 +20,8 @@ import {
   syncAll,
   titlesOf,
 } from "../test-support/family"
-import { syncDevice } from "../test-support/space-devices"
-import { isGone, listMembers } from "./index"
+import { SERVER_URL, syncDevice } from "../test-support/space-devices"
+import { isGone, listMembers, listSpaces, spaceVault } from "./index"
 import { memberKeysFor } from "./member-keys"
 import { planRotation } from "./rotation"
 
@@ -39,6 +43,47 @@ async function foreignNotice() {
   const log = await spaceLog(people.ana, people.space)
   return { ...people, log, rotation }
 }
+
+describe("journal plein", () => {
+  /** Writes until the relay takes nothing more, not even what it reserves for a snapshot. */
+  async function fill(by: Person, space: Space): Promise<void> {
+    const config = { ...by.remote, serverUrl: SERVER_URL, vault: await spaceVault(space), access: by.access }
+    for (const snapshot of [false, true]) {
+      for (let size = 32_000; size > 0; ) {
+        await appendToLog(config, "x".repeat(size), snapshot).catch(() => {
+          size = Math.floor(size / 2)
+        })
+      }
+    }
+  }
+
+  test("celui qui l’a rempli peut quand même être retiré, et les autres suivent", async () => {
+    openRelay({ maxUserBytes: 100_000 })
+    const { ana, bo, mallory, space } = await family()
+    const absent = await person("Bo", { masterKey: bo.masterKey })
+    await syncDevice(absent)
+    await fill(mallory, space)
+    await addTask(bo, "Œufs")
+    await remove(ana, "Mallory")
+    await syncAll(bo, ana, absent)
+    for (const device of [ana, bo, absent]) {
+      expect((await onlySpace(device)).id).not.toBe(space.id)
+      expect(await namesIn(device)).toEqual(["Ana", "Bo"])
+      expect(await titlesOf(device)).toEqual(["Lait", "Pain", "Œufs"])
+    }
+    expect(await syncDevice(mallory).then(() => listSpaces(mallory.db))).toEqual([])
+  })
+
+  test("deux membres qui le ferment en même temps suivent la même annonce", async () => {
+    openRelay({ maxUserBytes: 100_000 })
+    const { ana, bo, mallory, space } = await family()
+    await fill(mallory, space)
+    await Promise.all([remove(ana, "Mallory"), remove(bo, "Mallory")])
+    await syncAll(ana, bo)
+    expect((await onlySpace(bo)).id).toBe((await onlySpace(ana)).id)
+    expect(await namesIn(bo)).toEqual(["Ana", "Bo"])
+  })
+})
 
 describe("changement de clé par quelqu’un qui n’est pas membre", () => {
   test("ne ferme pas le journal : chacun continue, et un nouveau venu peut rejoindre", async () => {
