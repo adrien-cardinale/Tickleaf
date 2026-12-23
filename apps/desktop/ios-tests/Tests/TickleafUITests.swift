@@ -4,7 +4,6 @@ import XCTest
 final class TickleafUITests: XCTestCase {
   private let app = XCUIApplication(bundleIdentifier: "ch.tickleaf.app")
   private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-  private let taskTitle = "Water the plants"
 
   override func setUp() {
     continueAfterFailure = false
@@ -23,12 +22,12 @@ final class TickleafUITests: XCTestCase {
   }
 
   func test2CreatesAnAccount() {
-    app.launch()
-    tap("Create a key")
-    tap("I wrote down my key")
-    tap("Continue")
-    expect(todayLink, timeout: 60)
+    launchOnToday()
     capture("2-today")
+    let menu = element("Open menu")
+    let statusBar = springboard.statusBars.firstMatch.frame
+    let top = (menu.exists ? menu : todayLink).frame
+    XCTAssertGreaterThanOrEqual(top.minY, statusBar.maxY, "The status bar covers the top of the page")
   }
 
   func test3AddsATaskAboveTheKeyboard() {
@@ -46,25 +45,28 @@ final class TickleafUITests: XCTestCase {
 
   func test4RingsAReminderWithTheAppClosed() {
     launchOnToday()
+    let firstTry = !taskRow("Water the plants").exists
+    let taskTitle = firstTry ? "Water the plants" : "Water the plants again"
     openQuickAdd()
     quickAddField.tap()
-    quickAddField.typeText("\(taskTitle) \(timeInAFewMinutes())\n")
+    let due = Date().addingTimeInterval(4 * 60)
+    quickAddField.typeText("\(taskTitle) \(clockTime(due))\n")
     closeQuickAdd()
     taskRow(taskTitle).tap()
     tap("Reminder")
     tap("At the due time")
     let allow = springboard.buttons["Allow"]
-    expect(allow, timeout: 20)
-    capture("4-notification-permission")
-    allow.tap()
+    if allow.waitForExistence(timeout: 20) {
+      capture("4-notification-permission")
+      allow.tap()
+    }
+    expect(element("At the due time"))
     capture("4-task-detail")
 
     XCUIDevice.shared.press(.home)
     sleep(2)
     app.terminate()
-    let predicate = NSPredicate(format: "label CONTAINS %@", taskTitle)
-    let notification = springboard.descendants(matching: .any).matching(predicate).firstMatch
-    expect(notification, timeout: 300)
+    let notification = deliveredReminder(of: taskTitle, due: due)
     capture("4-reminder")
     notification.tap()
     XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
@@ -130,9 +132,29 @@ final class TickleafUITests: XCTestCase {
     target.tap()
   }
 
+  /// Creates the account when a test before this one did not get that far.
   private func launchOnToday() {
     app.launch()
+    let createKey = element("Create a key")
+    let start = Date()
+    while !todayLink.exists && !createKey.exists && Date().timeIntervalSince(start) < 60 { sleep(1) }
+    if createKey.exists {
+      createKey.tap()
+      tap("I wrote down my key")
+      tap("Continue")
+    }
     expect(todayLink, timeout: 60)
+  }
+
+  /// A banner only stays a few seconds, which a slow runner can miss: the notification center keeps it.
+  private func deliveredReminder(of taskTitle: String, due: Date) -> XCUIElement {
+    let predicate = NSPredicate(format: "label CONTAINS %@", taskTitle)
+    let notification = springboard.descendants(matching: .any).matching(predicate).firstMatch
+    if notification.waitForExistence(timeout: max(0, due.timeIntervalSinceNow) + 15) { return notification }
+    let top = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0))
+    top.press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))
+    expect(notification)
+    return notification
   }
 
   /// iPhone shows the field in a sheet, iPad at the top of the page.
@@ -147,11 +169,11 @@ final class TickleafUITests: XCTestCase {
     expect(app.buttons["Add a task"].firstMatch)
   }
 
-  private func timeInAFewMinutes() -> String {
+  private func clockTime(_ date: Date) -> String {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
     formatter.dateFormat = "HH:mm"
-    return formatter.string(from: Date().addingTimeInterval(4 * 60))
+    return formatter.string(from: date)
   }
 
   private func capture(_ name: String) {
