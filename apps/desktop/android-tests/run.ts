@@ -22,7 +22,9 @@ async function explain(error: unknown, screenshot: string): Promise<void> {
       if (labels.length > 0 || focused)
         console.log(JSON.stringify({ labels, className, focused, bounds }).slice(0, 300))
     }
-    console.log(await shell("logcat -d -t 400 | grep -iE 'tauri|tickleaf|chromium|AndroidRuntime' | tail -60 || true"))
+    console.log(
+      await shell("logcat -d -t 400 | grep -iE 'tauri|tickleaf|chromium|E AndroidRuntime' | tail -60 || true"),
+    )
   } catch (failure) {
     console.log(`No more details: ${failure}`)
   }

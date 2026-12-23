@@ -101,10 +101,16 @@ async function screenBounds(): Promise<Bounds> {
   return { left: 0, top: 0, right: width, bottom: height }
 }
 
-export async function swipeUp(from: number, to: number, durationMs: number): Promise<void> {
+type Point = { x: number; y: number }
+
+async function swipe(from: Point, to: Point, durationMs: number): Promise<void> {
+  await shell(`input swipe ${from.x} ${from.y} ${to.x} ${to.y} ${durationMs}`)
+}
+
+async function scrollDown(): Promise<void> {
   const { right, bottom } = await screenBounds()
   const x = Math.round(right / 2)
-  await shell(`input swipe ${x} ${Math.round(bottom * from)} ${x} ${Math.round(bottom * to)} ${durationMs}`)
+  await swipe({ x, y: Math.round(bottom * 0.7) }, { x, y: Math.round(bottom * 0.4) }, 400)
 }
 
 export async function touch(node: ScreenNode): Promise<void> {
@@ -121,7 +127,7 @@ export async function tap(label: Label, seconds = 30): Promise<void> {
   const end = Date.now() + seconds * 1000
   let previous = await find(label)
   for (let read = 1; ; read++) {
-    if (previous === null && read % 3 === 0) await swipeUp(0.7, 0.4, 400)
+    if (previous === null && read % 3 === 0) await scrollDown()
     await Bun.sleep(300)
     const target = await find(label)
     if (target !== null && isSamePlace(target, previous)) return touch(target)
@@ -167,14 +173,43 @@ export async function forceStop(): Promise<void> {
   await shell(`am force-stop ${APP}`)
 }
 
-/** Closes the app as people do: a swipe in the list of recent apps. */
-export async function swipeAway(): Promise<void> {
-  for (let attempt = 0; attempt < 3 && (await isInRecents()); attempt++) {
-    await press("APP_SWITCH")
-    await Bun.sleep(3000)
-    await swipeUp(0.5, 0.05, 200)
-    await Bun.sleep(3000)
+/** The card of the app in the list of recent apps, opened if needed. */
+async function recentCard(): Promise<ScreenNode | null> {
+  if (await isAppInFront()) await press("APP_SWITCH")
+  await Bun.sleep(2000)
+  const card = await find("Tickleaf")
+  if (card === null) await press("APP_SWITCH")
+  return card
+}
+
+/** The other way people close an app: the button at the end of the recent apps. */
+async function clearRecents(): Promise<void> {
+  if ((await recentCard()) === null) return
+  const { right, bottom } = await screenBounds()
+  const y = Math.round(bottom / 2)
+  for (let attempt = 0; attempt < 4 && (await find("Clear all")) === null; attempt++) {
+    await swipe({ x: Math.round(right * 0.2), y }, { x: Math.round(right * 0.9), y }, 300)
+    await Bun.sleep(1500)
   }
+  await tap("Clear all")
+  await Bun.sleep(2000)
+  console.log("Closed with “Clear all”: no swipe worked")
+}
+
+/** Closes the app as people do: a swipe in the list of recent apps. A slow emulator does not follow every gesture. */
+export async function swipeAway(): Promise<void> {
+  for (const durationMs of [300, 800, 300, 800, 150, 500]) {
+    if (!(await isInRecents())) break
+    const card = await recentCard()
+    if (card === null) continue
+    const { x, y } = centerOf(card)
+    await swipe({ x, y }, { x, y: 60 }, durationMs)
+    await Bun.sleep(2000)
+    console.log(
+      `Swiped the card up from ${x},${y} in ${durationMs} ms: ${(await isInRecents()) ? "still there" : "gone"}`,
+    )
+  }
+  if (await isInRecents()) await clearRecents()
   check(!(await isInRecents()), "Tickleaf is still in the recent apps")
   await press("HOME")
   await waitUntil(async () => !(await isAppRunning()), "Tickleaf still runs once swiped away", {

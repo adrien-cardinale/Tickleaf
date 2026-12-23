@@ -34,8 +34,9 @@ const ADD_TASK = "Add a task"
 const PAIRING_QUESTION = "Open this account on this device?"
 const ANY_FIELD_OF_THE_TASK = /^Due date/
 const REMINDER_DELAY_MINUTES = 5
-// Without the "Alarms & reminders" permission, Android may hold an alarm for ten minutes.
-const LONGEST_DELAY_SECONDS = 15 * 60
+// Without the "Alarms & reminders" permission, Android may hold an alarm for 75% of the wait, and at most one hour.
+const LONGEST_DELAY_SECONDS = REMINDER_DELAY_MINUTES * 60
+const LONGEST_EXACT_DELAY_SECONDS = 15
 
 const startsWith = (title: string) => new RegExp(`^${title}`)
 
@@ -80,12 +81,19 @@ async function addTask(title: string, details = ""): Promise<void> {
   await see(startsWith(title))
 }
 
+async function remindAtTheDueTime(title: string): Promise<void> {
+  await tap(startsWith(title))
+  await see(ANY_FIELD_OF_THE_TASK)
+  await tap(/^Reminder/)
+  await tap("At the due time")
+}
+
 async function isNotified(title: string): Promise<boolean> {
   return (await shell("dumpsys notification --noredact")).includes(`android.title=String (${title})`)
 }
 
 async function alarmsOfTheApp(): Promise<string[]> {
-  const lines = (await shell("dumpsys alarm")).split("\n")
+  const lines = (await shell("dumpsys alarm")).split("\n").map((line) => line.trim())
   const starts = lines.flatMap((line, index) => (/(RTC|ELAPSED)\S* #\d+: Alarm\{/.test(line) ? [index] : []))
   return starts
     .map((start) => lines.slice(start, start + 6).join("\n"))
@@ -149,16 +157,14 @@ export function scenariosFor(setup: Setup): Scenario[] {
     return undefined
   }
 
-  async function reminderWithTheAppClosed() {
-    const title = "Feed the cat"
+  async function reminderWithTheAppClosed({ exact }: { exact: boolean }) {
+    const title = exact ? "Feed the dog" : "Feed the cat"
     await shell(`pm clear ${APP}`)
+    await shell(`appops set ${APP} SCHEDULE_EXACT_ALARM ${exact ? "allow" : "default"}`)
     await launchOnToday()
     const due = await minutesFromNow(REMINDER_DELAY_MINUTES)
     await addTask(title, ` ${due.clock}`)
-    await tap(startsWith(title))
-    await see(ANY_FIELD_OF_THE_TASK)
-    await tap(/^Reminder/)
-    await tap("At the due time")
+    await remindAtTheDueTime(title)
     await see("Allow")
     await capture("4-permission")
     await tap("Allow")
@@ -169,12 +175,10 @@ export function scenariosFor(setup: Setup): Scenario[] {
 
     await swipeAway()
     check((await alarmsOfTheApp()).length > 0, "Closing the app removed its alarm")
-    check(
-      (await deviceSeconds()) < due.epochSeconds,
-      "The test took too long: the app was not closed before the reminder",
-    )
-    const seconds = due.epochSeconds - (await deviceSeconds()) + LONGEST_DELAY_SECONDS
-    await waitUntil(() => isNotified(title), "The reminder did not ring", { seconds, every: 5 })
+    check((await deviceSeconds()) < due.epochSeconds, "The test took too long: the app closed after the due time")
+    const longestDelay = exact ? LONGEST_EXACT_DELAY_SECONDS : LONGEST_DELAY_SECONDS
+    const seconds = due.epochSeconds - (await deviceSeconds()) + longestDelay
+    await waitUntil(() => isNotified(title), "The reminder did not ring", { seconds, every: 1 })
     const late = (await deviceSeconds()) - due.epochSeconds
     check(late >= 0, `The reminder rang ${-late} s too early`)
 
@@ -184,7 +188,28 @@ export function scenariosFor(setup: Setup): Scenario[] {
     await touch(notification)
     await waitUntil(isAppInFront, "The notification does not open the app", { seconds: 60 })
     await see(startsWith(title), 60)
-    return `rang ${late} s after the due time, read every 5 s`
+    return `rang ${late} s after the due time`
+  }
+
+  /** How late Android may ring a reminder of tomorrow, by its own account. */
+  async function delayAllowedByAndroid() {
+    const title = "Call the bank"
+    await shell(`pm clear ${APP}`)
+    await shell(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`)
+    await launchOnToday()
+    await openQuickAdd()
+    await type(`${title} tomorrow 18:00`)
+    await press("ENTER")
+    await goBack()
+    await tap("More")
+    await tap(/^Upcoming/)
+    await remindAtTheDueTime(title)
+    await waitUntil(async () => (await alarmsOfTheApp()).length > 0, "No alarm is set")
+    const alarm = (await alarmsOfTheApp()).join("\n")
+    console.log(alarm)
+    const window = alarm.match(/\bwindow=(\S+)/)?.[1]
+    check(window !== undefined, "Android does not say how late it may ring")
+    return `Android may ring up to ${window} late`
   }
 
   async function pairingLinkAsksFirst() {
@@ -251,7 +276,9 @@ export function scenariosFor(setup: Setup): Scenario[] {
     { name: "First start", run: firstStart },
     { name: "Quick add above the keyboard", run: quickAddAboveTheKeyboard },
     { name: "Back button", run: backButton },
-    { name: "First reminder, with the app swiped away", run: reminderWithTheAppClosed },
+    { name: "First reminder, with the app swiped away", run: () => reminderWithTheAppClosed({ exact: false }) },
+    { name: "Same reminder, with exact alarms allowed", run: () => reminderWithTheAppClosed({ exact: true }) },
+    { name: "Reminder of tomorrow, without exact alarms", run: delayAllowedByAndroid },
     { name: "Pairing link, refused", run: pairingLinkAsksFirst },
     { name: "Join link, with the app closed", run: joinLinkOpensTheClosedApp },
     { name: "Pairing link, accepted with the app closed", run: pairingLinkOpensTheAccount },
