@@ -180,3 +180,12 @@ export function firstOccurrence(from: IsoDate, recurrence: RecurrenceRule): IsoD
   const [next = from] = datesAfter(from, rule)
   return next
 }
+
+type Dated = { due: IsoDate | null; recurrence: Recurrence | null }
+
+/** The due date of a task that takes the rule: a new cadence moves it to the first day that the rule names. */
+export function dueForRule(task: Dated, rule: RecurrenceRule, today: IsoDate): IsoDate {
+  if (task.due === null) return firstOccurrence(today, rule)
+  const keepsCadence = task.recurrence !== null && isSameCadence(task.recurrence, rule)
+  return keepsCadence ? task.due : firstOccurrence(task.due, rule)
+}

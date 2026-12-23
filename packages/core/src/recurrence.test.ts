@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
+  dueForRule,
   firstOccurrence,
   isSameCadence,
   isSameRule,
@@ -219,5 +220,14 @@ describe("règles", () => {
     )
     expect(firstOccurrence("2026-10-17", { unit: "weekday", interval: 1 })).toBe("2026-10-19")
     expect(firstOccurrence("2026-10-17", { unit: "week", interval: 1 })).toBe("2026-10-17")
+  })
+
+  test("déplace l’échéance seulement quand la cadence change", () => {
+    const mondays: Recurrence = { unit: "week", interval: 1, weekdays: [1] }
+    expect(dueForRule({ due: null, recurrence: null }, mondays, FRIDAY)).toBe("2026-10-19")
+    expect(dueForRule({ due: "2026-10-21", recurrence: null }, mondays, FRIDAY)).toBe("2026-10-26")
+    expect(dueForRule({ due: "2026-10-21", recurrence: mondays }, { ...mondays, remaining: 3 }, FRIDAY)).toBe(
+      "2026-10-21",
+    )
   })
 })

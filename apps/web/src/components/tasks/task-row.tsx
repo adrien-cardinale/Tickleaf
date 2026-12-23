@@ -7,19 +7,20 @@ import {
   type Task,
   todayIso,
 } from "@tickleaf/core"
-import { ListChecks, MapPin, Repeat, Star } from "lucide-react"
+import { ListChecks, MapPin, Paperclip, Repeat, Star } from "lucide-react"
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react"
 import { ProjectDot } from "@/components/project-dot"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useWorkspace } from "@/components/workspace-context"
 import { useTaskActions } from "@/hooks/use-task-actions"
-import { dueWithTimeLabel, foreignDueTimeZone, recurrenceLabel } from "@/lib/format"
+import { dueWithTimeLabel, foreignDueTimeZone, joinWords, recurrenceLabel } from "@/lib/format"
 import { labels } from "@/lib/labels"
-import { useProjects, useSubtasks } from "@/lib/queries"
+import { useAttachments, useMembers, useProjects, useSubtasks } from "@/lib/queries"
 import { deviceTimeZone } from "@/lib/services/clock"
 import { hasAnyModifier, isModifierKey, TASK_ROW_ATTRIBUTE, TOGGLE_TASK_KEYS } from "@/lib/shortcuts"
 import { cn } from "@/lib/utils"
+import { MemberAvatar } from "./member-avatar"
 import { PriorityCheck } from "./priority-check"
 import { TaskContextMenu } from "./task-context-menu"
 
@@ -44,6 +45,36 @@ function SavedTimeZone({ task }: { task: Task }) {
   const zone = foreignDueTimeZone(task, deviceTimeZone())
   if (zone === null || task.dueTime === null) return null
   return <span className="opacity-70">{labels.due.savedTime(task.dueTime, zone)}</span>
+}
+
+function LabelPills({ names }: { names: readonly string[] }) {
+  if (names.length === 0) return null
+  return (
+    <span className="flex min-w-0 flex-wrap gap-1" role="img" aria-label={labels.labels.onTask(joinWords(names))}>
+      {names.map((name) => (
+        <span key={name} className="max-w-40 truncate rounded-full border border-border px-1.5 leading-[18px]">
+          {name}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function FileCount({ count }: { count: number }) {
+  if (count === 0) return null
+  return (
+    <span className="inline-flex items-center gap-1" role="img" aria-label={labels.files.count(count)}>
+      <Paperclip className="size-3" aria-hidden="true" />
+      {count}
+    </span>
+  )
+}
+
+function Assignee({ task }: { task: Task }) {
+  const { data: members = [] } = useMembers(task.spaceId)
+  const member = members.find((candidate) => candidate.id === task.assigneeId)
+  if (!member) return null
+  return <MemberAvatar member={member} className="mt-px size-[22px] md:-mt-px" />
 }
 
 function isSelectionClick(event: MouseEvent): boolean {
@@ -106,12 +137,19 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
   const { selectedTaskId, openTask, selectedIds, toggleSelected } = useWorkspace()
   const { toggle, focus } = useTaskActions()
   const { data: subtasks = [] } = useSubtasks(task.id)
+  const { data: attachments = [] } = useAttachments(task.id)
   const progress = subtaskProgress(subtasks)
   const projectColor = useProjectColor(task.projectId)
   const done = task.completedAt !== null
   const focused = isFocused(task, today)
   const hasMeta =
-    task.due !== null || task.place !== null || projectName !== null || task.description !== "" || progress.total > 0
+    task.due !== null ||
+    task.place !== null ||
+    projectName !== null ||
+    task.description !== "" ||
+    progress.total > 0 ||
+    task.labels.length > 0 ||
+    attachments.length > 0
   const rowAttributes = { [TASK_ROW_ATTRIBUTE]: task.id }
   const selected = selectedIds.has(task.id)
   const selecting = selectedIds.size > 0
@@ -173,7 +211,7 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
                   {dueWithTimeLabel({ ...task, due: task.due }, today)}
                   <SavedTimeZone task={task} />
                   {task.recurrence !== null && (
-                    <Repeat className="size-3" role="img" aria-label={recurrenceLabel(task.recurrence)} />
+                    <Repeat className="size-3" role="img" aria-label={recurrenceLabel(task.recurrence, task.due)} />
                   )}
                 </span>
               )}
@@ -193,16 +231,19 @@ export function TaskRow({ task, now, projectName, handle, placeDetail }: TaskRow
                   {progress.done}/{progress.total}
                 </span>
               )}
+              <FileCount count={attachments.length} />
               {projectName !== null && (
                 <span className="inline-flex items-center gap-1.5">
                   <ProjectDot color={projectColor} className="size-1.5" />
                   {projectName}
                 </span>
               )}
+              <LabelPills names={task.labels} />
               {task.description !== "" && <span className="basis-full truncate">{task.description}</span>}
             </span>
           )}
         </button>
+        <Assignee task={task} />
         <div className="flex shrink-0 items-start gap-1.5">
           <SelectCheck task={task} selected={selected} selecting={selecting} onToggle={() => toggleSelected(task.id)} />
           {handle}

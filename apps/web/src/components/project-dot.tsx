@@ -1,7 +1,7 @@
 import type { ProjectColor } from "@tickleaf/core"
 import { cn } from "@/lib/utils"
 
-const PROJECT_COLOR_CLASSES: Record<ProjectColor, string> = {
+export const PROJECT_COLOR_CLASSES: Record<ProjectColor, string> = {
   gray: "bg-project-gray",
   red: "bg-project-red",
   orange: "bg-project-orange",

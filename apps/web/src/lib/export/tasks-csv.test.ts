@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import type { Project, Task } from "@tickleaf/core"
+import type { Member, Project, Task } from "@tickleaf/core"
 import { tasksToCsv } from "./tasks-csv"
 
 const project: Project = {
@@ -48,7 +48,7 @@ describe("export CSV des tâches", () => {
   test("commence par le BOM et l'en-tête", () => {
     const [header] = tasksToCsv([], []).split("\r\n")
     expect(header).toBe(
-      "﻿Titre;Description;Projet;Tâche parente;Échéance;Heure;Répétition;Lieu;Priorité;Focus;Statut;Terminée le;Créée le",
+      "﻿Titre;Description;Projet;Tâche parente;Échéance;Heure;Répétition;Lieu;Priorité;Focus;Statut;Terminée le;Créée le;Étiquettes;Liens;Assignée à",
     )
   })
 
@@ -67,9 +67,9 @@ describe("export CSV des tâches", () => {
     })
     const lines = tasksToCsv([later, done], [project]).split("\r\n")
     expect(lines[1]).toBe(
-      "Payer;;Maison;;2026-10-05;14:30;Toutes les 2 semaines;Bureau;P1;;Terminée;2026-10-04T08:00:00.000Z;2026-10-02T08:00:00.000Z",
+      "Payer;;Maison;;2026-10-05;14:30;Toutes les 2 semaines;Bureau;P1;;Terminée;2026-10-04T08:00:00.000Z;2026-10-02T08:00:00.000Z;;;",
     )
-    expect(lines[2]).toBe("Après;;Boîte de réception;;;;;;P4;;Ouverte;;2026-10-03T08:00:00.000Z")
+    expect(lines[2]).toBe("Après;;Boîte de réception;;;;;;P4;;Ouverte;;2026-10-03T08:00:00.000Z;;;")
   })
 
   test("écrit l’heure dans le fuseau de l’appareil", () => {
@@ -89,17 +89,42 @@ describe("export CSV des tâches", () => {
     const parent = task({ id: "parent", title: "Déménager" })
     const subtask = task({ id: "sub", title: "Cartons", parentId: "parent", createdAt: "2026-10-03T08:00:00.000Z" })
     const lines = tasksToCsv([parent, subtask], []).split("\r\n")
-    expect(lines[2]).toBe("Cartons;;Boîte de réception;Déménager;;;;;P4;;Ouverte;;2026-10-03T08:00:00.000Z")
+    expect(lines[2]).toBe("Cartons;;Boîte de réception;Déménager;;;;;P4;;Ouverte;;2026-10-03T08:00:00.000Z;;;")
   })
 
   test("écrit les coordonnées d'un lieu sans nom", () => {
     const placed = task({ place: { latitude: 46.5197, longitude: 6.6323, radius: 100, label: "" } })
     const [, line] = tasksToCsv([placed], []).split("\r\n")
-    expect(line).toBe("Tâche;;Boîte de réception;;;;;46.5197,6.6323;P4;;Ouverte;;2026-10-02T08:00:00.000Z")
+    expect(line).toBe("Tâche;;Boîte de réception;;;;;46.5197,6.6323;P4;;Ouverte;;2026-10-02T08:00:00.000Z;;;")
   })
 
   test("met entre guillemets les cellules avec séparateur, guillemet ou saut de ligne", () => {
     const csv = tasksToCsv([task({ title: 'Dire "oui"; vite', description: "a\nb" })], [])
     expect(csv).toContain('"Dire ""oui""; vite";"a\nb";')
+  })
+
+  test("écrit les étiquettes, les liens et la personne assignée", () => {
+    const member: Member = {
+      id: "m1",
+      spaceId: "s1",
+      name: "Léa",
+      color: "teal",
+      publicKey: "k",
+      createdAt: "2026-10-01T08:00:00.000Z",
+      updatedAt: "2026-10-01T08:00:00.000Z",
+    }
+    const shared = task({
+      labels: ["Maison", "Travaux"],
+      links: [{ url: "https://site.ch/devis", title: "Devis", app: "" }],
+      assigneeId: "m1",
+    })
+    const [, line] = tasksToCsv([shared], [], [member]).split("\r\n")
+    expect(line?.split(";").slice(-3)).toEqual(["Maison, Travaux", "https://site.ch/devis", "Léa"])
+  })
+
+  test("écrit la règle de répétition en entier", () => {
+    const recurrence: Task["recurrence"] = { unit: "week", interval: 1, weekdays: [1, 4], until: "2027-03-03" }
+    const [, line] = tasksToCsv([task({ recurrence, due: "2026-10-05" })], []).split("\r\n")
+    expect(line?.split(";")[6]).toBe("Chaque lundi et jeudi, jusqu’au 3 mars 2027")
   })
 })

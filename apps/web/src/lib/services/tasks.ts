@@ -2,15 +2,17 @@ import {
   type DatedTask,
   DEFAULT_PRIORITY,
   type DueTime,
+  dueForRule,
   type IsoDate,
   isDueTime,
   isOverdue,
-  isSameRule,
+  isSameCadence,
   movedReminder,
   nextRepetition,
   type Place,
   type Priority,
   type Recurrence,
+  type RecurrenceRule,
   type RemindedTask,
   recurrenceRule,
   rescheduledToToday,
@@ -183,8 +185,11 @@ function recurrenceAfter(previous: Task, patch: TaskPatch): Recurrence | null {
   const recurrence = patch.recurrence === undefined ? previous.recurrence : patch.recurrence
   if (recurrence === null) return null
   const keepsDue = patch.due === undefined || patch.due === previous.due
-  const keepsRule = previous.recurrence !== null && isSameRule(previous.recurrence, recurrence)
-  return keepsDue && keepsRule ? previous.recurrence : recurrenceRule(recurrence)
+  const anchorDay = previous.recurrence?.anchorDay
+  const keepsAnchor = keepsDue && previous.recurrence !== null && isSameCadence(previous.recurrence, recurrence)
+  return keepsAnchor && anchorDay !== undefined
+    ? { ...recurrenceRule(recurrence), anchorDay }
+    : recurrenceRule(recurrence)
 }
 
 function withAnchorChecked(previous: Task, patch: StoredTaskPatch): StoredTaskPatch {
@@ -209,6 +214,22 @@ export async function updateTask(db: Db, id: string, patch: TaskPatch): Promise<
 export async function updateTasks(db: Db, ids: readonly string[], patch: TaskPatch): Promise<Task[]> {
   const previous: Task[] = []
   for (const id of ids) previous.push(await updateTask(db, id, patch))
+  return previous
+}
+
+/** Repeats the tasks, or stops when rule is null. A task moves to the first day named by a new rule. */
+export async function setRecurrence(
+  db: Db,
+  ids: readonly string[],
+  rule: RecurrenceRule | null,
+  today: IsoDate = todayIso(),
+): Promise<Task[]> {
+  const previous: Task[] = []
+  for (const id of ids) {
+    const task = await requireTask(db, id)
+    const patch = rule === null ? { recurrence: null } : { recurrence: rule, due: dueForRule(task, rule, today) }
+    previous.push(await updateTask(db, id, patch))
+  }
   return previous
 }
 
@@ -251,8 +272,10 @@ export async function reorderAmong(db: Db, orderedIds: readonly string[]): Promi
   await writePositions(db, pickInOrder(await listAllTasks(db), orderedIds))
 }
 
-function repeatedPatch(task: Task, current: Recurrence, today: IsoDate): StoredTaskPatch {
-  const { due, recurrence } = nextRepetition(task.due, current, today)
+function repeatedPatch(task: Task, today: IsoDate): StoredTaskPatch | null {
+  const repetition = task.recurrence === null ? null : nextRepetition(task.due, task.recurrence, today)
+  if (repetition === null) return null
+  const { due, recurrence } = repetition
   const next = { due, dueTime: task.dueTime, dueTimeZone: task.dueTimeZone }
   return { ...withDueMoved({ ...task, due: task.due ?? today }, next), recurrence, focusDate: null }
 }
@@ -278,10 +301,11 @@ async function markSubtasks(db: Db, parentId: string, completedAt: string | null
 
 export async function completeTask(db: Db, id: string, today: IsoDate = todayIso()): Promise<Task[]> {
   const previous = await requireTask(db, id)
-  if (previous.recurrence !== null) {
+  const repeated = repeatedPatch(previous, today)
+  if (repeated !== null) {
     await db
       .update(tasks)
-      .set({ ...repeatedPatch(previous, previous.recurrence, today), ...touched() })
+      .set({ ...repeated, ...touched() })
       .where(eq(tasks.id, id))
     return [previous, ...(await markSubtasks(db, id, null))]
   }

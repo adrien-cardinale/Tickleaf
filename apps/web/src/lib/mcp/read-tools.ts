@@ -2,6 +2,7 @@ import {
   buildTodayView,
   buildUpcomingView,
   compareCompleted,
+  hasLabel,
   isOpen,
   isSubtask,
   matchesSearch,
@@ -97,7 +98,8 @@ const listTasksInput = z.object({
       '"all": every task, sorted by priority then due date. "inbox": tasks without an active project, in manual order. "today": overdue tasks, then tasks due today. "upcoming": tasks due after today, by date.',
     ),
   project_id: idField.optional().describe("Only tasks of this project (subprojects are not included)."),
-  search: z.string().optional().describe("Case-insensitive text to find in the title or the description."),
+  search: z.string().optional().describe("Case-insensitive text to find in the title, the description or the labels."),
+  label: z.string().optional().describe("Only tasks with this label, whatever its case."),
   include_completed: z
     .boolean()
     .default(false)
@@ -113,7 +115,7 @@ function listTasksTool(access: McpDataAccess): McpTool {
       "List top-level tasks (subtasks are left out; subtask_count tells how many a task has, get_task returns them). Dates are YYYY-MM-DD and times HH:mm in the user's local time. Priority 1 is the highest, 4 the lowest. total is the number of matching tasks before the limit.",
     annotations: READ_ONLY,
     input: listTasksInput,
-    run: async ({ view, project_id, search, include_completed, limit }) => {
+    run: async ({ view, project_id, search, label, include_completed, limit }) => {
       const now = access.now()
       const tasks = await access.read(listDisplayedTasks)
       const counts = subtaskCounts(tasks)
@@ -121,6 +123,7 @@ function listTasksTool(access: McpDataAccess): McpTool {
         (task) =>
           !isSubtask(task) &&
           matchesSearch(task, search ?? "") &&
+          (label === undefined || hasLabel(task, label)) &&
           (project_id === undefined || task.projectId === project_id),
       )
       const selected = selectView(view, matching, include_completed, now)

@@ -25,7 +25,8 @@ const french: Expected[] = [
   ["chaque lundi, mercredi et vendredi", { unit: "week", interval: 1, weekdays: [1, 3, 5] }, FRIDAY],
   ["toutes les 2 semaines le lundi et le jeudi", { ...mondayAndThursday, interval: 2 }, "2026-10-19"],
   ["une semaine sur deux, le lundi et le jeudi", { ...mondayAndThursday, interval: 2 }, "2026-10-19"],
-  ["un lundi sur deux", { unit: "week", interval: 2 }, "2026-10-19"],
+  ["chaque lundi", { unit: "week", interval: 1, weekdays: [1] }, "2026-10-19"],
+  ["un lundi sur deux", { unit: "week", interval: 2, weekdays: [1] }, "2026-10-19"],
   ["un jour sur deux", { unit: "day", interval: 2 }, FRIDAY],
   ["toutes les deux semaines", { unit: "week", interval: 2 }, FRIDAY],
   ["chaque week-end", weekend, "2026-10-17"],
@@ -52,7 +53,7 @@ const french: Expected[] = [
   ["chaque lundi et jeudi jusqu'au 03.03.2028", { ...mondayAndThursday, until: "2028-03-03" }, "2026-10-19"],
   ["chaque jour jusqu’à vendredi", { unit: "day", interval: 1, until: "2026-10-23" }, FRIDAY],
   ["chaque jour pendant 3 semaines", { unit: "day", interval: 1, until: "2026-11-05" }, FRIDAY],
-  ["chaque lundi pour 6 fois", { unit: "week", interval: 1, remaining: 6 }, "2026-10-19"],
+  ["chaque lundi pour 6 fois", { unit: "week", interval: 1, weekdays: [1], remaining: 6 }, "2026-10-19"],
   ["chaque lundi et jeudi à partir du 3 novembre", mondayAndThursday, "2026-11-05"],
 ]
 
@@ -64,7 +65,8 @@ const english: Expected[] = [
   ["every monday, wednesday, and friday", { unit: "week", interval: 1, weekdays: [1, 3, 5] }, FRIDAY],
   ["every 2 weeks on monday and thursday", { ...mondayAndThursday, interval: 2 }, "2026-10-19"],
   ["every other week on monday and thursday", { ...mondayAndThursday, interval: 2 }, "2026-10-19"],
-  ["every other monday", { unit: "week", interval: 2 }, "2026-10-19"],
+  ["every friday", { unit: "week", interval: 1, weekdays: [5] }, FRIDAY],
+  ["every other monday", { unit: "week", interval: 2, weekdays: [1] }, "2026-10-19"],
   ["every other day", { unit: "day", interval: 2 }, FRIDAY],
   ["every two weeks", { unit: "week", interval: 2 }, FRIDAY],
   ["every second month", { unit: "month", interval: 2 }, FRIDAY],
@@ -92,7 +94,7 @@ const english: Expected[] = [
   ["every monday and thursday until march 3rd, 2028", { ...mondayAndThursday, until: "2028-03-03" }, "2026-10-19"],
   ["every day until next friday", { unit: "day", interval: 1, until: "2026-10-23" }, FRIDAY],
   ["every day for 3 weeks", { unit: "day", interval: 1, until: "2026-11-05" }, FRIDAY],
-  ["every monday for 6 times", { unit: "week", interval: 1, remaining: 6 }, "2026-10-19"],
+  ["every monday for 6 times", { unit: "week", interval: 1, weekdays: [1], remaining: 6 }, "2026-10-19"],
   ["every monday and thursday starting november 3", mondayAndThursday, "2026-11-05"],
 ]
 

@@ -116,6 +116,36 @@ describe("outils Tickleaf", () => {
     expect((await call("complete_task", { id: task.id })).data.due).toBe("2027-03-31")
   })
 
+  test("lit et écrit une répétition complète", async () => {
+    const recurrence = { unit: "week", interval: 2, weekdays: ["monday", "thursday"], remaining: 2 }
+    const { data: task } = await call("create_task", { title: "Piscine", due: "2026-12-14", recurrence })
+    expect(task.recurrence).toEqual(recurrence)
+    const completed = await call("complete_task", { id: task.id })
+    expect(completed.data).toMatchObject({ due: "2026-12-17", completed_at: null, recurrence: { remaining: 1 } })
+    expect((await call("complete_task", { id: task.id })).data.completed_at).not.toBeNull()
+    const nth = { unit: "month", interval: 1, nth: { index: -1, weekdays: ["friday"] }, until: "2027-06-30" }
+    expect((await call("update_task", { id: task.id, recurrence: nth })).data.recurrence).toEqual(nth)
+    const refused = await call("update_task", { id: task.id, recurrence: { ...nth, unit: "week" } })
+    expect(refused.isError).toBe(true)
+  })
+
+  test("étiquette, filtre et relie une tâche", async () => {
+    const { data: task } = await call("create_task", {
+      title: "Devis",
+      labels: ["Maison", "maison", " Travaux  été "],
+      links: [{ url: "https://site.ch/devis", title: "Devis" }],
+    })
+    expect(task).toMatchObject({
+      labels: ["Maison", "Travaux été"],
+      links: [{ url: "https://site.ch/devis", title: "Devis" }],
+    })
+    await call("create_task", { title: "Autre" })
+    expect((await call("list_tasks", { label: "MAISON" })).data.total).toBe(1)
+    expect((await call("update_task", { id: task.id, labels: [] })).data.labels).toEqual([])
+    const refused = await call("update_task", { id: task.id, links: [{ url: "javascript:alert(1)" }] })
+    expect(refused.isError).toBe(true)
+  })
+
   test("renvoie les sous-tâches avec la tâche", async () => {
     const { data: parent } = await call("create_task", { title: "Voyage" })
     const { data: child } = await call("create_task", { title: "Billets", parent_id: parent.id })

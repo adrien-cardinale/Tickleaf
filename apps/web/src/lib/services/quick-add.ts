@@ -1,11 +1,22 @@
-import type { IsoDate, Project, QuickAddResult, Task } from "@tickleaf/core"
+import { type IsoDate, matchKnownLabels, type Project, type QuickAddResult, type Task, withLabel } from "@tickleaf/core"
 import type { Db } from "@tickleaf/db"
 import { findOrCreateProject } from "./projects"
+import { listLabelNames } from "./task-labels"
 import { createTask } from "./tasks"
 
-export type QuickAddDefaults = { due: IsoDate | null; projectId: string | null; sectionId: string | null }
+export type QuickAddDefaults = {
+  due: IsoDate | null
+  projectId: string | null
+  sectionId: string | null
+  labels?: string[]
+}
 
 export type QuickAddOutcome = { task: Task; project: Project | null; createdProject: Project | null }
+
+async function labelsOf(db: Db, parsed: QuickAddResult, defaults: QuickAddDefaults): Promise<string[]> {
+  const named = parsed.labels === undefined ? [] : matchKnownLabels(parsed.labels, await listLabelNames(db))
+  return named.reduce(withLabel, defaults.labels ?? [])
+}
 
 export async function addQuickTask(
   db: Db,
@@ -21,6 +32,7 @@ export async function addQuickTask(
     priority: parsed.priority,
     recurrence: parsed.recurrence,
     focusDate: parsed.focusDate,
+    labels: await labelsOf(db, parsed, defaults),
     projectId,
     sectionId: projectId === defaults.projectId ? defaults.sectionId : null,
   })

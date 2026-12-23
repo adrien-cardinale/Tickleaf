@@ -1,12 +1,14 @@
 import { type QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { subtasksOf, type Task } from "@tickleaf/core"
+import { type Attachment, type Member, subtasksOf, type Task } from "@tickleaf/core"
 import type { Db } from "@tickleaf/db"
 import { useCallback } from "react"
 import { toast } from "sonner"
 import { displayedTasks } from "@/lib/displayed-tasks"
 import { labels } from "@/lib/labels"
 import { getLocalDatabase } from "@/lib/local-db/current-database"
+import { listAttachments } from "@/lib/services/attachments"
 import { listFavoritePlaces } from "@/lib/services/favorite-places"
+import { listMembers } from "@/lib/services/members"
 import { listProjects } from "@/lib/services/projects"
 import { listSections } from "@/lib/services/sections"
 import { listAllTasks } from "@/lib/services/tasks"
@@ -16,6 +18,8 @@ export const queryKeys = {
   projects: ["projects"] as const,
   sections: ["sections"] as const,
   favoritePlaces: ["favorite-places"] as const,
+  attachments: ["attachments"] as const,
+  members: ["members"] as const,
 }
 
 const localWriteListeners = new Set<() => void>()
@@ -35,6 +39,8 @@ export async function invalidateData(queryClient: QueryClient): Promise<void> {
     queryClient.invalidateQueries({ queryKey: queryKeys.tasks }),
     queryClient.invalidateQueries({ queryKey: queryKeys.sections }),
     queryClient.invalidateQueries({ queryKey: queryKeys.favoritePlaces }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.attachments }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.members }),
   ])
 }
 
@@ -42,7 +48,7 @@ export function runDb<Result>(task: (db: Db) => Promise<Result>): Promise<Result
   return getLocalDatabase().run(task)
 }
 
-async function settleLocalWrite(queryClient: QueryClient): Promise<void> {
+export async function settleLocalWrite(queryClient: QueryClient): Promise<void> {
   notifyLocalWrite()
   await invalidateData(queryClient)
 }
@@ -78,6 +84,16 @@ export const favoritePlacesQuery = queryOptions({
   queryFn: () => runDb(listFavoritePlaces),
 })
 
+export const attachmentsQuery = queryOptions({
+  queryKey: queryKeys.attachments,
+  queryFn: () => runDb(listAttachments),
+})
+
+export const membersQuery = queryOptions({
+  queryKey: queryKeys.members,
+  queryFn: () => runDb(listMembers),
+})
+
 export function useTasks(): { data: Task[] | undefined } {
   const { data: tasks } = useQuery(tasksQuery)
   const { data: projects } = useQuery(projectsQuery)
@@ -99,6 +115,20 @@ export function useSections() {
 
 export function useFavoritePlaces() {
   return useQuery(favoritePlacesQuery)
+}
+
+export function useAttachments(taskId: string) {
+  const select = useCallback(
+    (attachments: Attachment[]) => attachments.filter((attachment) => attachment.taskId === taskId),
+    [taskId],
+  )
+  return useQuery({ ...attachmentsQuery, select })
+}
+
+/** The people who share the space, none for a personal task. */
+export function useMembers(spaceId: string | null) {
+  const select = useCallback((members: Member[]) => members.filter((member) => member.spaceId === spaceId), [spaceId])
+  return useQuery({ ...membersQuery, select })
 }
 
 export function useInvalidateData() {

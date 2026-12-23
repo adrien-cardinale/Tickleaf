@@ -8,13 +8,16 @@ import { downloadBlob } from "@/lib/download"
 import { exportFileName, tasksToCsv } from "@/lib/export/tasks-csv"
 import { labels } from "@/lib/labels"
 import { runDb } from "@/lib/queries"
+import { listMembers } from "@/lib/services/members"
 import { listProjects } from "@/lib/services/projects"
 import { listAllTasks } from "@/lib/services/tasks"
 
 const text = labels.settings.export
 
 async function exportTasks(): Promise<void> {
-  const csv = await runDb(async (db) => tasksToCsv(await listAllTasks(db), await listProjects(db)))
+  const csv = await runDb(async (db) =>
+    tasksToCsv(await listAllTasks(db), await listProjects(db), await listMembers(db)),
+  )
   const saved = await downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), exportFileName(todayIso()))
   if (saved.path === null) toast.success(text.done)
   else toast.success(text.saved, { description: saved.path })

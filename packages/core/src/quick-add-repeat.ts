@@ -1,4 +1,4 @@
-import { addDays, addMonths, dayOfMonth, makeDate, nextDayMonth, upcomingWeekday, type Weekday } from "./dates"
+import { addDays, addMonths, dayOfMonth, makeDate, nextDayMonth, type Weekday } from "./dates"
 import type { QuickAddVocabulary, RepeatVocabulary } from "./quick-add-vocabulary"
 import { firstOccurrence, MAX_RECURRENCE_INTERVAL, type Recurrence, recurrenceRule } from "./recurrence"
 import type { IsoDate } from "./types"
@@ -14,10 +14,6 @@ function without(text: string, start: number, length: number): string {
 }
 
 function weeklySeries(weekdays: readonly Weekday[], interval: number, today: IsoDate): Series {
-  const [only, ...others] = weekdays
-  if (only !== undefined && others.length === 0) {
-    return { recurrence: { unit: "week", interval }, start: upcomingWeekday(only, today) }
-  }
   const recurrence = recurrenceRule({ unit: "week", interval, weekdays: [...weekdays] })
   return { recurrence, start: firstOccurrence(today, recurrence) }
 }
