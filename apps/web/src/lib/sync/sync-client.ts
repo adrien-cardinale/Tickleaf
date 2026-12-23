@@ -11,6 +11,7 @@ import {
   recordRotation,
   rotationOf,
 } from "@/lib/sharing/rotation-notice"
+import { noteMergedLists, repairNotedLists } from "./repair-merged-lists"
 import { applyEntry } from "./sync-apply"
 import { compactWhenBloated, pushMakingRoom } from "./sync-compaction"
 import { continuesLog, LogReplacedError, rememberLogId, restartFromLog } from "./sync-log-identity"
@@ -94,6 +95,13 @@ async function recordPage(
   const isEmptyLog = since === 0 && page.entries.length === 0
   if (isEmptyLog) await markAllRowsPending(db, scope)
   const applied = await applyEntries(db, scope, entries)
+  if (scope !== null && applied > 0) {
+    await noteMergedLists(
+      db,
+      scope,
+      entries.map(({ payload }) => payload),
+    )
+  }
   if (rotation && scope !== null) await recordRotation(db, scope, rotation)
   // Whoever was removed from a space can still erase the notice that closes its log.
   if (scope !== null && startsAfterGap(since, page)) await recordCut(db, scope)
@@ -132,11 +140,23 @@ async function mayPush({ config, scope, rotated }: SyncRun): Promise<boolean> {
   return scope === null || !(await config.access((db) => isCut(db, scope)))
 }
 
+/** Only when everything was read, and when the others will receive it. */
+async function repairLists({ config, scope, report }: SyncRun): Promise<number> {
+  if (scope === null) return 0
+  const repaired = await config.access((db) => db.transaction((tx) => repairNotedLists(tx, scope)))
+  report.pulled += repaired
+  return repaired
+}
+
 async function exchange(run: SyncRun): Promise<void> {
   await pullChanges(run)
   if (!(await mayPush(run))) return
+  await repairLists(run)
   const { compacted } = await pushMakingRoom(run)
-  if (compacted || run.missedChanges) await pullChanges(run)
+  if (compacted || run.missedChanges) {
+    await pullChanges(run)
+    if ((await mayPush(run)) && (await repairLists(run)) > 0) await pushMakingRoom(run)
+  }
   if (await mayPush(run)) await compactWhenBloated(run)
 }
 

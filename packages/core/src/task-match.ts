@@ -34,6 +34,7 @@ const CLEAR_LEAD = 0.2
 const SAME_RANK = 0.25
 const SAME_POSITION = 1
 const SAME_VERSION = 0.75
+const GONE = -1
 
 function keyBy(nodes: Iterable<TaskNode>, keyOf: (node: TaskNode) => string | null): Map<string, TaskNode[]> {
   const groups = new Map<string, TaskNode[]>()
@@ -152,8 +153,8 @@ function ranks(nodes: readonly TaskNode[]): Map<TaskNode, number> {
   return new Map([...nodes].sort((a, b) => a.task.position - b.task.position).map((node, rank) => [node, rank]))
 }
 
-/** Already gone when its list was read in full, a task cannot be in a copy read after that. */
-function wasGone({ task }: TaskNode, listReadAt: number, other: TaskNode): boolean {
+/** Seems gone when its list was read in full, before a copy that has the other: a hint, as its date may be stale. */
+function seemsGone({ task }: TaskNode, listReadAt: number, other: TaskNode): boolean {
   return readOf(task) < listReadAt && listReadAt <= readOf(other.task)
 }
 
@@ -165,11 +166,13 @@ function candidatesOf(shared: readonly TaskNode[], mine: readonly TaskNode[], re
   return inOrder(shared)
     .flatMap((node) => others.map((other) => ({ shared: node, mine: other, score: 0 })))
     .filter(({ shared: a, mine: b }) => !areOccurrences(a.task, b.task, series))
-    .filter(({ shared: a, mine: b }) => !wasGone(a, reads.shared, b) && !wasGone(b, reads.mine, a))
     .map((candidate) => {
       const sameRank = shared.length === mine.length && rank.get(candidate.shared) === otherRank.get(candidate.mine)
       const score = likeness(candidate.shared, candidate.mine) + placeScore(candidate.shared.task, candidate.mine.task)
-      return { ...candidate, score: score + (sameRank ? SAME_RANK : 0) }
+      const isGone =
+        seemsGone(candidate.shared, reads.shared, candidate.mine) ||
+        seemsGone(candidate.mine, reads.mine, candidate.shared)
+      return { ...candidate, score: score + (sameRank ? SAME_RANK : 0) + (isGone ? GONE : 0) }
     })
     .sort((a, b) => b.score - a.score)
 }

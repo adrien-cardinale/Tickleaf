@@ -6,7 +6,7 @@ import type { ImportIndex, RowRef } from "./import-index"
 import { isDefaultList, nameOfList } from "./read-account"
 import { type ImportStamps, reviveRow, updateRow, wasTouchedInTickleaf } from "./reconcile"
 import type { MappedField, ReportBuilder } from "./report"
-import { rowIdFor } from "./source-ids"
+import { rowIdFor, sourceKey } from "./source-ids"
 
 /** Where the tasks of a list go. */
 export type Placement = {
@@ -46,14 +46,20 @@ function unknownFields(list: GraphList): [string, string][] {
   })
 }
 
+/** Not read in full until its tasks are saved: an interrupted import must not make the others look deleted. */
 function sourceOf(list: GraphList, { stamps, accountKey }: ListContext): ImportSource {
   return {
     provider: "microsoft-todo",
     id: list.id,
     importedAt: stamps.imported,
+    fullReadAt: null,
     shared: list.isShared === true,
     owned: list.isOwner !== false,
-    extra: { ...(accountKey === null ? {} : { account: accountKey }), ...Object.fromEntries(unknownFields(list)) },
+    extra: {
+      ...Object.fromEntries(unknownFields(list)),
+      ...(accountKey === null ? {} : { account: accountKey }),
+      list: sourceKey(list.id),
+    },
   }
 }
 
@@ -135,6 +141,26 @@ export async function applyLists(db: Db, lists: readonly TodoList[], context: Li
     } else placements.push(ref ? await updateList(db, ref, list, context) : await createList(db, list, context))
   }
   return placements
+}
+
+/** Once their tasks are saved: from then on, a task that the list does not hold is no longer at Microsoft. */
+export async function markListsRead(
+  db: Db,
+  lists: readonly TodoList[],
+  placements: readonly Placement[],
+  { stamps }: ListContext,
+): Promise<void> {
+  if (lists.every(({ tasks }) => tasks.length === 0)) return
+  const ids = placements.flatMap(({ projectId }, index) =>
+    projectId !== null && lists[index]?.complete !== false ? [projectId] : [],
+  )
+  for (const row of await db.select().from(projects).where(inArray(projects.id, ids))) {
+    if (row.source === null || row.deletedAt !== null) continue
+    const { fullReadAt: _, ...source } = row.source
+    const updatedAt = stamps.kept > row.updatedAt ? stamps.kept : row.updatedAt
+    const clocks = { ...row.clocks, source: stamps.kept }
+    await db.update(projects).set({ source, clocks, updatedAt, syncVersion: null }).where(eq(projects.id, row.id))
+  }
 }
 
 async function holdsSomething(db: Db, projectId: string): Promise<boolean> {

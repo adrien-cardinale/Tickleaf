@@ -9,6 +9,7 @@ const SYNC_STATE_KEYS = {
   logId: "log_id",
   compaction: "compaction",
   skipped: "skipped",
+  repairs: "repairs",
 } as const
 
 type SyncStateName = keyof typeof SYNC_STATE_KEYS
@@ -27,6 +28,8 @@ export type SyncSettings = {
   compaction: SnapshotPlan | null
   /** Payload version of the app when it read entries holding data it could not store. */
   skipped: number | null
+  /** Merged lists that received changes and remain to be put in order. */
+  repairs: string[]
 }
 
 /** Every key of a space ends with `:<space id>`: leaving the space deletes them all at once. */
@@ -40,6 +43,15 @@ function parseSnapshotPlan(text: string | undefined): SnapshotPlan | null {
     return snapshotPlanSchema.parse(JSON.parse(text))
   } catch {
     return null
+  }
+}
+
+function parseIds(text: string | undefined): string[] {
+  if (text === undefined) return []
+  try {
+    return z.array(z.string()).parse(JSON.parse(text))
+  } catch {
+    return []
   }
 }
 
@@ -62,6 +74,7 @@ export async function readSyncSettings(db: Db, scope: LogScope = PERSONAL_LOG): 
     logId: read("logId") ?? null,
     compaction: parseSnapshotPlan(read("compaction")),
     skipped: Number(read("skipped") ?? 0) || null,
+    repairs: parseIds(read("repairs")),
   }
 }
 
