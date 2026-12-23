@@ -126,9 +126,10 @@ export function InviteSection({ spaceId, groupName, myName, createsNow = false }
   if (!invites) {
     return (
       <div className="space-y-2">
-        <p role="alert" className="text-sm text-muted-foreground">
-          {text.linkFailed}. {messageOf(error, "")}
-        </p>
+        <div role="alert" className="text-sm">
+          <p>{text.linkFailed}</p>
+          <p className="text-muted-foreground">{messageOf(error, "")}</p>
+        </div>
         <Button variant="outline" onClick={() => void refetch()}>
           {text.retry}
         </Button>

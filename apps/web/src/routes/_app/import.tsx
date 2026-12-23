@@ -21,6 +21,8 @@ export const Route = createFileRoute("/_app/import")({
 })
 
 const text = labels.importScreen
+// The name of the other app must not be cut at the end of a line, as "Microsoft To" / "Do".
+const HEADING = text.title.replace("To Do", "To\u00a0Do")
 
 type Stopped = Extract<ImportState, { step: "stopped" }>
 type ImportStoppedProps = { state: Stopped; onSignIn: () => void; onResume: () => void }
@@ -81,7 +83,7 @@ function ImportStep() {
 
 function ImportPage() {
   return (
-    <ViewPage title={text.title} documentTitle={text.title} description={text.intro}>
+    <ViewPage title={HEADING} documentTitle={text.title} description={text.intro}>
       <div className="max-w-xl">
         <ImportStep />
       </div>
