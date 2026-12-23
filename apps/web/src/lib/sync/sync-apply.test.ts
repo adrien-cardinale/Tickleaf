@@ -29,6 +29,8 @@ function taskRow(changes: Partial<TaskRowPayload> = {}): TaskRowPayload {
     labels: [],
     links: [],
     assigneeId: null,
+    createdBy: null,
+    completedBy: null,
     source: null,
     clocks: {},
     createdAt: "2026-01-01T08:00:00.000Z",

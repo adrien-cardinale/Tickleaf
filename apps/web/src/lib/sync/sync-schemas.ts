@@ -103,6 +103,8 @@ export const taskRowSchema = z.object({
   labels: z.array(z.string()).default([]),
   links: z.array(taskLinkSchema).default([]),
   assigneeId: z.string().nullable().default(null),
+  createdBy: z.string().nullable().default(null),
+  completedBy: z.string().nullable().default(null),
   source: importSourceSchema.nullable().default(null),
 })
 

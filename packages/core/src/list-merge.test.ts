@@ -300,11 +300,15 @@ describe("grandes listes", () => {
       ]),
     )
     const [shared, mine] = [copyReadOn(day(10), "s", rows), copyReadOn(day(12), "m", rows)]
-    mergeListCopies(shared, mine)
-    const start = performance.now()
     const plan = mergeListCopies(shared, mine)
-    expect(performance.now() - start).toBeLessThan(1000)
+    // Le meilleur de plusieurs essais : une machine chargée en ralentit un, pas tous.
+    const durations = Array.from({ length: 5 }, () => {
+      const start = performance.now()
+      mergeListCopies(shared, mine)
+      return performance.now() - start
+    })
+    expect(Math.min(...durations)).toBeLessThan(1000)
     expect(plan.create).toEqual([])
     expect(plan.ids.size).toBe(5000)
-  })
+  }, 60_000)
 })

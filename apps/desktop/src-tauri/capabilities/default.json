@@ -19,6 +19,7 @@
         { "url": "mailto:*" },
         { "url": "tel:*" },
         { "url": "message:*" },
+        { "url": "whatsapp:*" },
         { "url": "ms-outlook:*" },
         { "url": "msteams:*" },
         { "url": "onenote:*" },

@@ -24,12 +24,15 @@ import { freeColor, getSpace, newMember, requireSpace, spaceIdOf } from "./space
 const DAY_MS = 24 * 60 * 60 * 1000
 export const DEFAULT_INVITE_DAYS = 7
 export const MAX_INVITE_DAYS = 90
+const MAX_LIST_NAMES = 20
 
 const invitationSchema = z.object({
   invite: z.object({
     key: z.base64().refine((key) => fromBase64(key).length === MASTER_KEY_BYTES),
     space: z.string(),
     from: z.string(),
+    /** Absent from the links made by older versions. */
+    lists: z.array(z.string()).optional(),
     expiresAt: z.iso.datetime(),
   }),
 })
@@ -41,7 +44,14 @@ const inviteNoteSchema = z.object({
 
 export type Invite = { id: string; link: string; appLink: string; expiresAt: string }
 
-export type Invitation = { spaceName: string; inviterName: string; expiresAt: string }
+export type Invitation = {
+  spaceId: string
+  spaceName: string
+  inviterName: string
+  /** The lists shared when the link was made, to say what one is invited to. */
+  listNames: string[]
+  expiresAt: string
+}
 
 type OpenedInvitation = Invitation & { serverUrl: string; key: string }
 
@@ -79,17 +89,20 @@ function expiryAfter(now: Date, days: number): string {
   return new Date(now.getTime() + kept * DAY_MS).toISOString()
 }
 
+export type InviteOptions = { inviterName: string; expiresInDays?: number; listNames?: readonly string[] }
+
 /** Leaves an invitation on the relay of the space. Anyone who has the link can join until it expires or is revoked. */
 export async function createInvite(
   remote: SharingRemote,
   space: Space,
-  { inviterName, expiresInDays = DEFAULT_INVITE_DAYS }: { inviterName: string; expiresInDays?: number },
+  { inviterName, expiresInDays = DEFAULT_INVITE_DAYS, listNames = [] }: InviteOptions,
 ): Promise<Invite> {
   const secret = crypto.getRandomValues(new Uint8Array(INVITE_SECRET_BYTES))
   const expiresAt = expiryAfter(nowOf(remote), expiresInDays)
   await (await openInviteBook(remote, space)).append({ added: { secret: toBase64Url(secret), expiresAt } })
   const log = openRemoteLog(remote, space.serverUrl, await deriveVault(secret))
-  await log.append({ invite: { key: space.key, space: space.name, from: inviterName, expiresAt } })
+  const lists = listNames.slice(0, MAX_LIST_NAMES)
+  await log.append({ invite: { key: space.key, space: space.name, from: inviterName, lists, expiresAt } })
   return describeInvite({ serverUrl: space.serverUrl, secret }, expiresAt)
 }
 
@@ -132,15 +145,16 @@ async function openInvitation(remote: SharingRemote, text: string): Promise<Open
   if (!entry) throw new Error(labels.sharing.errors.revokedInvite)
   const parsed = invitationSchema.safeParse(entry.plain)
   if (!parsed.success) throw new Error(labels.sharing.errors.invalidInvite)
-  const { key, space, from, expiresAt } = parsed.data.invite
+  const { key, space, from, lists = [], expiresAt } = parsed.data.invite
   if (Date.parse(expiresAt) <= nowOf(remote).getTime()) throw new Error(labels.sharing.errors.expiredInvite)
-  return { serverUrl, key, spaceName: space, inviterName: from, expiresAt }
+  const spaceId = await spaceIdOf(fromBase64(key))
+  return { serverUrl, key, spaceId, spaceName: space, inviterName: from, listNames: lists, expiresAt }
 }
 
-/** What to show before joining: the name of the space and who sent the link. */
+/** What to show before joining: the name of the space, who sent the link and the lists it holds. */
 export async function readInvitation(remote: SharingRemote, link: string): Promise<Invitation> {
-  const { spaceName, inviterName, expiresAt } = await openInvitation(remote, link)
-  return { spaceName, inviterName, expiresAt }
+  const { serverUrl: _, key: __, ...invitation } = await openInvitation(remote, link)
+  return invitation
 }
 
 type RemoteMember = z.infer<typeof memberRowSchema>
@@ -207,7 +221,7 @@ export async function acceptInvite(
 ): Promise<SpaceRow> {
   const invitation = await openInvitation(remote, link)
   const key = fromBase64(invitation.key)
-  const id = await spaceIdOf(key)
+  const id = invitation.spaceId
   const joined = await access((db) => getSpace(db, id))
   if (joined) return joined
   const entries = await readLog(remote, invitation.serverUrl, key)

@@ -1,5 +1,5 @@
 import { canAddSubproject, PROJECT_COLORS, type Project } from "@tickleaf/core"
-import { Archive, FolderInput, FolderPlus, Palette, Pencil } from "lucide-react"
+import { Archive, FolderInput, FolderPlus, Palette, Pencil, UserPlus, Users } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { ArchiveProjectDialog } from "@/components/archive-project-dialog"
 import { MoveProjectDialog } from "@/components/move-project-dialog"
@@ -16,6 +16,7 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
 } from "@/components/ui/context-menu"
+import { useWorkspace } from "@/components/workspace-context"
 import { useProjectActions } from "@/hooks/use-project-actions"
 import { labels } from "@/lib/labels"
 
@@ -31,6 +32,7 @@ type ProjectContextMenuProps = {
 export function ProjectContextMenu({ project, projects, onArchived, children }: ProjectContextMenuProps) {
   const [dialog, setDialog] = useState<ProjectDialog>(null)
   const { setColor, archive } = useProjectActions()
+  const { openSharing } = useWorkspace()
   const text = labels.views.project
   const closeDialog = (open: boolean) => {
     if (!open) setDialog(null)
@@ -47,6 +49,9 @@ export function ProjectContextMenu({ project, projects, onArchived, children }: 
         <ContextMenuContent>
           <ContextMenuItem onSelect={() => setDialog("rename")}>
             <Pencil /> {text.rename}
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => openSharing({ kind: "list", id: project.id })}>
+            {project.spaceId === null ? <UserPlus /> : <Users />} {labels.share.share}
           </ContextMenuItem>
           {canAddSubproject(projects, project.id) && (
             <ContextMenuItem onSelect={() => setDialog("subproject")}>

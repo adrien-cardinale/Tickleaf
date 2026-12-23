@@ -10,6 +10,8 @@ const deviceAccountSchema = z.object({
   createdAt: z.string(),
   serverUrl: z.string().nullable(),
   seedPending: z.boolean(),
+  /** The account was opened without showing its key, which still has to be written down. */
+  keyUnsaved: z.boolean().optional(),
 })
 
 const accountIndexSchema = z.object({

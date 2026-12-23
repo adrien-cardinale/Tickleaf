@@ -3,7 +3,9 @@ import { addAndActivateAccount, getActiveAccount } from "@/lib/account/accounts"
 import { getCurrentAccount, setCurrentAccount } from "@/lib/account/current-account"
 import { setVault } from "./current-vault"
 import { deriveVault, type Vault } from "./envelope"
+import { hideKeyReminder } from "./key-reminder"
 import { loadMasterKey, saveMasterKey } from "./key-store"
+import { generateMasterKey } from "./master-key"
 
 export class KeyRequiredError extends Error {
   constructor() {
@@ -11,7 +13,12 @@ export class KeyRequiredError extends Error {
   }
 }
 
-export type OnboardingChoice = { key: Uint8Array; created: boolean; serverUrl: string | null }
+export type OnboardingChoice = {
+  key: Uint8Array
+  created: boolean
+  serverUrl: string | null
+  keyUnsaved?: boolean
+}
 
 export type OpenedAccount = { account: DeviceAccount; vault: Vault }
 
@@ -32,8 +39,19 @@ export async function readRecoveryKey(): Promise<Uint8Array> {
   return key
 }
 
-export async function completeOnboarding({ key, created, serverUrl }: OnboardingChoice): Promise<void> {
+export async function completeOnboarding({
+  key,
+  created,
+  serverUrl,
+  keyUnsaved = false,
+}: OnboardingChoice): Promise<void> {
   const { userId } = (await deriveVault(key)).credentials
   await saveMasterKey(userId, key)
-  await addAndActivateAccount({ id: userId, serverUrl, seedPending: created })
+  await addAndActivateAccount({ id: userId, serverUrl, seedPending: created, ...(keyUnsaved ? { keyUnsaved } : {}) })
+}
+
+/** An empty account, for someone who comes to join or to import: they are asked to note the key later. */
+export async function openEmptyAccount(serverUrl: string | null): Promise<void> {
+  hideKeyReminder()
+  await completeOnboarding({ key: generateMasterKey(), created: false, serverUrl, keyUnsaved: true })
 }

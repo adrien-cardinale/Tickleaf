@@ -10,7 +10,7 @@ const WIDTH_CLASSES = {
 type ViewPageProps = {
   title: ReactNode
   documentTitle: string
-  description?: string
+  description?: ReactNode
   titleAction?: ReactNode
   actions?: ReactNode
   width?: keyof typeof WIDTH_CLASSES
@@ -29,7 +29,7 @@ function ViewHeader({ title, description, titleAction, actions }: ViewHeaderProp
           </h1>
           {titleAction}
         </div>
-        {description && <p className="text-foreground-secondary">{description}</p>}
+        {description && <div className="text-foreground-secondary">{description}</div>}
       </div>
       {actions}
     </header>

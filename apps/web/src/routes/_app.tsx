@@ -8,9 +8,11 @@ import { MobileTabBar } from "@/components/mobile-tab-bar"
 import { PlaceScheduler } from "@/components/place-scheduler"
 import { ReminderScheduler } from "@/components/reminder-scheduler"
 import { SearchField } from "@/components/search-field"
+import { ShareDialog } from "@/components/sharing/share-dialog"
 import { ShortcutsButton } from "@/components/shortcuts-button"
 import { ShortcutsDialog } from "@/components/shortcuts-dialog"
 import { OpenedLinkPrompt } from "@/components/startup/opened-link-prompt"
+import { RecoveryKeyReminder } from "@/components/sync/recovery-key-reminder"
 import { SyncIndicator } from "@/components/sync/sync-indicator"
 import { SelectionBar } from "@/components/tasks/selection-bar"
 import { TaskDetailSheet } from "@/components/tasks/task-detail-sheet"
@@ -19,16 +21,21 @@ import { Card, CardContent } from "@/components/ui/card"
 import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar"
 import { WorkspaceProvider } from "@/components/workspace-context"
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts"
+import { useNewMembers } from "@/hooks/use-new-members"
 import { usePageTitle } from "@/hooks/use-page-title"
 import { reloadOnActiveAccount } from "@/lib/account/account-actions"
 import { labels } from "@/lib/labels"
-import { projectsQuery, tasksQuery } from "@/lib/queries"
+import { projectsQuery, spacesQuery, tasksQuery } from "@/lib/queries"
 import { isMobileApp, isTauri } from "@/lib/runtime"
 import { APP_SCROLL_ID } from "@/lib/scroll"
 
 export const Route = createFileRoute("/_app")({
   loader: ({ context }) =>
-    Promise.all([context.queryClient.ensureQueryData(tasksQuery), context.queryClient.ensureQueryData(projectsQuery)]),
+    Promise.all([
+      context.queryClient.ensureQueryData(tasksQuery),
+      context.queryClient.ensureQueryData(projectsQuery),
+      context.queryClient.ensureQueryData(spacesQuery),
+    ]),
   component: AppLayout,
   errorComponent: AppError,
 })
@@ -61,6 +68,7 @@ function openAddedAccount(): void {
 }
 
 function AppShell({ children }: { children: ReactNode }) {
+  useNewMembers()
   return (
     <WorkspaceProvider>
       <SidebarProvider className="bg-app">
@@ -78,12 +86,14 @@ function AppShell({ children }: { children: ReactNode }) {
             data-scroll-restoration-id={APP_SCROLL_ID}
             className="flex-1 px-4 pt-2 pb-[calc(var(--tab-bar-height)+5.5rem)] text-[15px]/[1.35] md:min-h-0 md:overflow-y-auto md:px-0 md:pt-0 md:pb-[env(safe-area-inset-bottom)] md:text-sm"
           >
+            <RecoveryKeyReminder />
             {children}
           </div>
         </SidebarInset>
         <MobileTabBar />
         <SelectionBar />
         <TaskDetailSheet />
+        <ShareDialog />
         <KeyboardShortcuts />
         <OpenedLinkPrompt onDone={openAddedAccount} />
         {isTauri() && <ReminderScheduler />}

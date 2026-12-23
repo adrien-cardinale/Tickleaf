@@ -1,21 +1,24 @@
-import { Check, KeyRound, Plus } from "lucide-react"
+import { Check, Import, KeyRound, Plus } from "lucide-react"
 import { useEffect, useState } from "react"
-import { BrandMark } from "@/components/brand-mark"
+import { toast } from "sonner"
+import { FieldError, messageOf } from "@/components/form-fields"
 import { RecoveryKey } from "@/components/sync/recovery-key"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { CardContent, CardFooter } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { formatMasterKey, generateMasterKey, parseMasterKey } from "@/lib/crypto/master-key"
-import { completeOnboarding } from "@/lib/crypto/onboarding"
+import { completeOnboarding, openEmptyAccount } from "@/lib/crypto/onboarding"
+import { canSignInWithMicrosoft } from "@/lib/import/microsoft-auth"
 import { labels } from "@/lib/labels"
 import { asksForServerUrl, isMobileApp } from "@/lib/runtime"
 import { parseServerUrl } from "@/lib/sync/server-url"
 import { OpenedLinkPrompt } from "./opened-link-prompt"
 import { ScanLinkButton } from "./scan-link-button"
+import { WelcomeLayout } from "./welcome-layout"
 
 type Mode = "choose" | "create" | "restore"
 
@@ -23,10 +26,6 @@ type StepProps = { onDone: () => void; onBack: () => void }
 
 const FOOTER_CLASS = "flex-col-reverse gap-2 sm:flex-row sm:justify-end"
 const FOOTER_BUTTON_CLASS = "w-full sm:w-auto"
-
-function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message : fallback
-}
 
 function ServerField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   if (!asksForServerUrl()) return null
@@ -47,15 +46,6 @@ function ServerField({ value, onChange }: { value: string; onChange: (value: str
       />
       <p className="text-sm text-muted-foreground">{labels.onboarding.serverHint}</p>
     </div>
-  )
-}
-
-function FieldError({ message }: { message: string | null }) {
-  if (message === null) return null
-  return (
-    <p role="alert" className="text-sm text-destructive">
-      {message}
-    </p>
   )
 }
 
@@ -110,7 +100,7 @@ function CreateKeyStep({ onDone, onBack }: StepProps) {
           <Checkbox id="key-saved" checked={saved} onCheckedChange={(value) => setSaved(value === true)} />
           <Label htmlFor="key-saved">{labels.onboarding.savedConfirm}</Label>
         </div>
-        <FieldError message={error} />
+        <FieldError>{error}</FieldError>
       </CardContent>
       <CardFooter className={FOOTER_CLASS}>
         <Button variant="outline" className={FOOTER_BUTTON_CLASS} onClick={onBack} disabled={pending}>
@@ -171,7 +161,7 @@ function RestoreKeyStep({ onDone, onBack }: StepProps) {
           />
         </div>
         <ServerField value={server.serverInput} onChange={server.setServerInput} />
-        <FieldError message={error} />
+        <FieldError>{error}</FieldError>
       </CardContent>
       <CardFooter className={FOOTER_CLASS}>
         <Button variant="outline" className={FOOTER_BUTTON_CLASS} onClick={onBack} disabled={pending}>
@@ -190,7 +180,9 @@ function RestoreKeyStep({ onDone, onBack }: StepProps) {
   )
 }
 
-function ChooseStep({ onChoose, onDone }: { onChoose: (mode: Mode) => void; onDone: () => void }) {
+type ChooseStepProps = { onChoose: (mode: Mode) => void; onDone: () => void; onImport?: () => void }
+
+function ChooseStep({ onChoose, onDone, onImport }: ChooseStepProps) {
   const mobile = isMobileApp()
   return (
     <CardContent className="flex flex-col gap-2">
@@ -204,6 +196,12 @@ function ChooseStep({ onChoose, onDone }: { onChoose: (mode: Mode) => void; onDo
         <Plus />
         {labels.onboarding.createKey}
       </Button>
+      {onImport && (
+        <Button variant="outline" onClick={onImport}>
+          <Import />
+          {labels.importScreen.onboarding}
+        </Button>
+      )}
       <Button variant="outline" onClick={() => onChoose("restore")}>
         <KeyRound />
         {mobile ? labels.onboarding.enterKeyManually : labels.onboarding.haveKey}
@@ -212,28 +210,37 @@ function ChooseStep({ onChoose, onDone }: { onChoose: (mode: Mode) => void; onDo
   )
 }
 
-export function OnboardingSteps({ onDone }: { onDone: () => void }) {
-  const [mode, setMode] = useState<Mode>("choose")
+type OnboardingStepsProps = { onDone: () => void; initialMode?: Mode; onImport?: () => void }
+
+export function OnboardingSteps({ onDone, initialMode = "choose", onImport }: OnboardingStepsProps) {
+  const [mode, setMode] = useState<Mode>(initialMode)
   const back = () => setMode("choose")
   if (mode === "create") return <CreateKeyStep onDone={onDone} onBack={back} />
   if (mode === "restore") return <RestoreKeyStep onDone={onDone} onBack={back} />
-  return <ChooseStep onChoose={setMode} onDone={onDone} />
+  return <ChooseStep onChoose={setMode} onDone={onDone} onImport={onImport} />
 }
 
-export function Onboarding({ onDone }: { onDone: () => void }) {
+type OnboardingProps = { onDone: () => void; restoring?: boolean }
+
+export function Onboarding({ onDone, restoring = false }: OnboardingProps) {
+  const startImport = async () => {
+    try {
+      await openEmptyAccount(null)
+      window.history.replaceState(window.history.state, "", `${import.meta.env.BASE_URL}import`)
+      onDone()
+    } catch (caught) {
+      toast.error(messageOf(caught, labels.onboarding.saveFailed))
+    }
+  }
+
   return (
-    <main className="flex min-h-svh items-start justify-center bg-app px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:items-center sm:px-6">
-      <Card className="w-full max-w-lg">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-xl">
-            <BrandMark className="size-6" />
-            {labels.app.name}
-          </CardTitle>
-          <CardDescription>{labels.onboarding.intro}</CardDescription>
-        </CardHeader>
-        <OnboardingSteps onDone={onDone} />
-      </Card>
+    <WelcomeLayout description={labels.onboarding.intro}>
+      <OnboardingSteps
+        onDone={onDone}
+        initialMode={restoring ? "restore" : "choose"}
+        onImport={canSignInWithMicrosoft() ? () => void startImport() : undefined}
+      />
       <OpenedLinkPrompt onDone={onDone} />
-    </main>
+    </WelcomeLayout>
   )
 }

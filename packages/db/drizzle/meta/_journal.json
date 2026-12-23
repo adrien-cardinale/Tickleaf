@@ -106,6 +106,13 @@
       "when": 1798019817097,
       "tag": "0014_legacy-clocks",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1798022612257,
+      "tag": "0015_task-people",
+      "breakpoints": true
     }
   ]
 }

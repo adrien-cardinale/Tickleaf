@@ -1,7 +1,57 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { discardDeepLink, parseDeepLink, pendingDeepLink, receiveDeepLinks } from "./deep-links"
+import {
+  confirmJoin,
+  discardDeepLink,
+  listenForDeepLinks,
+  openJoinLink,
+  parseDeepLink,
+  pendingDeepLink,
+  receiveDeepLinks,
+} from "./deep-links"
 
-afterEach(discardDeepLink)
+const page = globalThis as { window?: unknown }
+
+afterEach(() => {
+  discardDeepLink()
+  delete page.window
+})
+
+/** A browser tab opened at this address. Returns the address bar after each change. */
+async function openTab(address: string): Promise<string[]> {
+  const { href, pathname, search, hash } = new URL(address)
+  const shown: string[] = []
+  page.window = {
+    location: { href, pathname, search, hash },
+    history: { state: null, replaceState: (_state: unknown, _title: string, url: string) => shown.push(url) },
+    addEventListener: () => {},
+  }
+  await listenForDeepLinks()
+  return shown
+}
+
+describe("invitation ouverte dans le navigateur", () => {
+  test("garde le lien et retire le secret de l’adresse", async () => {
+    expect(await openTab("https://tickleaf.test/join#1.secret")).toEqual(["/join"])
+    expect(pendingDeepLink("join")?.url).toBe("https://tickleaf.test/join#1.secret")
+  })
+
+  test("marche aussi dans un sous-dossier, et laisse les autres pages tranquilles", async () => {
+    expect(await openTab("https://tickleaf.test/app/join/?a=1#1.secret")).toEqual(["/app/join/?a=1"])
+    discardDeepLink()
+    expect(await openTab("https://tickleaf.test/today#1.secret")).toEqual([])
+    expect(await openTab("https://tickleaf.test/join")).toEqual([])
+    expect(pendingDeepLink("join")).toBeNull()
+  })
+
+  test("ne rejoint qu’une fois le prénom donné", () => {
+    confirmJoin("Ben")
+    expect(pendingDeepLink("join")).toBeNull()
+    openJoinLink(" https://tickleaf.test/join#1.secret\n")
+    expect(pendingDeepLink("join")).toEqual({ kind: "join", url: "https://tickleaf.test/join#1.secret" })
+    confirmJoin("Ben")
+    expect(pendingDeepLink("join")?.memberName).toBe("Ben")
+  })
+})
 
 describe("liens tickleaf://", () => {
   test("reconnaît l’appairage et l’invitation", () => {

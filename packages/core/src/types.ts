@@ -169,6 +169,9 @@ export type Task = {
   labels: string[]
   links: TaskLink[]
   assigneeId: string | null
+  /** On a shared task: the members who added it and who finished it, when they are known. */
+  createdBy?: string | null
+  completedBy?: string | null
   spaceId: string | null
   source: ImportSource | null
   createdAt: string

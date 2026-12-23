@@ -12,6 +12,7 @@ import { listMembers } from "@/lib/services/members"
 import { listProjects } from "@/lib/services/projects"
 import { listSections } from "@/lib/services/sections"
 import { listAllTasks } from "@/lib/services/tasks"
+import { listSpaces } from "@/lib/sharing/spaces"
 
 export const queryKeys = {
   tasks: ["tasks"] as const,
@@ -20,6 +21,7 @@ export const queryKeys = {
   favoritePlaces: ["favorite-places"] as const,
   attachments: ["attachments"] as const,
   members: ["members"] as const,
+  spaces: ["spaces"] as const,
 }
 
 const localWriteListeners = new Set<() => void>()
@@ -41,6 +43,7 @@ export async function invalidateData(queryClient: QueryClient): Promise<void> {
     queryClient.invalidateQueries({ queryKey: queryKeys.favoritePlaces }),
     queryClient.invalidateQueries({ queryKey: queryKeys.attachments }),
     queryClient.invalidateQueries({ queryKey: queryKeys.members }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.spaces }),
   ])
 }
 
@@ -94,6 +97,11 @@ export const membersQuery = queryOptions({
   queryFn: () => runDb(listMembers),
 })
 
+export const spacesQuery = queryOptions({
+  queryKey: queryKeys.spaces,
+  queryFn: () => runDb(listSpaces),
+})
+
 export function useTasks(): { data: Task[] | undefined } {
   const { data: tasks } = useQuery(tasksQuery)
   const { data: projects } = useQuery(projectsQuery)
@@ -121,6 +129,15 @@ export function useFavoritePlaces() {
 export function useMembers(spaceId: string | null) {
   const select = useCallback((members: Member[]) => members.filter((member) => member.spaceId === spaceId), [spaceId])
   return useQuery({ ...membersQuery, select })
+}
+
+/** The groups I share lists with. */
+export function useSpaces() {
+  return useQuery(spacesQuery)
+}
+
+export function useAllMembers() {
+  return useQuery(membersQuery)
 }
 
 export function useInvalidateData() {

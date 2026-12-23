@@ -4,16 +4,37 @@ import { isTauri } from "@/lib/runtime"
 
 /** `link` pairs a device (see crypto/device-link.ts), `join` invites to a shared space. */
 export type DeepLinkKind = "link" | "join"
-export type DeepLink = { kind: DeepLinkKind; url: string }
+export type DeepLink = {
+  kind: DeepLinkKind
+  url: string
+  /** Set once someone has agreed to join, under this name. */
+  memberName?: string
+}
 
 const SCHEME = "tickleaf:"
 const LAUNCH_LINK_READ = "tickleaf.launch-link-read"
+const PENDING_JOIN = "tickleaf.pending-join"
+const JOIN_ADDRESS = /\/join\/?$/
 
-let pending: DeepLink | null = null
+let pending: DeepLink | null = storedJoin()
 const listeners = new Set<() => void>()
+
+// Reloading the page must not lose an invitation: its secret is no longer in the address. The tab forgets it at the end.
+function storedJoin(): DeepLink | null {
+  if (typeof sessionStorage === "undefined") return null
+  const url = sessionStorage.getItem(PENDING_JOIN)
+  return url === null ? null : { kind: "join", url }
+}
+
+function storeJoin(link: DeepLink | null): void {
+  if (typeof sessionStorage === "undefined") return
+  if (link?.kind === "join") sessionStorage.setItem(PENDING_JOIN, link.url)
+  else sessionStorage.removeItem(PENDING_JOIN)
+}
 
 function setPending(link: DeepLink | null): void {
   pending = link
+  storeJoin(link)
   for (const listener of listeners) listener()
 }
 
@@ -50,6 +71,23 @@ export function discardDeepLink(): void {
   setPending(null)
 }
 
+export function openJoinLink(url: string): void {
+  setPending({ kind: "join", url: url.trim() })
+}
+
+/** The person agreed: the invitation is accepted as soon as their account is open. */
+export function confirmJoin(memberName: string): void {
+  if (pending?.kind === "join") setPending({ ...pending, memberName })
+}
+
+/** Takes the secret of an invitation out of the address bar, so that it is neither shared nor left in the history. */
+function receiveWebInvite(): void {
+  const { href, pathname, search, hash } = window.location
+  if (!JOIN_ADDRESS.test(pathname) || hash.length < 2) return
+  window.history.replaceState(window.history.state, "", pathname + search)
+  openJoinLink(href)
+}
+
 // Switching accounts reloads the page, and the system still returns the link that launched the app.
 function isFirstLoad(): boolean {
   if (sessionStorage.getItem(LAUNCH_LINK_READ) !== null) return false
@@ -58,7 +96,11 @@ function isFirstLoad(): boolean {
 }
 
 export async function listenForDeepLinks(): Promise<void> {
-  if (!isTauri()) return
+  if (!isTauri()) {
+    receiveWebInvite()
+    window.addEventListener("hashchange", receiveWebInvite)
+    return
+  }
   await onOpenUrl(receiveDeepLinks)
   if (!isFirstLoad() || pending !== null) return
   receiveDeepLinks((await getCurrent()) ?? [])

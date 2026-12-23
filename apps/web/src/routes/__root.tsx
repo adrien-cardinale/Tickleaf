@@ -1,15 +1,35 @@
 import type { QueryClient } from "@tanstack/react-query"
-import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router"
+import { createRootRouteWithContext, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router"
+import { useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { usePageTitle } from "@/hooks/use-page-title"
+import { usePendingDeepLink } from "@/lib/deep-links"
 import { labels } from "@/lib/labels"
 
 export type RouterContext = { queryClient: QueryClient }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  component: Outlet,
+  component: Root,
   notFoundComponent: NotFound,
 })
+
+/** An invitation can arrive while the app is open anywhere. */
+function useOpenInvitations(): void {
+  const navigate = useNavigate()
+  const invitation = usePendingDeepLink("join")?.url ?? null
+  const isJoining = useRouterState({ select: (state) => state.location.pathname === "/join" })
+  const shown = useRef<string | null>(null)
+  useEffect(() => {
+    if (invitation === null || invitation === shown.current) return
+    shown.current = invitation
+    if (!isJoining) void navigate({ to: "/join" })
+  }, [invitation, isJoining, navigate])
+}
+
+function Root() {
+  useOpenInvitations()
+  return <Outlet />
+}
 
 function NotFound() {
   usePageTitle(labels.notFound.title)
