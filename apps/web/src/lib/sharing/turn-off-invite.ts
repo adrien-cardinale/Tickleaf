@@ -22,13 +22,13 @@ export async function turnOffInvite(
 ): Promise<boolean> {
   const space = await access((db) => requireSpace(db, spaceId))
   // Whoever joined a moment ago must not pass for a stranger.
-  const current = await refreshSpace(access, remote, spaceId)
+  const current = await refreshSpace(access, remote, space.id)
   const invite = await findInvite(remote, space, id)
   if (!invite) return false
   const readers = await withdraw(remote, invite)
   // After a failure here, the link is still listed: turning it off again tells the same readers.
-  const isExposed = current.id === spaceId && (await hasStranger(access, spaceId, readers))
-  if (isExposed) await renewKey(access, remote, spaceId)
+  const isExposed = current.id === space.id && (await hasStranger(access, space.id, readers))
+  if (isExposed) await renewKey(access, remote, space.id)
   else await forgetInvite(remote, space, id)
   return isExposed
 }

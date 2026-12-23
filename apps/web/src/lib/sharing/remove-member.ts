@@ -15,7 +15,7 @@ async function prepareRemoval(db: Db, masterKey: Uint8Array, spaceId: string, me
   const [target] = await db
     .select({ id: members.id })
     .from(members)
-    .where(and(eq(members.id, memberId), eq(members.spaceId, spaceId)))
+    .where(and(eq(members.id, memberId), eq(members.spaceId, space.id)))
   if (!target) throw new Error(labels.sharing.errors.memberNotFound)
   return { space, me, removedId: memberId }
 }

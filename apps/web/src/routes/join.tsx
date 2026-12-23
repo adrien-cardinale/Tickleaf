@@ -23,5 +23,5 @@ function JoinPage() {
   const link = usePendingDeepLink("join")
   const [joined, setJoined] = useState<string | null>(null)
   if (link !== null) return <AnswerInvitation key={link.url} link={link} onJoined={setJoined} />
-  return joined === null ? <PasteLink /> : <JoinedLists spaceId={joined} />
+  return joined === null ? <PasteLink /> : <JoinedLists memberId={joined} />
 }

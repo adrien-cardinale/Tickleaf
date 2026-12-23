@@ -1,4 +1,4 @@
-import { type Db, type SpaceRow, spaces, tasks } from "@tickleaf/db"
+import { type Db, type SpaceRow, tasks } from "@tickleaf/db"
 import { and, eq, isNull } from "@tickleaf/db/orm"
 import { deriveVault } from "@/lib/crypto/envelope"
 import { labels } from "@/lib/labels"
@@ -12,8 +12,7 @@ import { hasGap, memberRotation, membersIn, ownMemberRow } from "./remote-member
 import { adoptKey, planRotation, type RotationPlan } from "./rotation"
 import { clearCut, contradict, forgetRotation, isCut, type Rotation, recordRotation } from "./rotation-notice"
 import { settleSpaces } from "./settle-spaces"
-import { successorOf } from "./space-rows"
-import { getSpace, listMembers, requireSpace, spaceVault } from "./spaces"
+import { listMembers, requireSpace, spaceVault } from "./spaces"
 
 const MAX_ATTEMPTS_IN_FULL_LOG = 3
 
@@ -168,15 +167,6 @@ export async function rotateKey(
   return { space: await access((db) => db.transaction((tx) => takeOver(tx, renewal, plan))) }
 }
 
-export async function currentSpace(db: Db, spaceId: string): Promise<SpaceRow> {
-  const space = await getSpace(db, spaceId)
-  if (space) return space
-  const [retired] = await db.select().from(spaces).where(eq(spaces.id, spaceId))
-  const successor = retired ? await successorOf(db, retired) : null
-  if (!successor) throw new Error(labels.sharing.errors.spaceNotFound)
-  return successor
-}
-
 /** My keys in a space that I can still change. */
 export async function myKeysIn(db: Db, masterKey: Uint8Array, space: SpaceRow): Promise<MemberKeys> {
   const me = (await ownMemberKeys(db, masterKey)).get(space.memberId)
@@ -196,7 +186,7 @@ export async function followWinner(
     await recordRotation(db, space.id, winner)
     await clearCut(db, space.id)
     await settleSpaces(db, remote.masterKey)
-    return currentSpace(db, space.id)
+    return requireSpace(db, space.id)
   })
 }
 
@@ -205,7 +195,9 @@ export async function refreshSpace(access: DbAccess, remote: SharingRemote, spac
   // Whoever has to go can make the log unreadable. Nothing is lost: every row goes to the new one.
   await remote.syncSpace?.(spaceId).catch(() => undefined)
   await access((db) => settleSpaces(db, remote.masterKey))
-  return access((db) => currentSpace(db, spaceId))
+  const { id } = await access((db) => requireSpace(db, spaceId))
+  // The new log may already tell of a newer key.
+  return id === spaceId ? access((db) => requireSpace(db, id)) : refreshSpace(access, remote, id)
 }
 
 /** Closes the old log behind the new key: my links to it open nothing any more, and the new one gets every row. */

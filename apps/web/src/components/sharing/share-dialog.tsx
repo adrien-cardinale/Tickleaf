@@ -202,7 +202,7 @@ function SharePanel() {
   const space = spaces.find((one) =>
     sharing.kind === "group" ? one.memberId === sharing.memberId : one.id === list?.spaceId,
   )
-  if (space) return <GroupPanel key={space.id} space={space} list={list} invites={"invites" in sharing} />
+  if (space) return <GroupPanel key={space.memberId} space={space} list={list} invites={"invites" in sharing} />
   return list && list.spaceId === null ? <UnsharedPanel key={list.id} list={list} /> : null
 }
 

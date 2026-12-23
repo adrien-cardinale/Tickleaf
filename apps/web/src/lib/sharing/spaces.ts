@@ -7,6 +7,7 @@ import { labels } from "@/lib/labels"
 import { nowIso, touched } from "@/lib/services/clock"
 import { parseServerUrl } from "@/lib/sync/server-url"
 import { type MemberKeys, memberKeysFor } from "./member-keys"
+import { successorOf } from "./space-rows"
 
 export type NewSpace = {
   name: string
@@ -82,8 +83,13 @@ export async function getSpace(db: Db, id: string): Promise<SpaceRow | null> {
   return space ?? null
 }
 
+/**
+ * The space, under the key it has now: the id someone kept may be one or several keys old. Use the id of the row it
+ * returns, not the one it was given.
+ */
 export async function requireSpace(db: Db, id: string): Promise<SpaceRow> {
-  const space = await getSpace(db, id)
+  const [known] = await db.select().from(spaces).where(eq(spaces.id, id))
+  const space = known?.deletedAt ? await successorOf(db, known) : known
   if (!space) throw new Error(labels.sharing.errors.spaceNotFound)
   return space
 }

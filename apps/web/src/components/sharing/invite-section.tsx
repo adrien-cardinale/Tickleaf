@@ -32,8 +32,7 @@ function useCreateInvite(spaceId: string) {
   const create = async (days?: number) => {
     setBusy(true)
     try {
-      const invite = await inviteToGroup(spaceId, days)
-      queryClient.setQueryData<Invite[]>(invitesQueryKey(spaceId), (known = []) => [invite, ...known])
+      await inviteToGroup(spaceId, days, queryClient)
     } catch (error) {
       toast.error(text.linkFailed, { description: messageOf(error, labels.boot.unexpected) })
     } finally {

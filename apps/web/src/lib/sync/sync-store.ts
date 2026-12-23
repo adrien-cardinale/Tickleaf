@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query"
+import type { SpaceRow } from "@tickleaf/db"
 import { useSyncExternalStore } from "react"
 import { changeAccount } from "@/lib/account/accounts"
 import { getCurrentAccount, setCurrentAccount } from "@/lib/account/current-account"
@@ -9,7 +10,14 @@ import { labels } from "@/lib/labels"
 import { getLocalDatabase } from "@/lib/local-db/current-database"
 import { invalidateData, onLocalWrite } from "@/lib/queries"
 import { runtimeFetch } from "@/lib/runtime"
-import { maintainSpaces, type SharingRemote, settleSpaces } from "@/lib/sharing"
+import {
+  type Invite,
+  inviteToSpace,
+  maintainSpaces,
+  type SharingRemote,
+  settleSpaces,
+  syncToLatest,
+} from "@/lib/sharing"
 import { resolveServerUrl } from "./server-url"
 import { type DbAccess, deleteRemoteAccount } from "./sync-client"
 import { createSyncEngine, type LogStatus, type SyncOutcome } from "./sync-engine"
@@ -150,9 +158,19 @@ export async function syncNow(): Promise<SyncOutcome> {
   return engine.syncAll()
 }
 
-/** Synchronizes one space right away, for instance after joining it or before leaving it. */
-export function syncSpaceNow(spaceId: string): Promise<SyncOutcome> {
-  return engine.syncLog(spaceId)
+/** Synchronizes one space right away. Returns it as it is then: its key, and so its id, may have changed. */
+export function syncSpaceNow(spaceId: string): Promise<SpaceRow> {
+  return syncToLatest(access, engine.syncLog, spaceId)
+}
+
+/** Creates a link to a space, under the key it has once everything is exchanged. */
+export async function inviteNow(spaceId: string, expiresInDays?: number): Promise<Invite> {
+  return inviteToSpace(access, await sharingRemote(), engine.syncLog, spaceId, expiresInDays)
+}
+
+/** Sends what waits in my own log, for my other devices. */
+export async function syncPersonalNow(): Promise<void> {
+  if (personalLog()) await engine.syncLog(PERSONAL_LOG)
 }
 
 /** What lib/sharing needs to invite, join, leave or remove someone. Never call it from inside a synchronization. */

@@ -1,5 +1,6 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
+import type { Space } from "@tickleaf/core"
 import { useEffect, useRef, useState } from "react"
 import { messageOf } from "@/components/form-fields"
 import { WelcomeLayout } from "@/components/startup/welcome-layout"
@@ -47,7 +48,7 @@ function NotNow({ link }: { link: DeepLink }) {
   )
 }
 
-type AnswerInvitationProps = { link: DeepLink; onJoined: (spaceId: string) => void }
+type AnswerInvitationProps = { link: DeepLink; onJoined: (memberId: string) => void }
 
 export function AnswerInvitation(props: AnswerInvitationProps) {
   const { link } = props
@@ -69,11 +70,11 @@ function Answer({ link, onJoined }: AnswerInvitationProps) {
   const [error, setError] = useState<string | null>(null)
   const accepted = useRef(false)
 
-  const open = async (spaceId: string) => {
+  const open = async ({ id, memberId }: Pick<Space, "id" | "memberId">) => {
     // Another invitation arrived in the meantime: it is on screen now.
     if (pendingDeepLink("join")?.url !== link.url) return
-    const listId = await onlyListOf(queryClient, spaceId)
-    if (listId === null) onJoined(spaceId)
+    const listId = await onlyListOf(queryClient, id)
+    if (listId === null) onJoined(memberId)
     else await navigate({ to: "/project/$projectId", params: { projectId: listId }, replace: true })
     discardDeepLink(link.url)
   }
@@ -82,7 +83,7 @@ function Answer({ link, onJoined }: AnswerInvitationProps) {
     setBusy(true)
     setError(null)
     try {
-      await open((await joinGroup(queryClient, link.url, memberName)).id)
+      await open(await joinGroup(queryClient, link.url, memberName))
     } catch (caught) {
       setError(messageOf(caught, labels.boot.unexpected))
       setBusy(false)
@@ -101,7 +102,7 @@ function Answer({ link, onJoined }: AnswerInvitationProps) {
     return (
       <WelcomeLayout title={text.already(known.name)}>
         <CardContent>
-          <Button className="w-full" onClick={() => void open(known.id)}>
+          <Button className="w-full" onClick={() => void open(known)}>
             {text.open}
           </Button>
         </CardContent>

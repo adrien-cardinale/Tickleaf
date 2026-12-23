@@ -1,44 +1,37 @@
 import type { QueryClient } from "@tanstack/react-query"
 import type { Space } from "@tickleaf/core"
 import type { SpaceRow } from "@tickleaf/db"
-import { labels } from "@/lib/labels"
 import { runDb, settleLocalWrite } from "@/lib/queries"
-import { listProjects } from "@/lib/services/projects"
 import {
   acceptInvite,
   answerLeftSpace,
-  createInvite,
   createSpace,
-  getSpace,
   type Invite,
   leaveSpace,
-  listMembers,
   removeMember,
+  requireSpace,
   shareProject,
   stopSharingProject,
   turnOffInvite,
 } from "@/lib/sharing"
-import { sharingRemote, syncSpaceNow } from "@/lib/sync/sync-store"
+import { inviteNow, sharingRemote, syncPersonalNow, syncSpaceNow } from "@/lib/sync/sync-store"
+import { invitesQueryKey } from "./group-queries"
 import { recordMovedList } from "./moved-lists"
 
 export type GroupChoice = { id: string } | { name: string; memberName: string; serverUrl: string }
 
-async function requireGroup(id: string): Promise<SpaceRow> {
-  const space = await runDb((db) => getSpace(db, id))
-  if (!space) throw new Error(labels.sharing.errors.spaceNotFound)
-  return space
-}
-
 /** Joins, then waits for the lists. Without a connection halfway, they arrive with the next synchronization. */
 export async function joinGroup(queryClient: QueryClient, link: string, memberName: string): Promise<SpaceRow> {
-  const space = await acceptInvite(runDb, await sharingRemote(), link, memberName)
-  await syncSpaceNow(space.id)
-  await settleLocalWrite(queryClient)
-  return space
+  const { id } = await acceptInvite(runDb, await sharingRemote(), link, memberName)
+  try {
+    return await syncSpaceNow(id).catch(() => runDb((db) => requireSpace(db, id)))
+  } finally {
+    await settleLocalWrite(queryClient)
+  }
 }
 
 async function openGroup(choice: GroupChoice): Promise<Space> {
-  if ("id" in choice) return requireGroup(choice.id)
+  if ("id" in choice) return runDb((db) => requireSpace(db, choice.id))
   const { masterKey } = await sharingRemote()
   return runDb((db) => createSpace(db, { ...choice, masterKey }))
 }
@@ -63,19 +56,22 @@ export async function shareLists(
   }
 }
 
-/** What the group shares is sent first: whoever opens the link finds the lists there. */
-export async function inviteToGroup(spaceId: string, expiresInDays?: number): Promise<Invite> {
-  const space = await requireGroup(spaceId)
-  const sent = await syncSpaceNow(spaceId)
-  if (!sent.ok) throw new Error(sent.message)
-  const [members, projects] = await runDb(
-    async (db) => [await listMembers(db, spaceId), await listProjects(db)] as const,
-  )
-  const inviterName = members.find(({ id }) => id === space.memberId)?.name ?? ""
-  const listNames = projects
-    .filter((project) => project.spaceId === spaceId && project.parentId === null)
-    .map(({ name }) => name)
-  return createInvite(await sharingRemote(), space, { inviterName, expiresInDays, listNames })
+/** The link goes into the list of those of its own space, which may no longer be the one that was on screen. */
+export async function inviteToGroup(
+  spaceId: string,
+  expiresInDays?: number,
+  queryClient?: QueryClient,
+): Promise<Invite> {
+  const invite = await inviteNow(spaceId, expiresInDays)
+  if (queryClient) {
+    const queryKey = invitesQueryKey(invite.spaceId)
+    await queryClient.cancelQueries({ queryKey })
+    queryClient.setQueryData<Invite[]>(queryKey, (known = []) => [
+      invite,
+      ...known.filter(({ id }) => id !== invite.id),
+    ])
+  }
+  return invite
 }
 
 export async function turnOffGroupInvite(queryClient: QueryClient, spaceId: string, inviteId: string): Promise<void> {
@@ -96,6 +92,8 @@ export async function stopSharingList(queryClient: QueryClient, id: string): Pro
 export async function leaveGroup(queryClient: QueryClient, spaceId: string, losingChanges = false): Promise<void> {
   await leaveSpace(runDb, await sharingRemote(), spaceId, { losingChanges })
   await settleLocalWrite(queryClient)
+  // My other devices should know before they hear of it from the group.
+  await syncPersonalNow().catch(() => undefined)
 }
 
 /** Makes the lists of a group that I am no longer part of mine alone, or erases them. */
