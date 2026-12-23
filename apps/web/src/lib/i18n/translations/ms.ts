@@ -775,9 +775,9 @@ export const translation: Translation = {
       description: "Pangkalan data setempat dan kunci akaun ini kekal pada peranti ini.",
       forget: "Buang daripada peranti ini",
       forgetTitle: "Buang akaun ini daripada peranti ini?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
-          ? `${number(pending)} perubahan belum disegerakkan dan akan hilang. Pangkalan data setempat dan kunci akaun ini akan dipadam daripada peranti ini.`
+          ? `${number(pending)} perubahan belum disegerakkan dan akan hilang. Pangkalan data setempat dan kunci akaun ini akan dipadam daripada peranti ini. Tanpa kunci pemulihan anda, semua tugasannya akan hilang.`
           : "Pangkalan data setempat dan kunci akaun ini akan dipadam daripada peranti ini. Tanpa kunci pemulihan anda, semua tugasannya akan hilang.",
       forgetConfirm: "Buang",
       deleteServer: "Padam daripada pelayan",

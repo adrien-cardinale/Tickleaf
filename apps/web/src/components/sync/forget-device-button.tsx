@@ -40,7 +40,7 @@ export function ForgetDeviceButton({ pendingCount }: { pendingCount: number }) {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{labels.settings.device.forgetTitle}</AlertDialogTitle>
-          <AlertDialogDescription>{labels.settings.device.forgetDescription(pendingCount)}</AlertDialogDescription>
+          <AlertDialogDescription>{labels.settings.device.forgetWarning(pendingCount)}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{labels.settings.cancel}</AlertDialogCancel>

@@ -91,6 +91,16 @@
 :root:lang(vi) {
   --font-interface: system-ui, sans-serif;
 }
+/* Lines end between phrases in Japanese and between words in Korean, not in the middle of a word. */
+:root:lang(ja) {
+  line-break: strict;
+  word-break: auto-phrase;
+  overflow-wrap: break-word;
+}
+:root:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
 /* Negative or positive letter spacing breaks joined letters, and tight lines cut the marks above and below. */
 :root:is(:lang(ar), :lang(fa), :lang(ur), :lang(hi), :lang(th)) * {
   letter-spacing: 0 !important;

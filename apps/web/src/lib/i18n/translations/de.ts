@@ -770,12 +770,12 @@ export const translation: Translation = {
       description: "Die lokale Datenbank und der Schlüssel dieses Kontos bleiben auf diesem Gerät.",
       forget: "Von diesem Gerät entfernen",
       forgetTitle: "Dieses Konto von diesem Gerät entfernen?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
           ? `${plural(pending, {
               one: "# Änderung ist noch nicht synchronisiert und geht",
               other: "# Änderungen sind noch nicht synchronisiert und gehen",
-            })} verloren. Die lokale Datenbank und der Schlüssel dieses Kontos werden von diesem Gerät gelöscht.`
+            })} verloren. Die lokale Datenbank und der Schlüssel dieses Kontos werden von diesem Gerät gelöscht. Ohne deinen Wiederherstellungsschlüssel sind seine Aufgaben verloren.`
           : "Die lokale Datenbank und der Schlüssel dieses Kontos werden von diesem Gerät gelöscht. Ohne deinen Wiederherstellungsschlüssel sind seine Aufgaben verloren.",
       forgetConfirm: "Entfernen",
       deleteServer: "Vom Server löschen",

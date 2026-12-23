@@ -815,13 +815,13 @@ export const translation: Translation = {
       description: "Miestna databáza a kľúč tohto účtu zostávajú v tomto zariadení.",
       forget: "Odobrať z tohto zariadenia",
       forgetTitle: "Odobrať tento účet z tohto zariadenia?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
           ? `${plural(pending, {
               one: "# zmena ešte nie je synchronizovaná a stratí sa",
               few: "# zmeny ešte nie sú synchronizované a stratia sa",
               other: "# zmien ešte nie je synchronizovaných a stratí sa",
-            })}. Miestna databáza a kľúč tohto účtu budú z tohto zariadenia vymazané.`
+            })}. Miestna databáza a kľúč tohto účtu budú z tohto zariadenia vymazané. Bez kľúča na obnovenie o jeho úlohy prídete.`
           : "Miestna databáza a kľúč tohto účtu budú z tohto zariadenia vymazané. Bez kľúča na obnovenie o jeho úlohy prídete.",
       forgetConfirm: "Odobrať",
       deleteServer: "Vymazať zo servera",

@@ -871,14 +871,14 @@ export const translation: Translation = {
       description: "Lokalna zbirka podatkov in ključ tega računa ostaneta v tej napravi.",
       forget: "Odstrani iz te naprave",
       forgetTitle: "Želite ta račun odstraniti iz te naprave?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
           ? `${plural(pending, {
               one: "# sprememba še ni sinhronizirana in bo izgubljena",
               two: "# spremembi še nista sinhronizirani in bosta izgubljeni",
               few: "# spremembe še niso sinhronizirane in bodo izgubljene",
               other: "# sprememb še ni sinhroniziranih in bo izgubljenih",
-            })}. Lokalna zbirka podatkov in ključ tega računa bosta izbrisana iz te naprave.`
+            })}. Lokalna zbirka podatkov in ključ tega računa bosta izbrisana iz te naprave. Brez obnovitvenega ključa bodo njegova opravila izgubljena.`
           : "Lokalna zbirka podatkov in ključ tega računa bosta izbrisana iz te naprave. Brez obnovitvenega ključa bodo njegova opravila izgubljena.",
       forgetConfirm: "Odstrani",
       deleteServer: "Izbriši s strežnika",

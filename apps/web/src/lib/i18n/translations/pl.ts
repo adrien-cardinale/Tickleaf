@@ -819,13 +819,13 @@ export const translation: Translation = {
       description: "Lokalna baza danych i klucz tego konta pozostają na tym urządzeniu.",
       forget: "Usuń z tego urządzenia",
       forgetTitle: "Usunąć to konto z tego urządzenia?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
           ? `${plural(pending, {
               one: "# zmiana nie została jeszcze zsynchronizowana i zostanie utracona",
               few: "# zmiany nie zostały jeszcze zsynchronizowane i zostaną utracone",
               many: "# zmian nie zostało jeszcze zsynchronizowanych i zostanie utraconych",
-            })}. Lokalna baza danych i klucz tego konta zostaną wymazane z tego urządzenia.`
+            })}. Lokalna baza danych i klucz tego konta zostaną wymazane z tego urządzenia. Bez klucza odzyskiwania zadania z tego konta przepadną.`
           : "Lokalna baza danych i klucz tego konta zostaną wymazane z tego urządzenia. Bez klucza odzyskiwania zadania z tego konta przepadną.",
       forgetConfirm: "Usuń z urządzenia",
       deleteServer: "Usuń z serwera",

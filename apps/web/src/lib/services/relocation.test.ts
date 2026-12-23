@@ -144,6 +144,35 @@ describe("partage d’une liste", () => {
     expect((await overlayOf(copy.id))?.clocks.reminderAt).toBe(clocks.reminderAt)
   })
 
+  test("emmène ce que j’ai supprimé d’une liste qui était partagée dans To Do, étapes comprises", async () => {
+    const importedAt = "2026-12-01T00:00:00.000Z"
+    const source = (id: string) => ({ provider: "microsoft-todo" as const, id, importedAt })
+    const project = await createProject(db, "Courses")
+    const [kept, gone] = [await newTask(project.id, "Gâteau"), await newTask(project.id, "Lait")]
+    const [step, goneStep] = [await createSubtask(db, kept.id, "Farine"), await createSubtask(db, gone.id, "Entier")]
+    await db
+      .update(projects)
+      .set({ source: { ...source("liste"), shared: true } })
+      .where(eq(projects.id, project.id))
+    for (const { id } of [kept, gone, step, goneStep]) {
+      await db
+        .update(tasks)
+        .set({ source: source(id) })
+        .where(eq(tasks.id, id))
+    }
+    await deleteTask(db, step.id)
+    await deleteTask(db, gone.id)
+    const { id: projectId } = await shareProject(db, project.id, spaceId)
+
+    const inSpace = await db.select().from(tasks).where(eq(tasks.spaceId, spaceId))
+    const copyOf = (id: string) => inSpace.find((row) => row.source?.id === id)
+    const deletedAt = expect.any(String)
+    expect(copyOf(kept.id)).toMatchObject({ projectId, deletedAt: null })
+    expect(copyOf(step.id)).toMatchObject({ parentId: copyOf(kept.id)?.id, deletedAt })
+    expect(copyOf(gone.id)).toMatchObject({ projectId, deletedAt })
+    expect(copyOf(goneStep.id)).toMatchObject({ parentId: copyOf(gone.id)?.id, deletedAt })
+  })
+
   test("emmène les sous-projets actifs et laisse les archivés à leur propriétaire", async () => {
     const home = await createProject(db, "Maison")
     const garden = await createProject(db, "Jardin", home.id)

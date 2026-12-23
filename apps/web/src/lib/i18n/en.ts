@@ -729,9 +729,9 @@ export const en: Dictionary = {
       description: "The local database and the key of this account stay on this device.",
       forget: "Remove from this device",
       forgetTitle: "Remove this account from this device?",
-      forgetDescription: (pending: number) =>
+      forgetWarning: (pending: number) =>
         pending > 0
-          ? `${pending} ${plural(pending, "change is", "changes are")} not synced yet and will be lost. The local database and the key of this account will be erased from this device.`
+          ? `${pending} ${plural(pending, "change is", "changes are")} not synced yet and will be lost. The local database and the key of this account will be erased from this device. Without your recovery key, its tasks will be lost.`
           : "The local database and the key of this account will be erased from this device. Without your recovery key, its tasks will be lost.",
       forgetConfirm: "Remove",
       deleteServer: "Delete from the server",

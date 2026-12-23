@@ -770,12 +770,12 @@ export const translation: Translation = {
       description: "De lokale database en de sleutel van dit account blijven op dit apparaat.",
       forget: "Van dit apparaat verwijderen",
       forgetTitle: "Dit account van dit apparaat verwijderen?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
           ? `${plural(pending, {
               one: "# wijziging is nog niet gesynchroniseerd en gaat",
               other: "# wijzigingen zijn nog niet gesynchroniseerd en gaan",
-            })} verloren. De lokale database en de sleutel van dit account worden van dit apparaat gewist.`
+            })} verloren. De lokale database en de sleutel van dit account worden van dit apparaat gewist. Zonder je herstelsleutel ben je de taken van dit account kwijt.`
           : "De lokale database en de sleutel van dit account worden van dit apparaat gewist. Zonder je herstelsleutel ben je de taken van dit account kwijt.",
       forgetConfirm: "Verwijderen",
       deleteServer: "Van de server verwijderen",

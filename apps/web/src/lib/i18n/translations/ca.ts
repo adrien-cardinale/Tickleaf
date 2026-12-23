@@ -790,12 +790,12 @@ export const translation: Translation = {
       description: "La base de dades local i la clau d’aquest compte es queden en aquest dispositiu.",
       forget: "Treu d’aquest dispositiu",
       forgetTitle: "Vols treure aquest compte d’aquest dispositiu?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
           ? `${plural(pending, {
               one: "Hi ha # canvi sense sincronitzar que es perdrà",
               other: "Hi ha # canvis sense sincronitzar que es perdran",
-            })}. La base de dades local i la clau d’aquest compte s’esborraran d’aquest dispositiu.`
+            })}. La base de dades local i la clau d’aquest compte s’esborraran d’aquest dispositiu. Sense la teva clau de recuperació, les seves tasques es perdran.`
           : "La base de dades local i la clau d’aquest compte s’esborraran d’aquest dispositiu. Sense la teva clau de recuperació, les seves tasques es perdran.",
       forgetConfirm: "Treu",
       deleteServer: "Suprimeix del servidor",

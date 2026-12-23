@@ -781,12 +781,12 @@ export const translation: Translation = {
       description: "La base de datos local y la clave de esta cuenta se quedan en este dispositivo.",
       forget: "Quitar de este dispositivo",
       forgetTitle: "¿Quitar esta cuenta de este dispositivo?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
           ? `${plural(pending, {
               one: "Hay # cambio sin sincronizar que se perderá",
               other: "Hay # cambios sin sincronizar que se perderán",
-            })}. La base de datos local y la clave de esta cuenta se borrarán de este dispositivo.`
+            })}. La base de datos local y la clave de esta cuenta se borrarán de este dispositivo. Sin tu clave de recuperación, sus tareas se perderán.`
           : "La base de datos local y la clave de esta cuenta se borrarán de este dispositivo. Sin tu clave de recuperación, sus tareas se perderán.",
       forgetConfirm: "Quitar",
       deleteServer: "Eliminar del servidor",

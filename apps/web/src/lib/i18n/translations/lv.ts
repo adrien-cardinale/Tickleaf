@@ -853,13 +853,13 @@ export const translation: Translation = {
       description: "Šī konta lokālā datubāze un atslēga glabājas šajā ierīcē.",
       forget: "Noņemt no šīs ierīces",
       forgetTitle: "Vai noņemt šo kontu no šīs ierīces?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
           ? `${plural(pending, {
               zero: "# izmaiņas vēl nav sinhronizētas un tiks zaudētas",
               one: "# izmaiņa vēl nav sinhronizēta un tiks zaudēta",
               other: "# izmaiņas vēl nav sinhronizētas un tiks zaudētas",
-            })}. Šī konta lokālā datubāze un atslēga tiks izdzēstas no šīs ierīces.`
+            })}. Šī konta lokālā datubāze un atslēga tiks izdzēstas no šīs ierīces. Bez atkopšanas atslēgas tā uzdevumi tiks zaudēti.`
           : "Šī konta lokālā datubāze un atslēga tiks izdzēstas no šīs ierīces. Bez atkopšanas atslēgas tā uzdevumi tiks zaudēti.",
       forgetConfirm: "Noņemt",
       deleteServer: "Dzēst no servera",

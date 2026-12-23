@@ -783,12 +783,12 @@ export const translation: Translation = {
       description: "Den lokale databasen og nøkkelen til kontoen blir på denne enheten.",
       forget: "Fjern fra denne enheten",
       forgetTitle: "Vil du fjerne kontoen fra denne enheten?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
           ? `${plural(pending, {
               one: "# endring er ikke synkronisert ennå og går tapt",
               other: "# endringer er ikke synkronisert ennå og går tapt",
-            })}. Den lokale databasen og nøkkelen til kontoen slettes fra denne enheten.`
+            })}. Den lokale databasen og nøkkelen til kontoen slettes fra denne enheten. Uten gjenopprettingsnøkkelen din går oppgavene i kontoen tapt.`
           : "Den lokale databasen og nøkkelen til kontoen slettes fra denne enheten. Uten gjenopprettingsnøkkelen din går oppgavene i kontoen tapt.",
       forgetConfirm: "Fjern",
       deleteServer: "Slett fra serveren",

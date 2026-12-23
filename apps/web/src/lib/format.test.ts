@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import type { Recurrence } from "@tickleaf/core"
+import { LANGUAGES, type Recurrence, type Weekday } from "@tickleaf/core"
 import {
   formatDate,
   formatDateTime,
@@ -9,6 +9,7 @@ import {
   formatTime,
   recurrenceLabel,
   sortWeekdays,
+  weekdayButtonName,
   weekdayName,
 } from "./format"
 
@@ -88,9 +89,24 @@ describe("nom d’une répétition", () => {
 describe("noms des jours et dates datées", () => {
   test("suivent la langue", () => {
     expect(weekdayName(0)).toBe("dimanche")
-    expect(weekdayName(1, "narrow")).toBe("L")
-    expect(weekdayName(6, "wide", "de")).toBe("Samstag")
+    expect(weekdayName(6, "de")).toBe("Samstag")
     expect(formatDate("2027-03-03", "de")).toBe("3. März 2027")
+  })
+
+  test("never gives two days the same button name, in any language", () => {
+    const week = [1, 2, 3, 4, 5, 6, 0] as const
+    for (const language of LANGUAGES) {
+      const names = week.map((day) => weekdayButtonName(day, language).toLocaleLowerCase(language))
+      expect({ language, names: new Set(names).size }).toEqual({ language, names: 7 })
+    }
+  })
+
+  test("keeps one letter per day where the letters differ", () => {
+    expect(weekdayButtonName(1, "ja")).toBe("月")
+    expect(weekdayButtonName(1, "es")).toBe("L")
+    expect([3, 6].map((day) => weekdayButtonName(day as Weekday, "hu"))).toEqual(["Sze", "Szo"])
+    expect(weekdayButtonName(1, "fr")).toBe("lun")
+    expect(weekdayButtonName(1, "pt-PT")).toBe("seg")
   })
 
   test("range les jours selon la région", () => {

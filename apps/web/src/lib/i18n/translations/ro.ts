@@ -851,13 +851,13 @@ export const translation: Translation = {
       description: "Baza de date locală și cheia acestui cont rămân pe acest dispozitiv.",
       forget: "Elimină de pe acest dispozitiv",
       forgetTitle: "Elimini acest cont de pe acest dispozitiv?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
           ? `${plural(pending, {
               one: "# modificare nu este încă sincronizată și se va pierde",
               few: "# modificări nu sunt încă sincronizate și se vor pierde",
               other: "# de modificări nu sunt încă sincronizate și se vor pierde",
-            })}. Baza de date locală și cheia acestui cont vor fi șterse de pe acest dispozitiv.`
+            })}. Baza de date locală și cheia acestui cont vor fi șterse de pe acest dispozitiv. Fără cheia ta de recuperare, activitățile din cont se vor pierde.`
           : "Baza de date locală și cheia acestui cont vor fi șterse de pe acest dispozitiv. Fără cheia ta de recuperare, activitățile din cont se vor pierde.",
       forgetConfirm: "Elimină",
       deleteServer: "Șterge de pe server",

@@ -168,7 +168,7 @@ export const translation: Translation = {
       title: "Fokus",
       description: (count, limit) => `${number(count)} / ${number(limit)}`,
       overLimit: (count, limit) =>
-        `Fokuksessa on ${tasks(count)}. Jos niitä on yli ${number(limit)}, jätä vain tärkeimmät.`,
+        `Fokuksessa on ${tasks(count)}. Jos niitä on yli ${number(limit)}, pidä vain tärkeimmät.`,
       section: "Oma päivä",
       empty: "Valitse päivällesi 3–5 tehtävää ja aloita sitten fokushetki.",
       suggestions: "Ehdotukset",
@@ -186,7 +186,7 @@ export const translation: Translation = {
       title: "Eisenhowerin matriisi",
       description: "Tärkeä: prioriteetti P1 tai P2. Kiireellinen: määräpäivä 2 päivän sisällä tai jo mennyt.",
       quadrants: {
-        doFirst: { title: "Kiireellinen ja tärkeä", action: "Tee", empty: "Ei mitään heti tehtävää." },
+        doFirst: { title: "Kiireellinen ja tärkeä", action: "Tee", empty: "Mitään ei tarvitse tehdä heti." },
         schedule: { title: "Tärkeä, ei kiireellinen", action: "Aikatauluta", empty: "Ei mitään aikataulutettavaa." },
         delegate: { title: "Kiireellinen, ei tärkeä", action: "Delegoi", empty: "Ei mitään delegoitavaa." },
         eliminate: { title: "Ei kiireellinen eikä tärkeä", action: "Karsi", empty: "Ei mitään karsittavaa." },
@@ -279,7 +279,7 @@ export const translation: Translation = {
   },
   reorder: {
     instructions:
-      "Siirrä tehtävää painamalla välilyöntiä tai Enteriä. Siirrä sitä ylä- ja alanuolella. Pudota se painamalla uudelleen välilyöntiä tai Enteriä tai peru painamalla Escape.",
+      "Aloita tehtävän siirto painamalla välilyöntiä tai Enteriä. Siirrä tehtävää ylä- ja alanuolella. Pudota se painamalla uudelleen välilyöntiä tai Enteriä tai peru siirto painamalla Escape.",
     picked: (title, position, total) => `Tehtävä poimittu: ${title}. Paikka ${number(position)} / ${number(total)}.`,
     moved: (title, position, total) => `Tehtävä siirretty: ${title}. Paikka ${number(position)} / ${number(total)}.`,
     dropped: (title, position, total) => `Tehtävä pudotettu: ${title}. Paikka ${number(position)} / ${number(total)}.`,
@@ -541,7 +541,8 @@ export const translation: Translation = {
   },
   focusSession: {
     title: "Fokushetki",
-    description: "Yksi tehtävä kerrallaan. Välilyönti: tauko tai jatka. X: valmis. N: ohita. Esc: lopeta.",
+    description:
+      "Yksi tehtävä kerrallaan. Välilyönti: keskeytä tai jatka. X: merkitse valmiiksi. N: ohita. Esc: lopeta.",
     position: (current, total) => `${number(current)} / ${number(total)}`,
     timer: "Ajastin",
     durations: "Kesto",
@@ -778,12 +779,12 @@ export const translation: Translation = {
       description: "Tilin paikallinen tietokanta ja avain pysyvät tässä laitteessa.",
       forget: "Poista tästä laitteesta",
       forgetTitle: "Poistetaanko tili tästä laitteesta?",
-      forgetDescription: (pending) =>
+      forgetWarning: (pending) =>
         pending > 0
           ? `${plural(pending, {
               one: "# muutosta ei ole vielä synkronoitu, ja se menetetään",
               other: "# muutosta ei ole vielä synkronoitu, ja ne menetetään",
-            })}. Tilin paikallinen tietokanta ja avain poistetaan tästä laitteesta.`
+            })}. Tilin paikallinen tietokanta ja avain poistetaan tästä laitteesta. Ilman palautusavaintasi menetät tilin tehtävät.`
           : "Tilin paikallinen tietokanta ja avain poistetaan tästä laitteesta. Ilman palautusavaintasi menetät tilin tehtävät.",
       forgetConfirm: "Poista",
       deleteServer: "Poista palvelimelta",
@@ -805,7 +806,7 @@ export const translation: Translation = {
     signInErrors: {
       notConfigured: "Microsoft-kirjautumista ei ole määritetty tässä Tickleafin versiossa.",
       popupBlocked: "Selain esti Microsoftin ikkunan. Salli ponnahdusikkunat ja yritä uudelleen.",
-      declined: "Kirjautuminen evättiin tai peruttiin Microsoftilla.",
+      declined: "Kirjautuminen evättiin tai peruttiin Microsoftin sivulla.",
       expired: "Kirjautuminen kesti liian kauan. Aloita alusta.",
       network: "Microsoftiin ei saada yhteyttä. Tarkista internetyhteys.",
       cancelled: "Kirjautuminen peruttu.",
@@ -888,9 +889,9 @@ export const translation: Translation = {
   importScreen: {
     title: "Tuo Microsoft To Dosta",
     intro: "Listasi, tehtäväsi ja niiden muistutukset tulevat Tickleafiin. Microsoft To Dossa ei muutu mitään.",
-    steps: ["Kirjaudut Microsoftille", "Listasi kopioidaan tänne", "Jaat perheen listat uudelleen"],
+    steps: ["Kirjaudut Microsoft-tilillesi", "Listasi kopioidaan tänne", "Jaat perheen listat uudelleen"],
     privacy: "Tickleaf pyytää vain luvan lukea tehtäväsi. Se ei koskaan näe salasanaasi.",
-    start: "Kirjaudu Microsoftille",
+    start: "Kirjaudu Microsoft-tilille",
     again: "Tuo uudelleen",
     againHint: "Voit tehdä tämän uudelleen milloin vain: mitään ei tule kahteen kertaan.",
     later: "Myöhemmin",
@@ -962,7 +963,7 @@ export const translation: Translation = {
     dialogTitle: (list) => `Jaa lista ”${list}”`,
     groupDescription: (list) => `Lista ”${list}” on jaettu tälle ryhmälle.`,
     consequence:
-      "Nämä henkilöt voivat nähdä, lisätä, merkitä valmiiksi ja muuttaa asioita. Muistutuksesi ja muut listasi näkyvät edelleen vain sinulle.",
+      "Nämä henkilöt näkevät listan ja voivat lisätä, muuttaa ja merkitä valmiiksi sen tehtäviä. Muistutuksesi ja muut listasi näkyvät edelleen vain sinulle.",
     withSubprojects: (count) => `Myös ${plural(count, { one: "# aliprojekti", other: "# aliprojektia" })} jaetaan.`,
     chooseLists: "Jaettavat listat",
     chooseGroup: "Kenelle?",
@@ -983,7 +984,7 @@ export const translation: Translation = {
     copyFailed: "Kopiointi epäonnistui: valitse linkki käsin",
     qr: "Näytä QR-koodi",
     hideQr: "Piilota QR-koodi",
-    qrHint: "Toinen osoittaa sitä puhelimensa kameralla.",
+    qrHint: "Toinen henkilö osoittaa sitä puhelimensa kameralla.",
     email: "Sähköposti",
     whatsapp: "WhatsApp",
     expires: (when) => `Voimassa ${when} asti`,
@@ -1016,7 +1017,8 @@ export const translation: Translation = {
     leave: "Poistu ryhmästä",
     leaveTitle: (group) => `Poistutaanko ryhmästä ”${group}”?`,
     leaveDescription: "Kaikki ryhmän listat katoavat laitteistasi. Muilla ne säilyvät.",
-    leaveAlone: "Olet ryhmän ainoa henkilö: sen listat menetetään. Jos haluat pitää ne, lopeta ensin niiden jakaminen.",
+    leaveAlone:
+      "Olet ryhmän ainoa henkilö: jos poistut, menetät sen listat. Jos haluat pitää ne, lopeta ensin niiden jakaminen.",
     left: "Poistuit ryhmästä",
     cancel: "Peruuta",
     failed: "Se ei onnistunut",
@@ -1029,7 +1031,7 @@ export const translation: Translation = {
     inboxName: "Listan nimi",
     inboxNameDefault: "Tehdään yhdessä",
     inboxTasks: (count) =>
-      plural(count, { one: "Siirrä siihen Saapuneiden # tehtävä", other: "Siirrä siihen Saapuneiden # tehtävää" }),
+      plural(count, { one: "Siirrä listaan # tehtävä Saapuneista", other: "Siirrä listaan # tehtävää Saapuneista" }),
     inboxSubmit: "Luo lista",
     settingsTitle: "Jaetut listat",
     settingsDescription: "Ryhmät, joiden kanssa jaat listoja.",
