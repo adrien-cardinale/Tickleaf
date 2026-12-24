@@ -13,9 +13,9 @@ Task app inspired by Todoist. Local-first: data lives in the browser, the app in
 
 ## Languages
 
-The interface exists in French, English, German and Arabic, and is ready for 36 more languages, right-to-left ones included. **Settings › Language** switches between them, and the app reloads in the chosen language. The choice is stored per device. Without a choice, the app takes the first language of the system that it knows, English otherwise. Only the texts of that language are downloaded and kept offline. Dates, times, numbers and the first day of the week follow the region of the device.
+The interface exists in 40 languages, right-to-left ones included. No native speaker has reviewed the 38 translations other than French and English yet. **Settings › Language** switches between them, and the app reloads in the chosen language. The choice is stored per device. Without a choice, the app takes the first language of the system that it knows, English otherwise. Only the texts of that language are downloaded and kept offline. Dates, times, numbers and the first day of the week follow the region of the device.
 
-Quick add reads French in the French interface (`demain à 14h`) and English in the others (`tomorrow at 2pm`), where dates and times in numbers work too (`24.12. 14:30`). The CSV export uses the column names of the active language.
+Quick add reads French in the French interface (`demain à 14h`) and English in the others (`tomorrow at 2pm`). All of them but English also read dates in numbers, in the usual order of the language (`24/12 14:30`). The CSV export uses the column names of the active language.
 
 The public site under `site/` comes in both languages too: English at the root, French under `site/fr/`, with a language switch in the header.
 
@@ -70,7 +70,7 @@ Building needs Rust, plus the Android SDK, NDK and a JDK for Android. The apps a
 
 ### Android
 
-The `android.yml` workflow builds the app unsigned, signs it with a throwaway key and drives it on an Android 16 emulator with `apps/desktop/android-tests`. It also installs it over the last release, signed again with the same key, to check that an upgrade keeps the tasks.
+The `android.yml` workflow builds the app unsigned, signs it with a throwaway key and drives it on an Android 16 emulator with `apps/desktop/android-tests`. It also installs it over the last release and over 0.9.0, signed again with the same key, to check that an upgrade keeps the tasks and their reminders, and that nothing reaches the Google backup.
 
 The app keeps its data out of the Google backup: `android:allowBackup` is off, and `data_extraction_rules.xml` excludes everything from the cloud. Since Android 12, the direct transfer from an old phone to a new one ignores the first setting and copies the app. Before Android 12, that setting stops the direct transfer too. Someone who does not synchronize must therefore export their tasks before changing phones. The CSV export is for reading: Tickleaf does not import it.
 

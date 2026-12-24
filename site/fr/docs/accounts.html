@@ -17,7 +17,7 @@
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Télécharger</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../../app/">Ouvrir l’app</a>
 <a class="lang" href="../../docs/accounts.html" hreflang="en" lang="en" data-lang="en" title="Read in English">EN</a><button id="theme" type="button" aria-label="Changer de thème">◐</button></nav></div></header>
-<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html">Rappels</a></li><li><a href="accounts.html" aria-current="page">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html">Rappels</a></li><li><a href="sharing.html">Listes partagées</a></li><li><a href="accounts.html" aria-current="page">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
 <main class="prose"><h1>Comptes et appareils</h1>
 <p>Un compte correspond à une clé de récupération, avec ses propres tâches, sa propre base locale chiffrée et sa propre adresse de serveur. Un appareil peut contenir plusieurs comptes, par exemple perso et travail.</p>
 <h2>Plusieurs comptes</h2>
@@ -38,15 +38,17 @@
 <p>La sauvegarde Google d’Android ne contient pas vos tâches. Avant de quitter un téléphone, voir <a href="apps.html#new-phone">Changer de téléphone</a>.</p>
 <h2>Export</h2>
 <p><strong>Paramètres › Export</strong> télécharge toutes les tâches du compte ouvert en CSV&nbsp;: séparateur <code>;</code>, UTF-8 avec BOM, une ligne par tâche. Un tableur l’ouvre tel quel. L’app Android enregistre le fichier dans son dossier Download et affiche le chemin.</p>
-<p>Les colonnes sont <strong>Titre</strong>, <strong>Description</strong>, <strong>Projet</strong>, <strong>Tâche parente</strong>, <strong>Échéance</strong>, <strong>Heure</strong>, <strong>Répétition</strong>, <strong>Lieu</strong>, <strong>Priorité</strong>, <strong>Focus</strong>, <strong>Statut</strong>, <strong>Terminée le</strong> et <strong>Créée le</strong>. Leurs noms suivent la langue de l’app.</p>
+<p>Les colonnes sont <strong>Titre</strong>, <strong>Description</strong>, <strong>Projet</strong>, <strong>Tâche parente</strong>, <strong>Échéance</strong>, <strong>Heure</strong>, <strong>Répétition</strong>, <strong>Lieu</strong>, <strong>Priorité</strong>, <strong>Focus</strong>, <strong>Statut</strong>, <strong>Terminée le</strong>, <strong>Créée le</strong>, <strong>Étiquettes</strong>, <strong>Liens</strong> et <strong>Assignée à</strong>. Leurs noms suivent la langue de l’app.</p>
 <ul><li>Les sous-tâches ont leur propre ligne, avec le titre de leur tâche parente dans <strong>Tâche parente</strong>.</li>
 <li><strong>Heure</strong> est l’heure d’échéance dans le fuseau horaire de l’appareil qui exporte.</li>
 <li><strong>Lieu</strong> contient le nom du lieu, ou ses coordonnées s’il n’a pas de nom.</li>
-<li><strong>Focus</strong> contient la dernière date où la tâche était en focus.</li></ul>
+<li><strong>Focus</strong> contient la dernière date où la tâche était en focus.</li>
+<li>Un texte qu’un tableur exécuterait comme une formule reçoit un <code>'</code> devant.</li></ul>
+<p>Les fichiers joints ne sont pas dans l’export.</p>
 <h2>Retirer un compte</h2>
 <ul><li><strong>Paramètres › Ce compte › Retirer de cet appareil</strong> efface la clé et la base locale du compte ouvert. Les tâches restent sur le serveur pour vos autres appareils.</li>
 <li><strong>Supprimer sur le serveur</strong> efface aussi le compte sur le serveur. Vos autres appareils gardent leur copie locale, mais ne se synchronisent plus. La clé ne peut plus servir sur ce serveur. Cette action est définitive.</li></ul>
-<nav class="pager"><a href="reminders.html">← Rappels</a><a href="self-hosting.html">Auto-hébergement →</a></nav></main></div>
+<nav class="pager"><a href="sharing.html">← Listes partagées</a><a href="self-hosting.html">Auto-hébergement →</a></nav></main></div>
 <footer class="foot"><div class="wrap">Tickleaf est un projet personnel. <a href="https://github.com/adrien-cardinale/Tickleaf">Code source sur GitHub</a>.</div></footer>
 <script src="../../site.js"></script>
 </body></html>

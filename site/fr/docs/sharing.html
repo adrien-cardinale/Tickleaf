@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Listes partagées — Documentation Tickleaf</title>
+<meta name="description" content="Listes partagées">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/sharing.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/sharing.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/sharing.html">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
+<nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Télécharger</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../../app/">Ouvrir l’app</a>
+<a class="lang" href="../../docs/sharing.html" hreflang="en" lang="en" data-lang="en" title="Read in English">EN</a><button id="theme" type="button" aria-label="Changer de thème">◐</button></nav></div></header>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html">Rappels</a></li><li><a href="sharing.html" aria-current="page">Listes partagées</a></li><li><a href="accounts.html">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
+<main class="prose"><h1>Listes partagées</h1>
+<p>Partagez un projet avec votre famille, vos colocataires ou votre équipe. Les personnes d’un groupe voient les mêmes listes et les modifient ensemble. Le serveur relaie les changements sans pouvoir les lire.</p>
+<div class="note">Le partage demande un <a href="self-hosting.html">serveur de synchronisation</a> en version 0.10.0 ou plus récente. Mettez aussi à jour chaque appareil.</div>
+<h2 id="share">Partager une liste</h2>
+<ol><li>Ouvrez le projet et choisissez <strong>Partager</strong> sous son titre, ou dans son menu.</li>
+<li>Choisissez un groupe, ou créez-en un avec un nom et votre prénom. Les autres verront ce prénom.</li>
+<li>Envoyez le lien d’invitation, ou choisissez <strong>Montrer un QR code</strong>.</li></ol>
+<p>Les sous-projets sont partagés avec leur projet. Un groupe peut partager plusieurs listes&nbsp;: un seul lien les donne toutes. La <strong>Boîte de réception</strong> n’est jamais partagée&nbsp;: mettez d’abord ses tâches dans une liste.</p>
+<div class="note"><strong>Toute personne qui a le lien peut rejoindre le groupe.</strong> Envoyez-le seulement à vos proches. Un lien est valable 7 jours par défaut, 90 au plus. <strong>Désactiver</strong> l’arrête plus tôt.</div>
+<h2 id="join">Rejoindre un groupe</h2>
+<ul><li>Ouvrez le lien, tapez votre prénom et choisissez <strong>Rejoindre</strong>. Il ne faut ni adresse e-mail ni mot de passe. Une personne qui découvre Tickleaf reçoit un compte au passage. L’app lui rappelle ensuite de noter sa clé de récupération&nbsp;: sans elle, des tâches perdues ne reviennent pas.</li>
+<li>Dans l’app, <strong>Paramètres › Listes partagées › J’ai reçu un lien</strong> ouvre un lien que vous collez.</li></ul>
+<h2 id="shared">Ce que voit le groupe</h2>
+<ul><li>Chacun peut ajouter, modifier, terminer et supprimer les tâches des listes partagées. Tous les membres ont les mêmes droits.</li>
+<li><strong>Assignée à</strong>, dans le détail de la tâche, désigne la personne qui s’en charge. Le détail indique aussi qui a ajouté la tâche et qui l’a terminée.</li>
+<li>Vos rappels, votre focus, vos lieux et vos autres listes restent à vous seul.</li>
+<li>Quand deux personnes modifient des champs différents d’une même tâche, les deux changements restent.</li>
+<li>Les changements arrivent en quelques secondes quand l’app est ouverte. Hors ligne, ils partent au retour de la connexion.</li></ul>
+<h2 id="merge">Réunir deux copies</h2>
+<p>Quand vous rejoignez une liste que vous aviez déjà de votre côté, Tickleaf propose de <strong>réunir les deux</strong>. Les tâches identiques n’en font plus qu’une, et les autres s’ajoutent. En cas de doute, il demande <strong>Est-ce la même tâche&nbsp;?</strong></p>
+<p>Les autres voient alors vos notes et vos modifications. <strong>Annuler</strong> vous rend votre liste, et <strong>Garder les deux</strong> laisse les deux listes telles quelles.</p>
+<h2 id="manage">Gérer un groupe</h2>
+<p><strong>Paramètres › Listes partagées</strong> liste vos groupes. <strong>Gérer</strong> montre les personnes, les listes et les liens.</p>
+<ul><li><strong>Retirer</strong> fait sortir quelqu’un du groupe. Cette personne ne reçoit plus rien de nouveau, mais garde ce que son appareil a déjà reçu. Les liens déjà envoyés cessent de marcher.</li>
+<li><strong>Ne plus partager cette liste</strong> vous rend la liste à vous seul. Elle disparaît chez les autres.</li>
+<li><strong>Quitter le groupe</strong> retire ses listes de vos appareils. Les autres les gardent.</li>
+<li>Si quelqu’un vous retire, Tickleaf vous demande si vous gardez une copie des listes ou si vous les effacez.</li></ul>
+<h2 id="privacy">Ce que le serveur apprend</h2>
+<p>Chaque groupe a sa propre clé aléatoire. Le serveur ne voit jamais les noms, les listes ni les tâches. Il voit en revanche qu’un groupe existe, quand ses appareils se connectent, combien ils écrivent et depuis quelles adresses. Voir <a href="encryption.html#sharing">Chiffrement et synchronisation</a>.</p>
+<nav class="pager"><a href="reminders.html">← Rappels</a><a href="accounts.html">Comptes et appareils →</a></nav></main></div>
+<footer class="foot"><div class="wrap">Tickleaf est un projet personnel. <a href="https://github.com/adrien-cardinale/Tickleaf">Code source sur GitHub</a>.</div></footer>
+<script src="../../site.js"></script>
+</body></html>

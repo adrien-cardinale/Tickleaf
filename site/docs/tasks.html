@@ -17,13 +17,13 @@
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../app/">Open the app</a>
 <a class="lang" href="../fr/docs/tasks.html" hreflang="fr" lang="fr" data-lang="fr" title="Lire en français">FR</a><button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
-<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html" aria-current="page">Tasks and projects</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="accounts.html">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html">Desktop and Android apps</a></li><li><a href="encryption.html">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html" aria-current="page">Tasks and projects</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="sharing.html">Shared lists</a></li><li><a href="accounts.html">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html">Desktop and Android apps</a></li><li><a href="encryption.html">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
 <main class="prose"><h1>Tasks and projects</h1>
-<p>Tasks live in an inbox or in a project. A project can be split into sections. Each task has a title, a description, subtasks, a due date with an optional time, and a priority. It can also repeat, ring a <a href="reminders.html">reminder</a>, carry a <a href="places.html">place</a> and be in <a href="focus.html">focus</a> for today.</p>
+<p>Tasks live in an inbox or in a project. A project can be split into sections. Each task has a title, a description, subtasks, a due date with an optional time, and a priority. It can also repeat, carry labels, links and files, ring a <a href="reminders.html">reminder</a>, carry a <a href="places.html">place</a> and be in <a href="focus.html">focus</a> for today.</p>
 <h2 id="quick-add">Quick add</h2>
 <p>The field at the top of most views adds a task. Press <kbd>/</kbd> anywhere to jump to it. Tickleaf reads the date, the time, the repetition, the priority, the project and the focus from the sentence, then removes them from the title.</p>
-<p>Chips under the field recall the syntax: <code>tomorrow</code>, <code>at 2pm</code>, <code>every monday</code>, <code>!focus</code>, <code>p1…p4</code>, <code>#Project</code>. On a phone, the <strong>+</strong> button opens the field: see <a href="#phone">On a phone</a>.</p>
-<p>Quick add reads the language of the app. In French, it reads the French words instead, for example <code>demain à 14h</code>. Numeric dates such as <code>24.12</code> only work in French.</p>
+<p>Chips under the field recall the syntax: <code>tomorrow</code>, <code>at 2pm</code>, <code>every monday</code>, <code>!focus</code>, <code>p1…p4</code>, <code>#Project</code>, <code>@label</code>. On a phone, the <strong>+</strong> button opens the field: see <a href="#phone">On a phone</a>.</p>
+<p>Quick add reads the language of the app in English and French. In French, it reads the French words, for example <code>demain à 14h</code>. In the other languages, it reads the English words. Numeric dates such as <code>24/12</code> work in every language except English, with the day and the month in the usual order of the language.</p>
 <table><thead><tr><th>Type</th><th>Result</th></tr></thead><tbody>
 <tr><td><code>today</code>, <code>tomorrow</code>, <code>day after tomorrow</code></td><td>Due today, tomorrow or the day after.</td></tr>
 <tr><td><code>monday</code> … <code>sunday</code>, <code>on friday</code>, <code>next saturday</code></td><td>Due on the next such weekday.</td></tr>
@@ -33,9 +33,12 @@
 <tr><td><code>every day</code>, <code>every week</code>, <code>every month</code>, <code>every year</code></td><td>Repeats from today.</td></tr>
 <tr><td><code>every 3 days</code>, <code>every 2 weeks</code></td><td>Repeats with that interval.</td></tr>
 <tr><td><code>every weekday</code></td><td>Repeats from Monday to Friday.</td></tr>
-<tr><td><code>every monday</code>, <code>every friday</code></td><td>Repeats every week on that day.</td></tr>
+<tr><td><code>every monday</code>, <code>every monday and thursday</code></td><td>Repeats every week on those days.</td></tr>
+<tr><td><code>every first monday</code>, <code>every last friday</code></td><td>Repeats every month on that day.</td></tr>
+<tr><td><code>every day until 3 march</code>, <code>every week for 6 times</code></td><td>Repeats, then ends.</td></tr>
 <tr><td><code>p1</code> … <code>p4</code>, or <code>!1</code> … <code>!4</code></td><td>Priority, from urgent to low. The default is <code>p4</code>.</td></tr>
 <tr><td><code>#Project</code></td><td>Files the task in that project.</td></tr>
+<tr><td><code>@label</code>, <code>@"two words"</code></td><td>Adds a <a href="#labels">label</a>. <code>@focus</code> keeps its own meaning.</td></tr>
 <tr><td><code>@focus</code> or <code>!focus</code></td><td>Puts the task in <a href="focus.html">focus</a> for today.</td></tr>
 </tbody></table>
 <p>Example: <code>Call the bank tomorrow at 2pm p1 #Admin</code> creates “Call the bank”, due tomorrow at 14:00, urgent, in the Admin project.</p>
@@ -54,6 +57,8 @@
 <li>The due time stays the same. A reminder keeps its delay before the due time: see <a href="reminders.html#moves">Reminders</a>.</li>
 <li>The next occurrence starts out of focus.</li>
 <li><strong>Undo</strong> in the notification puts the previous date back.</li>
+<li><strong>Custom…</strong> in the <strong>Repeat</strong> field chooses the days of the week, a day of the month such as the last Friday, and an end: a date or a number of times.</li>
+<li>Completing the last occurrence completes the task for good. Occurrences missed while the task was overdue count in the number of times.</li>
 <li>To stop the repetition, choose <strong>Doesn’t repeat</strong> in the task detail.</li></ul>
 <h2 id="subtasks">Subtasks</h2>
 <p>The <strong>Subtasks</strong> field in the task detail splits a task into steps. Type a step and press <kbd>Enter</kbd>.</p>
@@ -63,6 +68,18 @@
 <li>Completing the task completes its open subtasks. Deleting the task deletes its subtasks. <strong>Undo</strong> brings both back.</li>
 <li>When a recurring task moves to its next occurrence, its subtasks are reopened.</li>
 <li>The CSV export lists subtasks with the title of their parent task.</li></ul>
+<h2 id="labels">Labels</h2>
+<p>A label groups tasks across projects. Add one in the <strong>Labels</strong> field of the task detail, in the task menu, or with <code>@label</code> in quick add.</p>
+<ul><li>The sidebar lists the labels of the open tasks. Click one to see its tasks.</li>
+<li>Type <code>@label</code> in the search field to filter the open view.</li></ul>
+<h2 id="links">Links</h2>
+<p>The <strong>Links</strong> field keeps the web addresses of a task. When the title of a link looks like another address, Tickleaf shows the real one next to it. A link of an unknown type is shown but does not open.</p>
+<h2 id="files">Files</h2>
+<p><strong>Add a file</strong> attaches a photo or a document to a task, up to 100 MB. Tickleaf encrypts it before it leaves the device.</p>
+<ul><li>An image opens in the app. Any file can be saved on the device.</li>
+<li>Files over 1 MB are downloaded when you open them.</li>
+<li>A deleted file stays on the server for a week, then disappears.</li>
+<li>Files need a server in version 0.10.0 or later. Before that, they stay on the device where you added them.</li></ul>
 <h2 id="views">Views</h2>
 <p>The sidebar lists the views in this order, each with a counter.</p>
 <figure class="shot">
@@ -99,7 +116,7 @@
 <li>The star at the right puts the task in focus for today, or takes it out.</li>
 <li>Below the title, a row shows the due date and time, the place name, the subtask progress and the project. The first line of the description follows.</li>
 <li>Right-click a task for its menu. On a touch screen, press and hold the task.</li></ul>
-<p>The task menu holds <strong>Select</strong>, <strong>Open</strong>, <strong>Complete</strong> or <strong>Reopen</strong>, <strong>Add to focus</strong> or <strong>Remove from focus</strong>, <strong>Due date</strong>, <strong>Priority</strong>, <strong>Project</strong> and <strong>Delete</strong>.</p>
+<p>The task menu holds <strong>Select</strong>, <strong>Open</strong>, <strong>Complete</strong> or <strong>Reopen</strong>, <strong>Add to focus</strong> or <strong>Remove from focus</strong>, <strong>Due date</strong>, <strong>Priority</strong>, <strong>Project</strong>, <strong>Repeat</strong>, <strong>Labels</strong> and <strong>Delete</strong>.</p>
 <ul><li><strong>Due date</strong> sets the due date to <strong>Today</strong> or <strong>Tomorrow</strong>, or removes it with <strong>No due date</strong>.</li>
 <li><strong>Project</strong> moves the task to another project or to the <strong>Inbox</strong>.</li>
 <li>When the task belongs to the selection, the menu acts on the whole selection.</li></ul>
@@ -155,6 +172,8 @@
 <li><strong>Time</strong>, once the task has a due date: see <a href="#due-time">Due time</a>.</li>
 <li><strong>Reminder</strong>, once the task has a due time: see <a href="reminders.html">Reminders</a>.</li>
 <li><strong>Repeat</strong>: see <a href="#recurring">Recurring tasks</a>.</li>
+<li><strong>Assigned to</strong>, in a <a href="sharing.html">shared list</a>.</li>
+<li><strong>Labels</strong>, <strong>Links</strong> and <strong>Files</strong>: see <a href="#labels">Labels</a>, <a href="#links">Links</a> and <a href="#files">Files</a>.</li>
 <li><strong>Place</strong>: see <a href="places.html">Places</a>.</li>
 <li><strong>Project</strong>, and <strong>Section</strong> when the project has sections.</li></ul>
 <p>The trash icon in the header deletes the task.</p>
