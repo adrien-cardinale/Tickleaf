@@ -25,6 +25,8 @@ async function explain(error: unknown, screenshot: string): Promise<void> {
     console.log(
       await shell("logcat -d -t 400 | grep -iE 'tauri|tickleaf|chromium|E AndroidRuntime' | tail -60 || true"),
     )
+    console.log(await shell(`logcat -b events -d | grep -E ' [aw]m_[a-z_]+: .*${APP}' | tail -60 || true`))
+    console.log(await shell(`dumpsys activity exit-info ${APP} | head -40`))
   } catch (failure) {
     console.log(`No more details: ${failure}`)
   }

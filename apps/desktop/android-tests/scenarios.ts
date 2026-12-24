@@ -11,8 +11,10 @@ import {
   minutesFromNow,
   openLink,
   press,
+  processOfTheApp,
   readScreen,
   reboot,
+  removeFromRecents,
   reveal,
   saveScreenshot,
   see,
@@ -48,6 +50,8 @@ const ADD_TASK = "Add a task"
 const PAIRING_QUESTION = "Open this account on this device?"
 const LOCAL_SERVER_QUESTION = "Contact this device?"
 const ANY_FIELD_OF_THE_TASK = /^Due date/
+// Android destroys a closed page once the next one is still, up to ten seconds later: a launch can fall at any point.
+const SECONDS_BEFORE_REOPENING = [0, 0.5, 1, 2, 4, 12]
 const REMINDER_DELAY_MINUTES = 5
 // Time for three reminders, or for one and a restart of the phone.
 const REMINDERS_DELAY_MINUTES = 8
@@ -89,6 +93,13 @@ async function goBack(): Promise<void> {
     await waitUntil(async () => (await topOfKeyboard()) === null, "The keyboard stays open")
   }
   await press("BACK")
+}
+
+/** From the first page. */
+async function leaveWithBack(): Promise<void> {
+  await seeNoMore("Supported syntax")
+  await press("BACK")
+  await waitUntil(async () => !(await isAppInFront()), "Back on the first page does not leave the app", { every: 0.1 })
 }
 
 async function openQuickAdd(): Promise<void> {
@@ -229,8 +240,7 @@ export function scenariosFor(setup: Setup): Scenario[] {
     await see(startsWith(title))
     check(await isAppInFront(), "Going back to the first page left the app")
 
-    await press("BACK")
-    await waitUntil(async () => !(await isAppInFront()), "Back on the first page does not leave the app")
+    await leaveWithBack()
     await capture("3-left")
     await launch()
     await see(startsWith(title), 60)
@@ -538,6 +548,51 @@ export function scenariosFor(setup: Setup): Scenario[] {
     return "simulated on one phone, with the local transport of Android"
   }
 
+  async function backThenReopened() {
+    const title = "Sweep the terrace"
+    await shell(`pm clear ${APP}`)
+    await launchOnToday()
+    await addTask(title)
+
+    const appProcess = await processOfTheApp()
+    for (const seconds of SECONDS_BEFORE_REOPENING) {
+      await leaveWithBack()
+      await Bun.sleep(seconds * 1000)
+      await launch()
+      await see(startsWith(title), 60)
+      check(await isAppInFront(), `The app closed again when reopened ${seconds} s after Back`)
+      check((await processOfTheApp()) === appProcess, `Back ended the app, reopened after ${seconds} s`)
+    }
+
+    const lastTitle = "Oil the hinges"
+    await addTask(lastTitle)
+    await leaveWithBack()
+    await Bun.sleep(3000)
+    await forceStop()
+    await launch()
+    await see(startsWith(lastTitle), 60)
+
+    await leaveWithBack()
+    await press("APP_SWITCH")
+    await swipeAway()
+    return `reopened ${SECONDS_BEFORE_REOPENING.join(", ")} s after Back, in the same process`
+  }
+
+  async function swipedAwayThenReopened() {
+    const title = "Sweep the terrace"
+    await launchOnToday()
+    if ((await find(startsWith(title))) === null) await addTask(title)
+
+    for (let round = 1; round <= 3; round++) {
+      const closedProcess = await processOfTheApp()
+      await removeFromRecents()
+      await launch()
+      await see(startsWith(title), 60)
+      check((await processOfTheApp()) !== closedProcess, "The swipe did not end the app")
+    }
+    return undefined
+  }
+
   return [
     { name: "First start", run: firstStart },
     { name: "Quick add above the keyboard", run: quickAddAboveTheKeyboard },
@@ -564,5 +619,7 @@ export function scenariosFor(setup: Setup): Scenario[] {
     },
     { name: "Nothing in the backup of Google, tasks kept by the upgrade", run: nothingReachesTheCloudBackup },
     { name: "Direct transfer to a new phone", run: directTransferKeepsTheTasks },
+    { name: "Back on the first page, then reopened at once", run: backThenReopened },
+    { name: "Swiped away, then reopened at once", run: swipedAwayThenReopened },
   ]
 }

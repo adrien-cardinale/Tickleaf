@@ -164,8 +164,13 @@ export async function isAppInFront(): Promise<boolean> {
   return new RegExp(`mCurrentFocus=.*${APP}`).test(await shell("dumpsys window"))
 }
 
-export async function isAppRunning(): Promise<boolean> {
-  return (await shell(`pidof ${APP} || true`)).trim() !== ""
+/** Empty when the app does not run. */
+export async function processOfTheApp(): Promise<string> {
+  return (await shell(`pidof ${APP} || true`)).trim()
+}
+
+async function isAppRunning(): Promise<boolean> {
+  return (await processOfTheApp()) !== ""
 }
 
 async function isInRecents(): Promise<boolean> {
@@ -208,21 +213,34 @@ async function clearRecents(): Promise<void> {
   console.log("Closed with “Clear all”: no swipe worked")
 }
 
-/** Closes the app as people do: a swipe in the list of recent apps. A slow emulator does not follow every gesture. */
-export async function swipeAway(): Promise<void> {
+async function leavesRecents(seconds: number): Promise<boolean> {
+  const end = Date.now() + seconds * 1000
+  while (await isInRecents()) {
+    if (Date.now() >= end) return false
+    await Bun.sleep(50)
+  }
+  return true
+}
+
+/** A swipe in the list of recent apps, as people do. A slow emulator does not follow every gesture. */
+export async function removeFromRecents(): Promise<void> {
   for (const durationMs of [300, 800, 150]) {
     if (!(await isInRecents())) break
     const card = await recentCard()
     if (card === null) continue
     const { x, y } = centerOf(card)
     await swipe({ x, y }, { x, y: 60 }, durationMs)
-    await Bun.sleep(2000)
-    console.log(
-      `Swiped the card up from ${x},${y} in ${durationMs} ms: ${(await isInRecents()) ? "still there" : "gone"}`,
-    )
+    const isGone = await leavesRecents(2)
+    console.log(`Swiped the card up from ${x},${y} in ${durationMs} ms: ${isGone ? "gone" : "still there"}`)
+    if (isGone) return
   }
   if (await isInRecents()) await clearRecents()
   check(!(await isInRecents()), "Tickleaf is still in the recent apps")
+}
+
+/** Closes the app from the recent apps, up to the end of its process. */
+export async function swipeAway(): Promise<void> {
+  await removeFromRecents()
   await press("HOME")
   await waitUntil(async () => !(await isAppRunning()), "Tickleaf still runs once swiped away", {
     seconds: 60,
