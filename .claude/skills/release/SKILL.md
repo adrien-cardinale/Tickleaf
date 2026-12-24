@@ -46,7 +46,7 @@ Three files must carry the exact same string:
 - `apps/desktop/src-tauri/Cargo.toml` → `version` in the `[package]` section
 - `apps/desktop/src-tauri/Cargo.lock` → the `version` right under `name = "tickleaf-desktop"`
 
-`tauri.conf.json` has no version field on purpose (Tauri reads Cargo.toml), and the Android `versionCode` is derived by Tauri — do not add a version anywhere else, each extra copy is one more thing to desynchronize.
+`tauri.conf.json` has no version field on purpose (Tauri reads Cargo.toml). The mobile builds do not read Cargo.toml, so `tauri.android.conf.json` and `tauri.ios.conf.json` point to `package.json`; Tauri derives the Android `versionCode` from it (major × 1000000 + minor × 1000 + patch), and `check-apk-version.ts` checks the built APK. Do not add a version anywhere else, each extra copy is one more thing to desynchronize.
 
 Verify with the same script CI uses, including the tag it will be given:
 

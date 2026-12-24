@@ -10,7 +10,7 @@ if (!version) {
 const changelog = readFileSync(new URL("../../../CHANGELOG.md", import.meta.url), "utf8")
 const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 const match = changelog.match(new RegExp(`^## \\[${escaped}\\][^\\n]*\\n([\\s\\S]*?)(?=^## \\[|$(?![\\s\\S]))`, "m"))
-if (!match) {
+if (match?.[1] === undefined) {
   console.error(`No "## [${version}]" section found in CHANGELOG.md`)
   process.exit(1)
 }
