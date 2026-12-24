@@ -4,6 +4,22 @@ All notable changes to Tickleaf are documented here. The format follows [Keep a 
 
 The section matching the released version is attached automatically as the GitHub release notes.
 
+## [0.9.1] - 2026-12-24
+
+This release only changes the Android app, mostly its reminders.
+
+### Added
+
+- Since Android 12, ringing at the exact time needs the **Alarms & reminders** permission, which recent versions leave off. Without it, a reminder can come up to an hour late. The app explains it once, with the first reminder, and **Settings › Reminders at the exact time** shows whether it is on and opens the Android settings.
+
+### Fixed
+
+- A reminder that was removed no longer rings, nor does the one of a completed or deleted task. This includes reminders set with an earlier version, once their account has been opened after the update.
+- Reminders still ring after the phone restarts.
+- The first reminder is set as soon as the notification permission is given.
+- **Settings › This account › Remove from this device** also cancels the reminders of the account, and switching accounts cancels those of the previous one.
+- Closing the app from the recent apps could now and then be reported by Android as a crash. The app now leaves in a way that avoids it.
+
 ## [0.9.0] - 2026-12-23
 
 ### Added
