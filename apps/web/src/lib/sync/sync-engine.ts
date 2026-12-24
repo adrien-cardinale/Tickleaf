@@ -3,7 +3,7 @@ import { sql } from "@tickleaf/db/orm"
 import { labels } from "@/lib/labels"
 import { needsUpkeep, type SharingRemote } from "@/lib/sharing"
 import { isCut } from "@/lib/sharing/rotation-notice"
-import { releaseHeldMoves } from "../services/held-moves"
+import { hasHeldMoves, releaseHeldMoves } from "../services/held-moves"
 import { createLiveSync, type LiveSyncTimings } from "./live-sync"
 import { isLogClosed, type SyncReport, waitForNews } from "./sync-client"
 import { EMPTY_REPORT } from "./sync-run"
@@ -120,19 +120,28 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
 
   async function runLog(scope: LogScope, signal: AbortSignal): Promise<SyncOutcome> {
     setStatus(scope, { state: "syncing", lastError: statuses.get(scope)?.lastError ?? null })
+    const wasHolding = scope !== PERSONAL_LOG && (await access(hasHeldMoves))
     const outcome = await outcomeOf(scope, synchronizeLog(baseFor(signal), scope))
     // A failed run may have received changes before failing.
     if (!outcome.ok || outcome.report.pulled > 0) onData()
     if (!outcome.ok || outcome.report.attachments > 0) onAttachments()
     setStatus(scope, outcome.ok ? IDLE : failedStatus(outcome.error))
     if (outcome.ok && outcome.report.pushed > 0) live.wrote(scope)
+    if (wasHolding) await sendReleased()
     if (outcome.ok) await pushLeftovers(scope)
-    // A change to a shared task can move my reminder, which travels in my own log. So does the deletion of what I moved
-    // to the space, which waited for the space to have it.
+    // A change to a shared task can move my reminder, which travels in my own log.
     const hasNews = outcome.ok && outcome.report.pulled + outcome.report.pushed > 0
     if (scope !== PERSONAL_LOG && hasNews) await pushLeftovers(PERSONAL_LOG)
     if (scope === PERSONAL_LOG && outcome.ok && outcome.report.pulled > 0) await pushWaitingSpaces()
     return toOutcome(outcome)
+  }
+
+  // The space has what I moved there: until my own log says that it left my lists, my other devices show it twice.
+  async function sendReleased(): Promise<void> {
+    if (stopped || !personal()) return
+    // A run in progress may have read my log before the release.
+    await runnerOf(PERSONAL_LOG).settled()
+    if ((await access((db) => countPendingRows(db, PERSONAL_LOG))) > 0) await syncEach([PERSONAL_LOG])
   }
 
   async function syncEach(scopes: readonly LogScope[]): Promise<SyncOutcome[]> {
