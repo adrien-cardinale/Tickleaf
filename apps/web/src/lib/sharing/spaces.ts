@@ -49,7 +49,9 @@ export function freeColor(taken: readonly ProjectColor[]): ProjectColor {
   return colors.find((color) => !taken.includes(color)) ?? "gray"
 }
 
-export async function createSpace(db: Db, options: NewSpace): Promise<Space> {
+export type SpaceDraft = { space: Space; me: Member }
+
+export async function draftSpace(options: NewSpace): Promise<SpaceDraft> {
   const { name, memberName, serverUrl, masterKey, color = freeColor([]) } = options
   const key = generateMasterKey()
   const id = await spaceIdOf(key)
@@ -64,11 +66,19 @@ export async function createSpace(db: Db, options: NewSpace): Promise<Space> {
     createdAt: timestamp,
     updatedAt: timestamp,
   }
+  return { space, me: newMember(me, id, { name: memberName, color }) }
+}
+
+export function insertSpace(db: Db, { space, me }: SpaceDraft): Promise<Space> {
   return db.transaction(async (tx) => {
     await tx.insert(spaces).values(space)
-    await tx.insert(members).values(newMember(me, id, { name: memberName, color }))
+    await tx.insert(members).values(me)
     return space
   })
+}
+
+export async function createSpace(db: Db, options: NewSpace): Promise<Space> {
+  return insertSpace(db, await draftSpace(options))
 }
 
 export function listSpaces(db: Db): Promise<SpaceRow[]> {

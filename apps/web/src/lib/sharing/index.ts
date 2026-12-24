@@ -25,6 +25,7 @@ export {
   undoMerge,
   undoMerges,
 } from "./merge-copies"
+export { openSpace } from "./open-space"
 export type { SharingRemote } from "./remote-log"
 export { removeMember } from "./remove-member"
 export {

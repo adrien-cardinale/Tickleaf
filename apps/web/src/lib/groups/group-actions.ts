@@ -5,9 +5,9 @@ import { runDb, settleLocalWrite } from "@/lib/queries"
 import {
   acceptInvite,
   answerLeftSpace,
-  createSpace,
   type Invite,
   leaveSpace,
+  openSpace,
   removeMember,
   requireSpace,
   shareProject,
@@ -32,8 +32,7 @@ export async function joinGroup(queryClient: QueryClient, link: string, memberNa
 
 async function openGroup(choice: GroupChoice): Promise<Space> {
   if ("id" in choice) return runDb((db) => requireSpace(db, choice.id))
-  const { masterKey } = await sharingRemote()
-  return runDb((db) => createSpace(db, { ...choice, masterKey }))
+  return openSpace(runDb, await sharingRemote(), choice)
 }
 
 /** Shares the lists with one group. Gives back the group and the new ids of the lists. */
