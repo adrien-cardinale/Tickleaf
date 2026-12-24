@@ -8,11 +8,16 @@ The section matching the released version is attached automatically as the GitHu
 
 ### Before you update
 
-- Update the relay first, then every device. Once a device runs 0.10.0, those on an older version stop syncing and ask for the update. Their tasks stay on them.
+- Update the relay first, then all your devices, the same day if you can. Once a device runs 0.10.0, those on an older version stop syncing and ask for the update. Their tasks stay on them, and what you add there is sent once they are updated.
+- Until every device is updated, avoid changing the same task on two of them. An older version replaces the whole task, so the other change can be lost.
+- Install the new version over the old one. Do not uninstall the app or clear its data first: that erases the tasks that are not synced.
+- In a browser, reload the page twice to get the new version, and close the other Tickleaf tabs.
+- The first start needs some free space, because a copy of your tasks is kept for the older version. 50 MB is enough for 20,000 tasks.
+- If you go back to 0.9.1, you find your tasks as they were before the update. What you change there is added when you return to 0.10.0. On Android, going back means uninstalling the app, which erases its tasks.
 
 ### Added
 
-- Share lists. Open a project, tap **Share**, name the group and send the invitation link, or show its QR code. Whoever opens it gives a first name and joins, with no email address or password. A group can share several lists, and everyone sees a change within seconds. The relay only sees encrypted data. Sharing needs a relay.
+- Share lists. Open a project, tap **Share**, name the group and send the invitation link, or show its QR code. Whoever opens it gives a first name and joins, with no email address or password. A group can share several lists, and everyone sees a change within seconds. The relay only sees encrypted data. Sharing needs a relay, and creating a group needs a connection.
 - In a shared list, a task can be assigned to someone, and it says who added it and who completed it. Your reminders, your focus and your places stay yours alone.
 - Someone who already had their own copy of a shared list can bring the two together in one tap, without duplicates, then undo it. Tickleaf asks when it is not sure that two tasks are the same.
 - **Settings › Shared lists** shows your groups. You can remove a person, turn off a link, stop sharing a list or leave the group.
@@ -32,7 +37,7 @@ The section matching the released version is attached automatically as the GitHu
 - The CSV export has three more columns: labels, links and the person a task is assigned to.
 - The MCP server can set the labels and the links of a new task.
 - Android shows the real version number of the app. Every earlier version said 1.0.
-- Relay: files count in `MAX_USER_BYTES`. With `ALLOW_SIGNUP=false`, existing accounts can still share lists and invite. A reverse proxy must let a request stay silent for 25 seconds. The database is copied to `relay.db.backup-v1` before the migration.
+- Relay: files count in `MAX_USER_BYTES`. With `ALLOW_SIGNUP=false`, existing accounts can still share lists and invite. A reverse proxy must let a request stay silent for 25 seconds. The database is copied to `relay.db.backup-v1` before the migration, which needs as much free space as the database.
 
 ### Fixed
 
