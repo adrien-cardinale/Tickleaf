@@ -1,3 +1,4 @@
+import { BACKUP_DONE, BACKUP_REFUSED, backUp, restoreBackup, stopBackups, useLocalBackups } from "./backup"
 import {
   APP,
   adb,
@@ -33,7 +34,7 @@ export type Scenario = { name: string; run: () => Promise<string | undefined> }
 export type Setup = {
   apk: string
   previousApk: string
-  /** 0.9.0 gave its reminders to Android without storing them. */
+  /** 0.9.0 gave its reminders to Android without storing them. It also let Google back everything up. */
   unstoredApk: string
   invitation: string
   deviceLink: string
@@ -490,6 +491,53 @@ export function scenariosFor(setup: Setup): Scenario[] {
     return `${versions}; ${before} alarms before the upgrade; the kept one ${result}`
   }
 
+  /** The backup reads what is written on the disk: the app must have left the screen. */
+  async function leaveTheApp(): Promise<void> {
+    await press("HOME")
+    await Bun.sleep(5000)
+  }
+
+  async function nothingReachesTheCloudBackup() {
+    const title = "Hide the presents"
+    await shell(`pm uninstall ${APP} || true`)
+    await adb("install", setup.unstoredApk)
+    await launchOnToday()
+    await addTask(title)
+    await useLocalBackups("cloud")
+    await leaveTheApp()
+    const old = await backUp()
+    check(old === BACKUP_DONE, `0.9.0 is not backed up, so this test would prove nothing: ${old}`)
+
+    const versions = await upgrade()
+    await see(startsWith(title), 120)
+    await leaveTheApp()
+    const result = await backUp()
+    check(result === BACKUP_REFUSED, `Android backs the app up: ${result}`)
+    await stopBackups()
+    return `${versions}; 0.9.0: “${old}”, then “${result}”`
+  }
+
+  async function directTransferKeepsTheTasks() {
+    const title = "Wrap the presents"
+    await shell(`pm uninstall ${APP} || true`)
+    await adb("install", setup.apk)
+    await launchOnToday()
+    await addTask(title)
+    await useLocalBackups("other phone")
+    await leaveTheApp()
+    const result = await backUp()
+    check(result === BACKUP_DONE, `Android does not transfer the app: ${result}`)
+
+    await shell(`pm uninstall ${APP}`)
+    await adb("install", setup.apk)
+    await restoreBackup()
+    await launch()
+    await see(startsWith(title), 120)
+    await capture("17-after-transfer")
+    await stopBackups()
+    return "simulated on one phone, with the local transport of Android"
+  }
+
   return [
     { name: "First start", run: firstStart },
     { name: "Quick add above the keyboard", run: quickAddAboveTheKeyboard },
@@ -514,5 +562,7 @@ export function scenariosFor(setup: Setup): Scenario[] {
       run: () =>
         upgradeWithReminders({ apk: setup.previousApk, cancels: true, screenshot: "15-reminders-after-upgrade" }),
     },
+    { name: "Nothing in the backup of Google, tasks kept by the upgrade", run: nothingReachesTheCloudBackup },
+    { name: "Direct transfer to a new phone", run: directTransferKeepsTheTasks },
   ]
 }

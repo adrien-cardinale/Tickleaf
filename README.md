@@ -72,6 +72,8 @@ Building needs Rust, plus the Android SDK, NDK and a JDK for Android. The apps a
 
 The `android.yml` workflow builds the app unsigned, signs it with a throwaway key and drives it on an Android 16 emulator with `apps/desktop/android-tests`. It also installs it over the last release, signed again with the same key, to check that an upgrade keeps the tasks.
 
+The app keeps its data out of the Google backup: `android:allowBackup` is off, and `data_extraction_rules.xml` excludes everything from the cloud. Since Android 12, the direct transfer from an old phone to a new one ignores the first setting and copies the app. Before Android 12, that setting stops the direct transfer too. Someone who does not synchronize must therefore export their tasks before changing phones. The CSV export is for reading: Tickleaf does not import it.
+
 ### iOS
 
 The app needs iOS or iPadOS 16.4. It is not published yet: the `ios.yml` workflow builds it unsigned for the simulator, drives it with the tests of `apps/desktop/ios-tests` on an iPhone and an iPad, and uploads the app and the screenshots.

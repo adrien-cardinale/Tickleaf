@@ -80,7 +80,7 @@ jobs:
     name: Test on the emulator
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 110
     env:
       # Android 16 : le retour prédictif y est imposé aux apps qui visent cette version ou une suivante.
       SYSTEM_IMAGE: system-images;android-36;google_apis;x86_64

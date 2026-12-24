@@ -41,6 +41,12 @@
 <li><strong>Location</strong>: the first time a task has a place, or when you tap <strong>Use my location</strong>.</li>
 <li><strong>Background location</strong>, shown as <strong>Allow all the time</strong>: right after the location, so arrivals notify with the app closed. From Android 11, the app opens the system settings for this choice.</li></ul>
 <p><strong>Settings › Places</strong> shows whether the arrival alert works with the app closed and asks for the permission again. See <a href="places.html#android">Arrival alerts on Android</a>.</p>
+<h2 id="new-phone">Change phones</h2>
+<p>From version 0.10.0, the Android app stays out of the Google backup: your tasks and keys never go to your Google account.</p>
+<ul><li><strong>With a sync server</strong>: on the new phone, enter your recovery key or scan the QR code of another device. See <a href="accounts.html#pairing">Pair a phone</a>.</li>
+<li><strong>Without a server</strong>: <strong>export your tasks first</strong>, with <strong>Settings › Export</strong>, and copy the file off the phone. A spreadsheet opens it, but Tickleaf cannot read it back. To find your tasks in the new app, connect the old phone to a server first.</li></ul>
+<p>Since Android 12, the direct transfer from the old phone to the new one, by cable or Wi-Fi, can copy the app with its tasks. It depends on the phones, so do not rely on it alone.</p>
+<p>A backup made by an earlier version can stay in your Google account until you delete it there.</p>
 <h2>Closing the app</h2>
 <p>The desktop app waits for the local save before it closes, up to 3 seconds. Pending changes go to the server as soon as the app moves to the background.</p>
 <h2>Connect synchronization</h2>
