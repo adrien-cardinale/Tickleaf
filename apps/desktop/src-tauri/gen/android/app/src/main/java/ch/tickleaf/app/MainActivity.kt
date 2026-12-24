@@ -14,6 +14,12 @@ class MainActivity : TauriActivity() {
     liftContentAboveKeyboard()
   }
 
+  // Called by Android for Back on the first page, when it does not keep the app itself. Finishing the activity
+  // ends the process a moment later, with the activity of someone who reopened the app at once.
+  override fun finishAfterTransition() {
+    if (!moveTaskToBack(true)) super.finishAfterTransition()
+  }
+
   // Edge-to-edge disables adjustResize, so the WebView keeps its full height under the keyboard.
   private fun liftContentAboveKeyboard() {
     val content = findViewById<View>(android.R.id.content)

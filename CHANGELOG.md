@@ -37,6 +37,7 @@ The section matching the released version is attached automatically as the GitHu
 ### Fixed
 
 - Android: removing an account from the device or switching accounts also clears its arrival alerts.
+- Android: opening the app again right after leaving it with Back could close it at once. Back on the first page now leaves the app in the background, on every version of Android.
 
 ### Security
 
