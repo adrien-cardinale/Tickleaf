@@ -69,6 +69,12 @@ export const translation: Translation = {
     blockedTitle: "Tickleaf sudah dibuka dalam tab lain",
     blockedDescription:
       "Teruskan dalam tab itu, atau tutup tab tersebut: Tickleaf akan dibuka secara automatik di sini.",
+    newerDatabase:
+      "Tugasan anda telah dibuka dengan versi Tickleaf yang lebih baharu. Kemas kini aplikasi atau muat semula halaman. Tiada apa yang hilang.",
+    storageFull:
+      "Ruang pada peranti ini tidak mencukupi. Kosongkan sedikit, kemudian cuba lagi. Tugasan anda masih ada.",
+    olderChanges:
+      "Sesetengah perubahan yang dibuat dalam versi Tickleaf yang lebih lama melibatkan tugasan atau senarai yang telah dipadamkan atau dikongsi sejak itu. Tugasan yang diedit telah kembali, dalam Peti Masuk jika senarainya sudah tiada. Perubahan lain seperti itu tidak disimpan.",
   },
   nav: {
     views: "Paparan",

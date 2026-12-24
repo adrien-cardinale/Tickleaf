@@ -62,6 +62,11 @@ export const translation: Translation = {
     saveFailed: "Chưa lưu được trên thiết bị này, đang thử lại. Hãy giữ ứng dụng mở.",
     blockedTitle: "Tickleaf đang mở trong một thẻ khác",
     blockedDescription: "Hãy tiếp tục trong thẻ đó, hoặc đóng thẻ đó lại để Tickleaf tự động mở ở đây.",
+    newerDatabase:
+      "Việc của bạn đã được mở bằng một phiên bản Tickleaf mới hơn. Hãy cập nhật ứng dụng hoặc tải lại trang. Không có gì bị mất.",
+    storageFull: "Thiết bị này không còn đủ chỗ. Hãy giải phóng bớt rồi thử lại. Việc của bạn vẫn còn đó.",
+    olderChanges:
+      "Một số thay đổi thực hiện trong phiên bản Tickleaf cũ liên quan đến việc hoặc danh sách sau đó đã bị xóa hoặc được chia sẻ. Những việc đã sửa đã trở lại, nằm trong Hộp thư đến nếu danh sách của chúng không còn. Phần còn lại của những thay đổi đó không được giữ.",
   },
   nav: {
     views: "Chế độ xem",

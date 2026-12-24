@@ -58,6 +58,12 @@ export const translation: Translation = {
     saveFailed: "Lokaal opslaan is mislukt, er volgt een nieuwe poging. Houd de app open.",
     blockedTitle: "Tickleaf is al open in een ander tabblad",
     blockedDescription: "Ga verder in dat tabblad of sluit het: Tickleaf opent dan hier vanzelf.",
+    newerDatabase:
+      "Je taken zijn geopend met een nieuwere versie van Tickleaf. Werk de app bij of laad de pagina opnieuw. Er is niets verloren.",
+    storageFull:
+      "Er is niet genoeg ruimte op dit apparaat. Maak ruimte vrij en probeer het opnieuw. Je taken zijn er nog.",
+    olderChanges:
+      "Sommige wijzigingen uit een oudere versie van Tickleaf gaan over taken of lijsten die intussen verwijderd of gedeeld zijn. De bewerkte taken zijn terug, in de inbox als hun lijst weg is. De rest van die wijzigingen is niet bewaard.",
   },
   nav: {
     views: "Weergaven",

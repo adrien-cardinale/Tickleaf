@@ -32,6 +32,12 @@ export const en: Dictionary = {
     saveFailed: "Local save failed, retrying. Keep the app open.",
     blockedTitle: "Tickleaf is already open in another tab",
     blockedDescription: "Continue in that tab, or close it: Tickleaf will then open here automatically.",
+    newerDatabase:
+      "Your tasks were opened with a newer version of Tickleaf. Update the app or reload the page. Nothing is lost.",
+    storageFull:
+      "There is not enough space left on this device. Free some up, then try again. Your tasks are still there.",
+    olderChanges:
+      "Some changes made in an older version of Tickleaf concern tasks or lists deleted or shared since. The edited tasks are back, in the Inbox if their list is gone. The rest of those changes was not kept.",
   },
   nav: {
     views: "Views",

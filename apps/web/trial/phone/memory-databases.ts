@@ -18,6 +18,7 @@ function openStore(values: Map<IDBValidKey, unknown>) {
   return {
     // A copy made by this frame: what an earlier load of the app has left belongs to a page that is gone.
     get: (key: IDBValidKey) => answer(structuredClone(values.get(key))),
+    getAllKeys: () => answer([...values.keys()]),
     put: (value: unknown, key: IDBValidKey) => {
       values.set(key, structuredClone(value))
       return answer(key)

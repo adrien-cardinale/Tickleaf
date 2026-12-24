@@ -96,6 +96,11 @@ export const translation: Translation = {
     saveFailed: "Neizdevās saglabāt ierīcē, notiek atkārtots mēģinājums. Neaizveriet lietotni.",
     blockedTitle: "Tickleaf jau ir atvērta citā cilnē",
     blockedDescription: "Turpiniet tajā cilnē vai aizveriet to: tad Tickleaf pati atvērsies šeit.",
+    newerDatabase:
+      "Jūsu uzdevumi tika atvērti ar jaunāku Tickleaf versiju. Atjauniniet lietotni vai pārlādējiet lapu. Nekas nav zudis.",
+    storageFull: "Šajā ierīcē nepietiek vietas. Atbrīvojiet to un mēģiniet vēlreiz. Jūsu uzdevumi joprojām ir šeit.",
+    olderChanges:
+      "Dažas izmaiņas, kas veiktas vecākā Tickleaf versijā, attiecas uz uzdevumiem vai sarakstiem, kuri kopš tā laika ir dzēsti vai kopīgoti. Rediģētie uzdevumi ir atgriezušies, iesūtnē, ja to saraksta vairs nav. Pārējās no šīm izmaiņām nav saglabātas.",
   },
   nav: {
     views: "Pārskats",

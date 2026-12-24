@@ -26,6 +26,12 @@ export const fr = {
     saveFailed: "Sauvegarde locale impossible, nouvelle tentative en cours. Gardez l’app ouverte.",
     blockedTitle: "Tickleaf est déjà ouvert dans un autre onglet",
     blockedDescription: "Continuez dans cet onglet, ou fermez-le : Tickleaf s’ouvrira ici automatiquement.",
+    newerDatabase:
+      "Vos tâches ont été ouvertes avec une version plus récente de Tickleaf. Mettez l’app à jour ou rechargez la page. Rien n’est perdu.",
+    storageFull:
+      "Il n’y a plus assez de place sur cet appareil. Libérez-en, puis réessayez. Vos tâches sont toujours là.",
+    olderChanges:
+      "Des modifications faites avec une ancienne version de Tickleaf portent sur des tâches ou des listes supprimées ou partagées depuis. Les tâches modifiées sont de retour, dans la boîte de réception si leur liste n’existe plus. Le reste de ces modifications n’a pas été gardé.",
   },
   nav: {
     views: "Vues",

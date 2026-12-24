@@ -89,6 +89,12 @@ export const translation: Translation = {
     saveFailed: "Spremanje na uređaj nije uspjelo, slijedi novi pokušaj. Ostavite aplikaciju otvorenom.",
     blockedTitle: "Tickleaf je već otvoren u drugoj kartici",
     blockedDescription: "Nastavite u toj kartici ili je zatvorite: Tickleaf će se tada automatski otvoriti ovdje.",
+    newerDatabase:
+      "Vaši su zadaci otvoreni u novijoj verziji Tickleafa. Ažurirajte aplikaciju ili ponovno učitajte stranicu. Ništa nije izgubljeno.",
+    storageFull:
+      "Na ovom uređaju nema dovoljno mjesta. Oslobodite ga malo i pokušajte ponovno. Vaši su zadaci još uvijek tu.",
+    olderChanges:
+      "Neke promjene napravljene u starijoj verziji Tickleafa odnose se na zadatke ili popise koji su u međuvremenu izbrisani ili podijeljeni. Uređeni zadaci opet su tu, među pristiglima ako njihova popisa više nema. Ostatak tih promjena nije zadržan.",
   },
   nav: {
     views: "Prikazi",

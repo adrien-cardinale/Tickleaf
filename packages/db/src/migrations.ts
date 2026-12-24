@@ -44,8 +44,13 @@ async function applyMigration(db: Db, migration: Migration): Promise<void> {
   })
 }
 
+/** The database was opened by a newer version of the app: this one does not know what it holds. */
+export class NewerDatabaseError extends Error {}
+
 export async function runMigrations(db: Db, migrations: readonly Migration[] = MIGRATIONS): Promise<void> {
   const applied = await loadAppliedTags(db)
+  const known = new Set(migrations.map(({ tag }) => tag))
+  if (![...applied].every((tag) => known.has(tag))) throw new NewerDatabaseError()
   const pending = migrations.filter(({ tag }) => !applied.has(tag))
   if (pending.length > 0) await dropClockTriggers(db)
   for (const migration of pending) await applyMigration(db, migration)

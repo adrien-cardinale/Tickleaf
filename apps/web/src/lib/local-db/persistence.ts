@@ -11,10 +11,6 @@ export type Persistence = {
   remove(): Promise<void>
 }
 
-export function databaseEntry(accountId: string): string {
-  return `${LEGACY_DATABASE_ENTRY}:${accountId}`
-}
-
 export function createPersistence(entry: string): Persistence {
   return {
     load: () => idbGet(entry),
@@ -27,14 +23,17 @@ function isPlainSqlite(bytes: Uint8Array): boolean {
   return new TextDecoder().decode(bytes.subarray(0, SQLITE_HEADER.length)) === SQLITE_HEADER
 }
 
+export function unseal(bytes: Uint8Array, vault: Vault): Uint8Array | Promise<Uint8Array> {
+  if (isSealed(bytes)) return vault.decrypt(bytes)
+  if (isPlainSqlite(bytes)) return bytes
+  throw new Error(labels.errors.unknownDatabaseFormat)
+}
+
 export function withEncryption(inner: Persistence, vault: Vault): Persistence {
   return {
     load: async () => {
       const bytes = await inner.load()
-      if (bytes === null) return null
-      if (isSealed(bytes)) return vault.decrypt(bytes)
-      if (isPlainSqlite(bytes)) return bytes
-      throw new Error(labels.errors.unknownDatabaseFormat)
+      return bytes === null ? null : unseal(bytes, vault)
     },
     save: async (bytes) => inner.save(await vault.encrypt(bytes)),
     remove: () => inner.remove(),

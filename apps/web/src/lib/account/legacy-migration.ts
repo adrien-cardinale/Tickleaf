@@ -1,7 +1,8 @@
 import { deriveVault } from "@/lib/crypto/envelope"
 import { LEGACY_KEY_ENTRY, saveMasterKey } from "@/lib/crypto/key-store"
+import { olderDatabaseEntry } from "@/lib/local-db/database-copies"
 import { idbDelete, idbGet } from "@/lib/local-db/idb"
-import { createPersistence, databaseEntry, LEGACY_DATABASE_ENTRY } from "@/lib/local-db/persistence"
+import { createPersistence, LEGACY_DATABASE_ENTRY } from "@/lib/local-db/persistence"
 import { EMPTY_ACCOUNT_INDEX, withActive, withNewAccount } from "./account-index"
 import { loadStoredIndex, saveStoredIndex } from "./index-storage"
 
@@ -25,7 +26,7 @@ async function moveLegacyDatabase(accountId: string): Promise<void> {
   const legacy = createPersistence(LEGACY_DATABASE_ENTRY)
   const bytes = await legacy.load()
   if (bytes === null) return
-  const target = createPersistence(databaseEntry(accountId))
+  const target = createPersistence(olderDatabaseEntry(accountId))
   if ((await target.load()) === null) await target.save(bytes)
   await legacy.remove()
 }

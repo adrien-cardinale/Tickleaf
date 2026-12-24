@@ -60,6 +60,10 @@ export const translation: Translation = {
     saveFailed: "無法儲存到這部裝置，正在重試。請先不要關閉 App。",
     blockedTitle: "Tickleaf 已在另一個分頁中開啟",
     blockedDescription: "請在那個分頁繼續，或把它關掉，Tickleaf 就會自動在這裡開啟。",
+    newerDatabase: "你的任務曾用較新版本的 Tickleaf 開啟。請更新 App 或重新載入頁面。沒有遺失任何內容。",
+    storageFull: "這部裝置的空間不足。請騰出一些空間，然後再試一次。你的任務都還在。",
+    olderChanges:
+      "在舊版本 Tickleaf 中所做的部分變更，涉及後來已刪除或已共用的任務或清單。編輯過的任務已經恢復；如果原清單已不存在，它們會在收件匣中。其餘這類變更沒有保留。",
   },
   nav: {
     views: "檢視畫面",

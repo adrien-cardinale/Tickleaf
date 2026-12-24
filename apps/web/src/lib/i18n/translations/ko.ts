@@ -59,6 +59,11 @@ export const translation: Translation = {
     saveFailed: "이 기기에 저장하지 못해 다시 시도하고 있습니다. 앱을 열어 두세요.",
     blockedTitle: "Tickleaf가 이미 다른 탭에서 열려 있습니다",
     blockedDescription: "그 탭에서 계속하거나 그 탭을 닫으세요. 닫으면 여기에서 Tickleaf가 자동으로 열립니다.",
+    newerDatabase:
+      "할 일이 더 새로운 버전의 Tickleaf에서 열린 적이 있습니다. 앱을 업데이트하거나 페이지를 새로 고치세요. 사라진 것은 없습니다.",
+    storageFull: "이 기기에 공간이 부족합니다. 공간을 확보한 뒤 다시 시도하세요. 할 일은 그대로 있습니다.",
+    olderChanges:
+      "이전 버전의 Tickleaf에서 변경한 내용 중 일부는 그 뒤에 삭제되거나 공유된 할 일 또는 목록에 관한 것입니다. 수정한 할 일은 다시 돌아왔으며, 목록이 없어졌다면 수집함에 있습니다. 그 밖의 변경 내용은 유지되지 않았습니다.",
   },
   nav: {
     views: "보기",

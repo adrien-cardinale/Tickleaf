@@ -102,6 +102,12 @@ export const translation: Translation = {
     saveFailed: "Shranjevanje v napravo ni uspelo, poteka nov poskus. Pustite aplikacijo odprto.",
     blockedTitle: "Tickleaf je že odprt v drugem zavihku",
     blockedDescription: "Nadaljujte v tistem zavihku ali ga zaprite: Tickleaf se bo nato samodejno odprl tukaj.",
+    newerDatabase:
+      "Vaša opravila so bila odprta z novejšo različico Tickleafa. Posodobite aplikacijo ali znova naložite stran. Nič ni izgubljeno.",
+    storageFull:
+      "V tej napravi ni dovolj prostora. Sprostite ga nekaj in poskusite znova. Vaša opravila so še vedno tu.",
+    olderChanges:
+      "Nekatere spremembe, narejene v starejši različici Tickleafa, zadevajo opravila ali sezname, ki so bili medtem izbrisani ali deljeni. Urejena opravila so spet tu, med prejetimi, če njihovega seznama ni več. Druge od teh sprememb niso ohranjene.",
   },
   nav: {
     views: "Pogledi",

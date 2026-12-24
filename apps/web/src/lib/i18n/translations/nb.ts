@@ -58,6 +58,11 @@ export const translation: Translation = {
     saveFailed: "Kunne ikke lagre lokalt, prøver på nytt. La appen være åpen.",
     blockedTitle: "Tickleaf er allerede åpen i en annen fane",
     blockedDescription: "Fortsett i den fanen, eller lukk den. Da åpnes Tickleaf her automatisk.",
+    newerDatabase:
+      "Oppgavene dine ble åpnet med en nyere versjon av Tickleaf. Oppdater appen eller last inn siden på nytt. Ingenting er tapt.",
+    storageFull: "Det er ikke nok plass på enheten. Frigjør litt plass, og prøv igjen. Oppgavene dine er der fortsatt.",
+    olderChanges:
+      "Noen endringer gjort i en eldre versjon av Tickleaf gjelder oppgaver eller lister som siden er slettet eller delt. De redigerte oppgavene er tilbake, i innboksen hvis listen er borte. Resten av disse endringene ble ikke beholdt.",
   },
   nav: {
     views: "Visninger",

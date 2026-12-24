@@ -106,6 +106,12 @@ export const translation: Translation = {
     saveFailed: "Nepavyko išsaugoti įrenginyje, bandoma dar kartą. Neuždarykite programos.",
     blockedTitle: "Tickleaf jau atidaryta kitame skirtuke",
     blockedDescription: "Tęskite tame skirtuke arba jį uždarykite: tada Tickleaf pati atsidarys čia.",
+    newerDatabase:
+      "Jūsų užduotys buvo atvertos naujesne Tickleaf versija. Atnaujinkite programą arba įkelkite puslapį iš naujo. Niekas neprarasta.",
+    storageFull:
+      "Šiame įrenginyje nepakanka vietos. Atlaisvinkite jos ir bandykite dar kartą. Jūsų užduotys tebėra čia.",
+    olderChanges:
+      "Kai kurie senesne Tickleaf versija atlikti pakeitimai susiję su užduotimis ar sąrašais, kurie vėliau buvo ištrinti arba bendrinami. Pakeistos užduotys sugrįžo, į „Gautuosius“, jei jų sąrašo nebėra. Kiti iš šių pakeitimų neišsaugoti.",
   },
   nav: {
     views: "Apžvalga",

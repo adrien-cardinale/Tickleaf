@@ -73,6 +73,12 @@ export const translation: Translation = {
     saveFailed: "Salvarea pe dispozitiv nu a reușit. Se încearcă din nou. Ține aplicația deschisă.",
     blockedTitle: "Tickleaf este deja deschis în altă filă",
     blockedDescription: "Continuă în fila aceea sau închide-o: Tickleaf se va deschide automat aici.",
+    newerDatabase:
+      "Activitățile tale au fost deschise cu o versiune mai nouă de Tickleaf. Actualizează aplicația sau reîncarcă pagina. Nu s-a pierdut nimic.",
+    storageFull:
+      "Nu mai este destul spațiu pe acest dispozitiv. Eliberează puțin, apoi încearcă din nou. Activitățile tale sunt tot acolo.",
+    olderChanges:
+      "Unele modificări făcute într-o versiune mai veche de Tickleaf privesc activități sau liste șterse sau partajate între timp. Activitățile editate au revenit, în Inbox dacă lista lor nu mai există. Restul acestor modificări nu a fost păstrat.",
   },
   nav: {
     views: "Vizualizări",

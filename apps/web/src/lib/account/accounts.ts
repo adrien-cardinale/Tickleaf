@@ -1,6 +1,6 @@
-import { clearMasterKey } from "@/lib/crypto/key-store"
+import { clearMasterKey, loadMasterKey } from "@/lib/crypto/key-store"
 import { eraseFileStore } from "@/lib/files/idb-file-store"
-import { createPersistence, databaseEntry } from "@/lib/local-db/persistence"
+import { accountsWithDatabase, eraseDatabaseCopies } from "@/lib/local-db/database-copies"
 import { createSerialQueue } from "@/lib/local-db/serial-queue"
 import {
   type AccountIndex,
@@ -58,7 +58,18 @@ export async function changeAccount(id: string, change: Partial<Omit<DeviceAccou
 
 export async function removeAccount(id: string): Promise<void> {
   await clearMasterKey(id)
-  await createPersistence(databaseEntry(id)).remove()
+  await eraseDatabaseCopies([id])
   await eraseFileStore(id)
   await updateAccountIndex((index) => withoutAccount(index, id))
+}
+
+/** An older version that removes an account leaves behind what it does not know. Without the key, nobody can read it. */
+export async function eraseRemovedAccounts(): Promise<void> {
+  const { accounts } = await readAccountIndex()
+  const present = new Set(accounts.map(({ id }) => id))
+  for (const id of await accountsWithDatabase()) {
+    if (present.has(id) || (await loadMasterKey(id)) !== null) continue
+    await eraseDatabaseCopies([id])
+    await eraseFileStore(id)
+  }
 }

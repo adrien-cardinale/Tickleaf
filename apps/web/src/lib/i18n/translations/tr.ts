@@ -84,6 +84,11 @@ export const translation: Translation = {
     saveFailed: "Cihaza kaydedilemedi, yeniden deneniyor. Uygulamayı kapatmayın.",
     blockedTitle: "Tickleaf başka bir sekmede zaten açık",
     blockedDescription: "O sekmede devam edin veya onu kapatın: Tickleaf o zaman burada kendiliğinden açılır.",
+    newerDatabase:
+      "Görevleriniz Tickleaf uygulamasının daha yeni bir sürümüyle açılmış. Uygulamayı güncelleyin veya sayfayı yeniden yükleyin. Hiçbir şey kaybolmadı.",
+    storageFull: "Bu cihazda yeterli yer yok. Biraz yer açıp yeniden deneyin. Görevleriniz hâlâ burada.",
+    olderChanges:
+      "Tickleaf uygulamasının eski bir sürümünde yapılan bazı değişiklikler, sonradan silinen veya paylaşılan görev ya da listelerle ilgili. Düzenlenen görevler geri geldi; listeleri artık yoksa Gelen kutusunda. Bu değişikliklerin geri kalanı korunmadı.",
   },
   nav: {
     views: "Görünümler",

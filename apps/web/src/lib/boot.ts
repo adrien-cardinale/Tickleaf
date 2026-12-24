@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query"
 import { todayIso } from "@tickleaf/core"
-import { changeAccount } from "@/lib/account/accounts"
+import { changeAccount, eraseRemovedAccounts } from "@/lib/account/accounts"
 import { openActiveAccount } from "@/lib/crypto/onboarding"
 import { startFileSync } from "@/lib/files/file-sync-store"
 import { guardWindowClose } from "@/lib/local-db/close-guard"
@@ -15,6 +15,7 @@ import { latestUpdatedAt } from "@/lib/sync/sync-tables"
 let booted: Promise<void> | null = null
 
 async function openDatabase(): Promise<void> {
+  void eraseRemovedAccounts().catch((error: unknown) => console.warn("Restes de comptes retirés non effacés", error))
   const { account, vault } = await openActiveAccount()
   const database = await openLocalDb(account.id, vault)
   seedUpdateClock(await database.run(latestUpdatedAt))

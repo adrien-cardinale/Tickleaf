@@ -85,6 +85,11 @@ export const translation: Translation = {
     saveFailed: "Nie udało się zapisać danych na urządzeniu, trwa kolejna próba. Nie zamykaj aplikacji.",
     blockedTitle: "Tickleaf jest już otwarty w innej karcie",
     blockedDescription: "Pracuj dalej w tamtej karcie albo ją zamknij: Tickleaf otworzy się wtedy tutaj automatycznie.",
+    newerDatabase:
+      "Twoje zadania otwarto w nowszej wersji Tickleafa. Zaktualizuj aplikację albo odśwież stronę. Nic nie przepadło.",
+    storageFull: "Na tym urządzeniu brakuje miejsca. Zwolnij go trochę i spróbuj ponownie. Twoje zadania nadal tu są.",
+    olderChanges:
+      "Niektóre zmiany wprowadzone w starszej wersji Tickleafa dotyczą zadań lub list, które od tego czasu usunięto albo udostępniono. Edytowane zadania wróciły, do skrzynki spraw, jeśli ich listy już nie ma. Reszta tych zmian nie została zachowana.",
   },
   nav: {
     views: "Widoki",

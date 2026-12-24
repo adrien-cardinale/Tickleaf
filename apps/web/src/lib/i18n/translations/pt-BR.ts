@@ -73,6 +73,12 @@ export const translation: Translation = {
     saveFailed: "Não foi possível salvar neste aparelho. Tentando de novo. Mantenha o app aberto.",
     blockedTitle: "O Tickleaf já está aberto em outra aba",
     blockedDescription: "Continue naquela aba ou feche-a: o Tickleaf vai abrir aqui automaticamente.",
+    newerDatabase:
+      "Suas tarefas foram abertas com uma versão mais recente do Tickleaf. Atualize o app ou recarregue a página. Nada foi perdido.",
+    storageFull:
+      "Não há espaço suficiente neste aparelho. Libere um pouco e tente de novo. Suas tarefas continuam aqui.",
+    olderChanges:
+      "Algumas alterações feitas em uma versão anterior do Tickleaf são de tarefas ou listas excluídas ou compartilhadas depois. As tarefas editadas voltaram, para a caixa de entrada se a lista delas não existe mais. O resto dessas alterações não foi mantido.",
   },
   nav: {
     views: "Visualizações",

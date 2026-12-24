@@ -60,6 +60,10 @@ export const translation: Translation = {
     saveFailed: "未能保存到此设备，正在重试。请不要关闭应用。",
     blockedTitle: "Tickleaf 已在另一个标签页中打开",
     blockedDescription: "请在那个标签页中继续，或将其关闭，Tickleaf 随后会在这里自动打开。",
+    newerDatabase: "你的任务曾用更新版本的 Tickleaf 打开。请更新应用或重新加载页面。没有丢失任何内容。",
+    storageFull: "此设备的空间不足。请腾出一些空间，然后重试。你的任务都还在。",
+    olderChanges:
+      "在旧版本 Tickleaf 中所做的部分更改，涉及后来已删除或已共享的任务或清单。编辑过的任务已经恢复；如果原清单已不存在，它们会在收集箱中。其余这类更改没有保留。",
   },
   nav: {
     views: "视图",

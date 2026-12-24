@@ -55,6 +55,11 @@ export const translation: Translation = {
     saveFailed: "Paikallinen tallennus epäonnistui, yritetään uudelleen. Pidä sovellus auki.",
     blockedTitle: "Tickleaf on jo auki toisessa välilehdessä",
     blockedDescription: "Jatka siinä välilehdessä tai sulje se, niin Tickleaf avautuu tähän itsestään.",
+    newerDatabase:
+      "Tehtäväsi on avattu uudemmalla Tickleafin versiolla. Päivitä sovellus tai lataa sivu uudelleen. Mitään ei ole kadonnut.",
+    storageFull: "Laitteessa ei ole tarpeeksi tilaa. Vapauta tilaa ja yritä uudelleen. Tehtäväsi ovat tallessa.",
+    olderChanges:
+      "Jotkin vanhemmalla Tickleafin versiolla tehdyt muutokset koskevat tehtäviä tai listoja, jotka on sittemmin poistettu tai jaettu. Muokatut tehtävät ovat palanneet, Saapuneet-kohtaan, jos niiden listaa ei enää ole. Muita näistä muutoksista ei säilytetty.",
   },
   nav: {
     views: "Näkymät",

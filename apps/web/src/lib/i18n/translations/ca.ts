@@ -76,6 +76,12 @@ export const translation: Translation = {
     saveFailed: "No s’ha pogut desar en aquest dispositiu. S’està tornant a provar. Deixa l’app oberta.",
     blockedTitle: "Tickleaf ja està obert en una altra pestanya",
     blockedDescription: "Continua en aquella pestanya o tanca-la: Tickleaf s’obrirà aquí automàticament.",
+    newerDatabase:
+      "Les teves tasques es van obrir amb una versió més recent de Tickleaf. Actualitza l’app o torna a carregar la pàgina. No s’ha perdut res.",
+    storageFull:
+      "No queda prou espai en aquest dispositiu. Allibera’n una mica i torna-ho a provar. Les teves tasques encara hi són.",
+    olderChanges:
+      "Alguns canvis fets amb una versió anterior de Tickleaf afecten tasques o llistes suprimides o compartides des d’aleshores. Les tasques editades han tornat, a la safata d’entrada si la seva llista ja no existeix. La resta d’aquests canvis no s’ha conservat.",
   },
   nav: {
     views: "Vistes",

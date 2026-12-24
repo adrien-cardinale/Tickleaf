@@ -67,6 +67,11 @@ export const translation: Translation = {
     saveFailed: "Gagal menyimpan di perangkat, sedang dicoba lagi. Biarkan aplikasi tetap terbuka.",
     blockedTitle: "Tickleaf sudah terbuka di tab lain",
     blockedDescription: "Lanjutkan di tab itu, atau tutup tab tersebut: Tickleaf akan terbuka otomatis di sini.",
+    newerDatabase:
+      "Tugas Anda telah dibuka dengan versi Tickleaf yang lebih baru. Perbarui aplikasi atau muat ulang halaman. Tidak ada yang hilang.",
+    storageFull: "Ruang di perangkat ini tidak cukup. Kosongkan sebagian, lalu coba lagi. Tugas Anda masih ada.",
+    olderChanges:
+      "Beberapa perubahan yang dibuat di versi Tickleaf yang lebih lama menyangkut tugas atau daftar yang sejak itu dihapus atau dibagikan. Tugas yang diedit sudah kembali, di Kotak Masuk jika daftarnya sudah tidak ada. Sisa perubahan itu tidak disimpan.",
   },
   nav: {
     views: "Tampilan",

@@ -69,6 +69,12 @@ export const translation: Translation = {
     saveFailed: "Det gick inte att spara lokalt, ett nytt försök görs. Låt appen vara öppen.",
     blockedTitle: "Tickleaf är redan öppet i en annan flik",
     blockedDescription: "Fortsätt i den fliken eller stäng den. Då öppnas Tickleaf här automatiskt.",
+    newerDatabase:
+      "Dina uppgifter öppnades med en nyare version av Tickleaf. Uppdatera appen eller ladda om sidan. Inget har gått förlorat.",
+    storageFull:
+      "Det finns inte tillräckligt med utrymme på enheten. Frigör lite och försök igen. Dina uppgifter finns kvar.",
+    olderChanges:
+      "Vissa ändringar från en äldre version av Tickleaf gäller uppgifter eller listor som sedan dess tagits bort eller delats. De redigerade uppgifterna är tillbaka, i inkorgen om deras lista är borta. Resten av de ändringarna sparades inte.",
   },
   nav: {
     views: "Vyer",

@@ -91,6 +91,11 @@ export const translation: Translation = {
     saveFailed: "Uloženie do zariadenia zlyhalo, prebieha ďalší pokus. Nechajte aplikáciu otvorenú.",
     blockedTitle: "Tickleaf je už otvorený na inej karte",
     blockedDescription: "Pokračujte na tej karte alebo ju zatvorte: Tickleaf sa potom automaticky otvorí tu.",
+    newerDatabase:
+      "Vaše úlohy boli otvorené v novšej verzii Tickleafu. Aktualizujte aplikáciu alebo znova načítajte stránku. Nič sa nestratilo.",
+    storageFull: "V tomto zariadení nie je dosť miesta. Uvoľnite ho a skúste to znova. Vaše úlohy sú stále tu.",
+    olderChanges:
+      "Niektoré zmeny urobené v staršej verzii Tickleafu sa týkajú úloh alebo zoznamov, ktoré boli medzičasom odstránené alebo zdieľané. Upravené úlohy sú späť, v Prichádzajúcich, ak ich zoznam už neexistuje. Zvyšok týchto zmien sa nezachoval.",
   },
   nav: {
     views: "Zobrazenia",

@@ -14,9 +14,10 @@ type AppBootProps = {
   children: ReactNode
 }
 
-const STORAGE_ERRORS = new Set(["InvalidStateError", "SecurityError", "UnknownError", "QuotaExceededError"])
+const STORAGE_ERRORS = new Set(["InvalidStateError", "SecurityError", "UnknownError"])
 
 function failureMessage(error: unknown): string {
+  if (error instanceof DOMException && error.name === "QuotaExceededError") return labels.boot.storageFull
   if (error instanceof DOMException && STORAGE_ERRORS.has(error.name)) return labels.boot.noIndexedDb
   if (error instanceof Error) return error.message
   return typeof error === "string" ? error : labels.boot.unexpected

@@ -56,6 +56,12 @@ export const translation: Translation = {
     saveFailed: "Lokales Speichern fehlgeschlagen, neuer Versuch läuft. Lass die App geöffnet.",
     blockedTitle: "Tickleaf ist bereits in einem anderen Tab geöffnet",
     blockedDescription: "Mach in diesem Tab weiter oder schließe ihn: Tickleaf öffnet sich dann hier von selbst.",
+    newerDatabase:
+      "Deine Aufgaben wurden mit einer neueren Version von Tickleaf geöffnet. Aktualisiere die App oder lade die Seite neu. Es ist nichts verloren.",
+    storageFull:
+      "Auf diesem Gerät ist nicht genug Platz. Gib etwas frei und versuche es erneut. Deine Aufgaben sind noch da.",
+    olderChanges:
+      "Einige Änderungen aus einer älteren Version von Tickleaf betreffen Aufgaben oder Listen, die inzwischen gelöscht oder geteilt wurden. Die bearbeiteten Aufgaben sind wieder da, im Eingang, wenn ihre Liste fehlt. Der Rest dieser Änderungen wurde nicht übernommen.",
   },
   nav: {
     views: "Ansichten",

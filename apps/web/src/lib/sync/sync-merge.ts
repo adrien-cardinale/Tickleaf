@@ -47,6 +47,10 @@ function canonical(value: unknown): string {
   return JSON.stringify(value ?? null, sortedKeys)
 }
 
+export function isSameValue(left: unknown, right: unknown): boolean {
+  return canonical(left) === canonical(right)
+}
+
 // Equal clocks are settled by the value itself, the only thing every device sees alike.
 function compareFields(local: MergeableRow, incoming: MergeableRow, field: string): number {
   return (
@@ -79,7 +83,7 @@ export function mergeRows(local: MergeableRow, incoming: MergeableRow, fields: r
     const winner = order >= 0 ? local : incoming
     if (order > 0) covered = false
     if (order < 0) learned = true
-    if (order < 0 && canonical(local[field]) !== canonical(incoming[field])) changed = true
+    if (order < 0 && !isSameValue(local[field], incoming[field])) changed = true
     row[field] = winner[field] ?? null
     const clock = clockOf(winner, field)
     if (clock !== (defaultClock ?? createdAt)) row.clocks[field] = clock

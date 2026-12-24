@@ -62,6 +62,12 @@ export const translation: Translation = {
     saveFailed: "Nem sikerült a helyi mentés, újra próbáljuk. Ne zárd be az alkalmazást.",
     blockedTitle: "A Tickleaf már nyitva van egy másik lapon",
     blockedDescription: "Folytasd azon a lapon, vagy zárd be: a Tickleaf ekkor magától megnyílik itt.",
+    newerDatabase:
+      "A feladataidat a Tickleaf egy újabb verziójával nyitották meg. Frissítsd az alkalmazást, vagy töltsd be újra az oldalt. Semmi sem veszett el.",
+    storageFull:
+      "Nincs elég hely ezen az eszközön. Szabadíts fel egy kicsit, majd próbáld újra. A feladataid továbbra is megvannak.",
+    olderChanges:
+      "A Tickleaf egy régebbi verziójában végzett egyes módosítások azóta törölt vagy megosztott feladatokat vagy listákat érintenek. A szerkesztett feladatok visszakerültek, a Beérkezettbe, ha a listájuk már nincs meg. A többi ilyen módosítás nem maradt meg.",
   },
   nav: {
     views: "Nézetek",

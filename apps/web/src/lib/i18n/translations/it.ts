@@ -81,6 +81,12 @@ export const translation: Translation = {
     saveFailed: "Salvataggio sul dispositivo non riuscito, nuovo tentativo in corso. Tieni aperta l’app.",
     blockedTitle: "Tickleaf è già aperto in un’altra scheda",
     blockedDescription: "Continua in quella scheda oppure chiudila: Tickleaf si aprirà qui da solo.",
+    newerDatabase:
+      "Le tue attività sono state aperte con una versione più recente di Tickleaf. Aggiorna l’app o ricarica la pagina. Nulla è andato perso.",
+    storageFull:
+      "Su questo dispositivo non c’è abbastanza spazio. Liberane un po’, poi riprova. Le tue attività sono ancora lì.",
+    olderChanges:
+      "Alcune modifiche fatte con una versione precedente di Tickleaf riguardano attività o liste eliminate o condivise nel frattempo. Le attività modificate sono tornate, nell’Inbox se la loro lista non c’è più. Il resto di quelle modifiche non è stato conservato.",
   },
   nav: {
     views: "Viste",
