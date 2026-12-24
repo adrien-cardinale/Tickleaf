@@ -7,6 +7,7 @@ import { createSqlJsExecutor } from "../local-db/sqljs-executor"
 import { createProject, renameProject } from "../services/projects"
 import { createTask, deleteTask, restoreTask, updateTask } from "../services/tasks"
 import { createMemoryDb } from "../test-support/memory-db"
+import { legacyClock } from "./sync-apply"
 
 const T0 = "2026-01-01T08:00:00.000Z"
 const T1 = "2026-01-02T08:00:00.000Z"
@@ -129,12 +130,12 @@ describe("ouverture d'une base", () => {
     await runMigrations(old)
     const rows = await old.select().from(tasks).orderBy(tasks.id)
     expect(rows).toMatchObject([
-      { id: "modifiée", clocks: { [DEFAULT_CLOCK]: T1 }, updatedAt: T1, syncVersion: 7 },
-      { id: "neuve", clocks: {}, updatedAt: T0, syncVersion: null },
+      { id: "modifiée", clocks: { [DEFAULT_CLOCK]: legacyClock(T1, 7), labels: NEVER }, updatedAt: T1, syncVersion: 7 },
+      { id: "neuve", clocks: { [DEFAULT_CLOCK]: legacyClock(T0, 0) }, updatedAt: T0, syncVersion: null },
     ])
     await old.update(tasks).set({ title: "C", updatedAt: T2, syncVersion: null }).where(eq(tasks.id, "modifiée"))
     const [edited] = await old.select().from(tasks).orderBy(tasks.id)
-    expect(edited?.clocks).toEqual({ [DEFAULT_CLOCK]: T1, title: T2 })
+    expect(edited?.clocks).toEqual({ ...rows[0]?.clocks, title: T2 })
   })
 
   test("ne réinstalle rien quand les déclencheurs sont à jour, et les répare sinon", async () => {

@@ -8,7 +8,7 @@ import { deriveVault } from "../crypto/envelope"
 import { generateMasterKey } from "../crypto/master-key"
 import { seedUpdateClock } from "../services/clock"
 import { createMemoryDb, directAccess } from "../test-support/memory-db"
-import { applyPayload } from "./sync-apply"
+import { applyPayload, legacyClock } from "./sync-apply"
 import { type FetchLike, synchronize } from "./sync-client"
 import { type MergeableRow, pickFields } from "./sync-merge"
 import { decodePayload } from "./sync-payload"
@@ -158,8 +158,10 @@ describe("convergence champ par champ", () => {
             sent.push({ payload, seq })
             const [row] = payload.tasks
             if (!row) throw new Error("ligne absente")
+            // At the same instant, the later entry of the log wins over the earlier one.
             for (const field of FIELDS)
-              if (row.clocks[field] !== NEVER) reference.record(id, field, row.updatedAt, (row as MergeableRow)[field])
+              if (row.clocks[field] !== NEVER)
+                reference.record(id, field, legacyClock(row.updatedAt, seq), (row as MergeableRow)[field])
             continue
           }
           const edit = pickOne(random, EDITS)(random)

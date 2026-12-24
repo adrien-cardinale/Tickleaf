@@ -68,9 +68,22 @@ function belongsElsewhere(entry: SyncTableEntry, local: LocalRow, scope: LogScop
   return "spaceId" in entry.table && (local.spaceId ?? PERSONAL_LOG) !== scope
 }
 
-// Before the clocks, the newest row won as a whole: each of its fields dates from its last change.
-function withLegacyClock(row: MergeableRow, version: number): MergeableRow {
-  return version >= CLOCKS_VERSION ? row : { ...row, clocks: { [DEFAULT_CLOCK]: row.updatedAt, ...row.clocks } }
+// Nine decimals of a second in all: with more, engines misread the milliseconds.
+const LAST_LEGACY_SEQ = 999_999
+
+/**
+ * Before the clocks, the newest row won as a whole, and of two rows of the same instant, the later one in the log. The
+ * place in the log goes after the milliseconds, where only a tie reads it: it is the same for every device. The rows
+ * that were already here get the same clock from the migration 0014.
+ */
+export function legacyClock(updatedAt: string, seq: number): string {
+  const place = String(Math.min(seq, LAST_LEGACY_SEQ)).padStart(6, "0")
+  return new Date(updatedAt).toISOString().replace("Z", `${place}Z`)
+}
+
+function withLegacyClock(row: MergeableRow, version: number, seq: number): MergeableRow {
+  if (version >= CLOCKS_VERSION) return row
+  return { ...row, clocks: { ...row.clocks, [DEFAULT_CLOCK]: legacyClock(row.updatedAt, seq) } }
 }
 
 // One person can clear the time while another moves the time zone. The correction is an edit like any other,
@@ -192,7 +205,7 @@ export async function applyEntry(
     for (const row of payload[entry.name]) {
       if (scope !== PERSONAL_LOG && isAbsurd(row)) continue
       observeUpdate(row.updatedAt)
-      const outcome = await applyRow(db, entry, withLegacyClock(row, payload.v), seq, scope)
+      const outcome = await applyRow(db, entry, withLegacyClock(row, payload.v, seq), seq, scope)
       if (outcome === "applied") result.applied += 1
       if (outcome === "ignored") result.ignored += 1
     }
