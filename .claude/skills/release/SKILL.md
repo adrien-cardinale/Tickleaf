@@ -36,7 +36,13 @@ If the working tree is dirty, sort that out before going further: either the pen
 
 Propose a number with a one-line justification and let the user confirm — the judgement about what counts as "breaking" for their users is theirs.
 
-The project is pre-1.0 and follows semver: a breaking change (sync protocol, sealed blob format, key derivation, a database migration that an older build cannot read, a removed relay route) goes in the minor while major stays at 0; a new user-visible capability also goes in the minor; a release that only fixes things goes in the patch. If the tag contains a hyphen (`v0.2.0-rc.1`), the workflow publishes it as a prerelease, which is the way to ship a build for testing.
+The project is pre-1.0 and follows semver: a breaking change (sync protocol, sealed blob format, key derivation, a database migration that an older build cannot read, a removed relay route) goes in the minor while major stays at 0; a new user-visible capability also goes in the minor; a release that only fixes things goes in the patch. To ship a version for testing first, keep its final number and replace the tag commands of step 7 with one that creates an empty prerelease, tag included:
+
+```sh
+gh release create v<X.Y.Z> --prerelease --target <full commit SHA> --title v<X.Y.Z> --notes "Building"
+```
+
+The new tag starts the workflow, which fills the existing release and leaves it a prerelease. The updaters and the download page only read the latest full release, so nobody gets it on their own. `gh release edit v<X.Y.Z> --prerelease=false --latest` then offers the very files that were tested to everyone. A fix found meanwhile takes the next number. A tag with a hyphen is published as a prerelease too, but only a number may follow the hyphen (`v0.2.0-1`): the MSI installer refuses `-rc.1`.
 
 ## Step 3 — Bump the version files
 
