@@ -219,11 +219,27 @@ export const leftSpaces = sqliteTable("left_spaces", {
   createdAt: text("created_at").notNull(),
 })
 
+// What this device moved from my own lists to a shared one, until the log of the group has it all. The deletion of the
+// original waits that long: my other devices would lose sight of it. Never synchronized.
+export const heldMoves = sqliteTable("held_moves", {
+  /** The original, in my own log. */
+  id: text("id").primaryKey(),
+  kind: text("kind").$type<"projects" | "sections" | "tasks" | "attachments">().notNull(),
+  copyId: text("copy_id").notNull(),
+  /** What moved together is released together. */
+  moveId: text("move_id").notNull(),
+  isAccepted: integer("is_accepted", { mode: "boolean" }).notNull().default(false),
+  /** Clocks of `deletedAt` before the move, if it had one, and since. Another deletion is not held. */
+  previousClock: text("previous_clock"),
+  deletionClock: text("deletion_clock").notNull(),
+})
+
 export const syncState = sqliteTable("sync_state", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 })
 
+export type HeldMoveRow = typeof heldMoves.$inferSelect
 export type ProjectRow = typeof projects.$inferSelect
 export type NewProjectRow = typeof projects.$inferInsert
 export type SectionRow = typeof sections.$inferSelect

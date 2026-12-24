@@ -52,7 +52,7 @@ async function removeFromRelay(run: FileSyncRun, log: OpenLog, id: string): Prom
 async function removeExpired(run: FileSyncRun, log: OpenLog, rows: FileRow[], retentionMs: number): Promise<void> {
   for (const row of rows) {
     const isRemovable = log.remoteFiles.missingChunks.has(row.id) && isRemovedFor(run, row, retentionMs)
-    if (isRemovable && !(await isStillNeeded(run, row))) await removeFromRelay(run, log, row.id)
+    if (isRemovable && !row.isHeld && !(await isStillNeeded(run, row))) await removeFromRelay(run, log, row.id)
   }
 }
 

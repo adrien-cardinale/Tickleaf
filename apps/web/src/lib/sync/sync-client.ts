@@ -12,6 +12,8 @@ import {
   recordRotation,
   rotationOf,
 } from "@/lib/sharing/rotation-notice"
+import { releaseHeldMoves } from "../services/held-moves"
+import { followHeldOriginals } from "./held-originals"
 import { noteMergedLists, repairNotedLists } from "./repair-merged-lists"
 import { applyEntry } from "./sync-apply"
 import { compactWhenBloated, pushMakingRoom } from "./sync-compaction"
@@ -129,13 +131,11 @@ async function recordPage(
   // Whoever was removed from a space can still erase the notice that closes its log.
   if (scope !== null && startsAfterGap(since, page)) await recordCut(db, scope)
   const recorded = await applyParts(db, scope, decoded)
-  if (scope !== null && recorded.applied > 0) {
-    await noteMergedLists(
-      db,
-      scope,
-      recorded.entries.map(({ payload }) => payload),
-    )
-  }
+  const payloads = recorded.entries.map(({ payload }) => payload)
+  if (scope === null) await followHeldOriginals(db, payloads)
+  // The group may have accepted a copy without this device getting the answer: the copy comes back then.
+  else await releaseHeldMoves(db)
+  if (scope !== null && recorded.applied > 0) await noteMergedLists(db, scope, payloads)
   await writeSyncSetting(db, "cursor", page.cursor, scope)
   return recorded
 }

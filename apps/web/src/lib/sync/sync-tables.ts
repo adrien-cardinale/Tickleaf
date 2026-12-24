@@ -12,6 +12,7 @@ import {
   tasks,
 } from "@tickleaf/db"
 import { and, count, eq, isNull, max, type SQL, type SQLiteColumn } from "@tickleaf/db/orm"
+import { HELD_TABLES, isHeldKind, isNotHeld } from "../services/held-moves"
 
 /** The space whose log is synchronized; null is the personal log. */
 export type LogScope = string | null
@@ -58,11 +59,17 @@ export function rowsOfLog({ table }: SyncTableEntry, scope: LogScope): SQL | und
   return scope === PERSONAL_LOG ? isNull(column) : eq(column, scope)
 }
 
+/** What waits to be sent in this log, without what is held back until a group has its copy. */
+export function pendingRowsOf(entry: SyncTableEntry, scope: LogScope): SQL | undefined {
+  const { name, table } = entry
+  const mayGo = scope === PERSONAL_LOG && isHeldKind(name) ? isNotHeld(HELD_TABLES[name]) : undefined
+  return and(isNull(table.syncVersion), rowsOfLog(entry, scope), mayGo)
+}
+
 export async function countPendingRows(db: Db, scope: LogScope = PERSONAL_LOG): Promise<number> {
   let total = 0
   for (const entry of tablesOf(scope)) {
-    const pending = and(isNull(entry.table.syncVersion), rowsOfLog(entry, scope))
-    const [row] = await db.select({ pending: count() }).from(entry.table).where(pending)
+    const [row] = await db.select({ pending: count() }).from(entry.table).where(pendingRowsOf(entry, scope))
     total += row?.pending ?? 0
   }
   return total

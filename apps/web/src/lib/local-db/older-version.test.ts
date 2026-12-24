@@ -259,6 +259,52 @@ describe("revenir après être repassé par la 0.9.1", () => {
     expect(await titles()).toEqual(["Lait", "Pain"])
     expect(await idbGet(`database:${id}`)).toEqual(broken)
   })
+
+  describe("quand la copie de ce qui a déjà été pris est abîmée", () => {
+    async function damageTaken(): Promise<void> {
+      await opened?.flush()
+      await idbSet(`database-taken:${id}`, await (await deriveVault(generateMasterKey())).encrypt(new Uint8Array(100)))
+    }
+
+    test("prend ce qui a été noté là-bas, sans rien écraser ni faire revenir", async () => {
+      await used091()
+      await with091((raw) => {
+        for (const name of ["beurre", "sucre"]) {
+          insertRow(raw, "tasks", { ...dates(), id: name, title: name, project_id: "courses" })
+        }
+      })
+      const database = await openNew()
+      await database.run(async (db) => {
+        await updateTask(db, "pain", { title: "Pain complet", labels: ["magasin"] })
+        await deleteTask(db, "beurre")
+      })
+      await damageTaken()
+      await with091((raw) => {
+        // The whole row takes this date there, with the title and the labels from before.
+        setTask(raw, "pain", "priority = 1")
+        setTask(raw, "beurre", "priority = 1")
+        setTask(raw, "lait", "title = 'Lait entier'")
+        setTask(raw, "sucre", `deleted_at = '${later()}'`)
+        addTask(raw, "sel", "Sel", "courses")
+      })
+      await openNew()
+      expect(await titles()).toEqual(["Lait entier", "Pain complet", "Sel"])
+      expect(await taskOf("pain")).toMatchObject({ priority: 1, labels: ["magasin"], syncVersion: null })
+      expect(await taskOf("sel")).toMatchObject({ projectId: "courses", syncVersion: null })
+      expect(warned).not.toHaveBeenCalled()
+    })
+
+    test("reprend ensuite comme d’habitude", async () => {
+      await used091()
+      await openNew()
+      await damageTaken()
+      await with091((raw) => setTask(raw, "pain", "title = 'Baguette'"))
+      await openNew()
+      await with091((raw) => setTask(raw, "pain", "title = 'Miche'"))
+      await openNew()
+      expect(await titles()).toEqual(["Lait", "Miche"])
+    })
+  })
 })
 
 test("une base ouverte par une version plus récente est refusée clairement, et reste intacte", async () => {

@@ -1,6 +1,7 @@
 import type { AttachmentRow, Db } from "@tickleaf/db"
 import { attachments, spaces, tasks } from "@tickleaf/db"
 import { eq, isNotNull } from "@tickleaf/db/orm"
+import { isNotHeld } from "../services/held-moves"
 import { FileError, type FileErrorKind, isFileError, MAX_FILE_BYTES } from "./file-error"
 import { createFileLogs, type FileContext, type FileLog, type FileLogs, holdsWhole } from "./file-logs"
 
@@ -33,7 +34,8 @@ export type FileSyncReport = {
   hasMore: boolean
 }
 
-export type FileRow = AttachmentRow & { removedAt: string | null }
+/** `isHeld`: my other devices still show the file here, until the group it moved to has it. */
+export type FileRow = AttachmentRow & { removedAt: string | null; isHeld: boolean }
 type RetiredSpace = { id: string; removedAt: string | null }
 
 export type OpenLog = FileLog & { [Key in "remote" | "remoteFiles"]: NonNullable<FileLog[Key]> }
@@ -61,12 +63,13 @@ function isTransferable({ id, size }: FileRow): boolean {
 
 export async function readFileRows(db: Db): Promise<FileRow[]> {
   const rows = await db
-    .select({ attachment: attachments, taskDeletedAt: tasks.deletedAt })
+    .select({ attachment: attachments, taskDeletedAt: tasks.deletedAt, isNotHeld: isNotHeld(attachments) })
     .from(attachments)
     .leftJoin(tasks, eq(tasks.id, attachments.taskId))
-  return rows.map(({ attachment, taskDeletedAt }) => ({
+  return rows.map(({ attachment, taskDeletedAt, isNotHeld: mayGo }) => ({
     ...attachment,
     removedAt: attachment.deletedAt ?? taskDeletedAt,
+    isHeld: !mayGo,
   }))
 }
 

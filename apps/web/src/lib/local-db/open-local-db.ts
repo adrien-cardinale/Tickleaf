@@ -64,27 +64,20 @@ function guarded(persistence: CurrentPersistence, vault: Vault): Persistence {
   )
 }
 
-/** Runs a task on copies of a database, brought up to date in memory only. */
+/** Runs a task with a way to open copies of a database, brought up to date in memory only. */
 async function withCopies<Result>(
-  copies: readonly (Uint8Array | null)[],
   vault: Vault,
-  task: (dbs: (Db | null)[]) => Promise<Result>,
+  task: (open: (copy: Uint8Array) => Promise<Db>) => Promise<Result>,
 ): Promise<Result> {
   const opened: Database[] = []
   try {
-    const dbs: (Db | null)[] = []
-    for (const copy of copies) {
-      if (copy === null) {
-        dbs.push(null)
-        continue
-      }
+    return await task(async (copy) => {
       const database = await openSqlJsDatabase(await unseal(copy, vault))
       opened.push(database)
       const db = createProxyDb(createSqlJsExecutor(database))
       await runMigrations(db)
-      dbs.push(db)
-    }
-    return await task(dbs)
+      return db
+    })
   } finally {
     for (const database of opened) database.close()
   }
@@ -93,9 +86,11 @@ async function withCopies<Result>(
 /** Brings in what was done with an older version since the last time. Returns whether it is done. */
 async function bringOlderChanges(db: Db, vault: Vault, older: Uint8Array, taken: Uint8Array | null): Promise<boolean> {
   try {
-    const metDeleted = await withCopies([older, taken], vault, async ([now, base]) =>
-      now ? db.transaction((tx) => takeOlderChanges(tx, { now, taken: base ?? null })) : false,
-    )
+    const metDeleted = await withCopies(vault, async (open) => {
+      const now = await open(older)
+      const base = taken && (await open(taken).catch(() => "unreadable" as const))
+      return db.transaction((tx) => takeOlderChanges(tx, { now, taken: base }))
+    })
     if (metDeleted)
       toast.warning(labels.boot.olderChanges, { id: OLDER_CHANGES_TOAST_ID, duration: Number.POSITIVE_INFINITY })
     return true

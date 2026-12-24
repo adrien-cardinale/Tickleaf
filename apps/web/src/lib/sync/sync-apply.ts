@@ -109,7 +109,7 @@ async function overlayOf(db: Db, taskId: string) {
   } satisfies Record<(typeof PERSONAL_FIELDS)[number], unknown>
 }
 
-async function showOverlay(db: Db, taskId: string): Promise<void> {
+export async function showOverlay(db: Db, taskId: string): Promise<void> {
   await db
     .update(tasks)
     .set(await overlayOf(db, taskId))
