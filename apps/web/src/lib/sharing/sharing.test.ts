@@ -219,12 +219,12 @@ describe("partage entre membres", () => {
     const { ana, bo, space } = await family()
     const tablet = await person("Ana", { masterKey: ana.masterKey })
     const task = await taskNamed(ana, "Pain")
-    await setFocus(ana.db, [task.id], "2026-12-24")
-    await updateTask(ana.db, task.id, { reminderAt: "2026-12-24T08:00:00.000Z" })
+    await setFocus(ana.db, [task.id], "2035-03-14")
+    await updateTask(ana.db, task.id, { reminderAt: "2035-03-14T08:00:00.000Z" })
     await syncAll(ana, bo, tablet)
-    expect((await taskNamed(tablet, "Pain")).focusDate).toBe("2026-12-24")
+    expect((await taskNamed(tablet, "Pain")).focusDate).toBe("2035-03-14")
     expect(await taskNamed(bo, "Pain")).toMatchObject({ focusDate: null, reminderAt: null })
-    expect(await readableIn(ana, space)).not.toContain("2026-12-24")
+    expect(await readableIn(ana, space)).not.toContain("2035-03-14")
   })
 
   test("arrêter le partage me laisse une copie et retire la liste aux autres", async () => {
