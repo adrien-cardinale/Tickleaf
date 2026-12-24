@@ -3,6 +3,7 @@ import { sql } from "@tickleaf/db/orm"
 import { labels } from "@/lib/labels"
 import { needsUpkeep, type SharingRemote } from "@/lib/sharing"
 import { isCut } from "@/lib/sharing/rotation-notice"
+import { releaseHeldMoves } from "../services/held-moves"
 import { createLiveSync, type LiveSyncTimings } from "./live-sync"
 import { isLogClosed, type SyncReport, waitForNews } from "./sync-client"
 import { EMPTY_REPORT } from "./sync-run"
@@ -126,8 +127,11 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     setStatus(scope, outcome.ok ? IDLE : failedStatus(outcome.error))
     if (outcome.ok && outcome.report.pushed > 0) live.wrote(scope)
     if (outcome.ok) await pushLeftovers(scope)
-    // A change to a shared task can move my reminder, which travels in my own log.
-    if (scope !== PERSONAL_LOG && outcome.ok && outcome.report.pulled > 0) await pushLeftovers(PERSONAL_LOG)
+    // A change to a shared task can move my reminder, which travels in my own log. So does the deletion of what I moved
+    // to the space, which waited for the space to have it.
+    const hasNews = outcome.ok && outcome.report.pulled + outcome.report.pushed > 0
+    if (scope !== PERSONAL_LOG && hasNews) await pushLeftovers(PERSONAL_LOG)
+    if (scope === PERSONAL_LOG && outcome.ok && outcome.report.pulled > 0) await pushWaitingSpaces()
     return toOutcome(outcome)
   }
 
@@ -207,20 +211,25 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   // A change made during the run, after its log was read, would otherwise wait for the next one.
   async function pushLeftovers(scope: LogScope): Promise<void> {
     if (timers.has(scope) || (scope === PERSONAL_LOG && !personal())) return
-    const isWaiting = await access(
-      async (db) => (await countPendingRows(db, scope)) > 0 && (scope === PERSONAL_LOG || !(await isCut(db, scope))),
-    )
+    const isWaiting = await access(async (db) => {
+      if (scope === PERSONAL_LOG) await releaseHeldMoves(db)
+      return (await countPendingRows(db, scope)) > 0 && (scope === PERSONAL_LOG || !(await isCut(db, scope)))
+    })
     if (isWaiting) pushLater(scope)
   }
 
-  async function pushChangedLogs(): Promise<void> {
-    if (personal()) pushLater(PERSONAL_LOG)
+  async function pushWaitingSpaces(): Promise<void> {
     const waiting = await access(async (db) => {
       const scopes: string[] = []
       for (const { id } of await listActiveSpaces(db)) if ((await countPendingRows(db, id)) > 0) scopes.push(id)
       return scopes
     })
     for (const scope of waiting) pushLater(scope)
+  }
+
+  async function pushChangedLogs(): Promise<void> {
+    if (personal()) pushLater(PERSONAL_LOG)
+    await pushWaitingSpaces()
   }
 
   function cancelPushes(): void {

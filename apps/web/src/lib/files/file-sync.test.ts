@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import type { Attachment } from "@tickleaf/core"
-import { attachments, type Db, spaces, tasks } from "@tickleaf/db"
+import { attachments, type Db, projects, spaces, tasks } from "@tickleaf/db"
 import { eq } from "@tickleaf/db/orm"
 import { createApi } from "../../../../server/src/app"
 import { openStore, type Store, type StoreOptions } from "../../../../server/src/store"
 import { deriveVault, type Vault } from "../crypto/envelope"
 import { generateMasterKey } from "../crypto/master-key"
 import { seedUpdateClock } from "../services/clock"
-import { createTask, deleteTask, restoreTasks } from "../services/tasks"
+import { createProject } from "../services/projects"
+import { createTask, deleteTask, restoreTasks, updateTask } from "../services/tasks"
 import { purgeSpace } from "../sharing/space-rows"
 import { type FetchLike, synchronize } from "../sync/sync-client"
 import { PAYLOAD_VERSION } from "../sync/sync-schemas"
@@ -530,6 +531,21 @@ describe("listes partagées", () => {
     await laptop.files.delete(moved.sha256)
     expect(await sync(laptop)).toMatchObject({ uploaded: 1, missing: [] })
     expect(remoteFiles(space).map(({ id }) => id)).toEqual([moved.id])
+  })
+
+  test("garde l'ancien fichier tant que mes autres appareils voient encore l'ancienne tâche", async () => {
+    await shareSpace(SPACE, phone)
+    const list = await createProject(phone.db, "Maison")
+    await phone.db.update(projects).set({ spaceId: SPACE }).where(eq(projects.id, list.id))
+    const { id, taskId } = await addFile(phone, randomBytes(100))
+    await sync(phone)
+    await updateTask(phone.db, taskId, { projectId: list.id })
+    expect(await sync(phone, { now: inDays(8) })).toMatchObject({ uploaded: 1, removed: 0 })
+    expect(await sync(phone, { now: inDays(8) })).toMatchObject({ removed: 0 })
+    expect(remoteFiles().map((file) => file.id)).toEqual([id])
+    await syncRows(phone)
+    expect(await sync(phone, { now: inDays(8) })).toMatchObject({ removed: 1 })
+    expect(remoteFiles()).toEqual([])
   })
 
   test("n'efface pas l'ancien fichier tant que le nouveau n'est pas arrivé", async () => {

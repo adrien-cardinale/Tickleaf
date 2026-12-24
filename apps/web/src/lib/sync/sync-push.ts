@@ -1,12 +1,22 @@
 import type { Db } from "@tickleaf/db"
-import { and, asc, gt, isNull } from "@tickleaf/db/orm"
+import { and, asc, gt } from "@tickleaf/db/orm"
+import { releaseHeldMoves, stopAwaiting, withoutHeldDeletions } from "../services/held-moves"
 import { stampAcceptedRow } from "./sync-apply"
 import { isKnownLog, LogReplacedError, rememberLogId, restartFromLog } from "./sync-log-identity"
 import { type MergeableRow, pickFields } from "./sync-merge"
 import type { SyncRun } from "./sync-run"
 import { OLDEST_READER_VERSION, PAYLOAD_VERSION } from "./sync-schemas"
 import { readSyncSettings, type SnapshotPlan, writeSyncSetting } from "./sync-settings"
-import { fieldsOf, type LogScope, rowsOfLog, type SyncTableEntry, type SyncTableName, tablesOf } from "./sync-tables"
+import {
+  fieldsOf,
+  type LogScope,
+  PERSONAL_LOG,
+  pendingRowsOf,
+  rowsOfLog,
+  type SyncTableEntry,
+  type SyncTableName,
+  tablesOf,
+} from "./sync-tables"
 import { type AcceptedEntry, appendToLog } from "./sync-transport"
 
 const PUSH_BATCH_SIZE = 200
@@ -18,7 +28,7 @@ type RowScope = "pending" | "all"
 type LastIds = Record<string, string>
 type StoredRow = MergeableRow & { syncVersion: number | null }
 type OutgoingRow = { entry: SyncTableEntry; row: StoredRow; text: string }
-type RowBatch = { rows: OutgoingRow[]; oversized: number; lastIds: LastIds }
+type RowBatch = { rows: OutgoingRow[]; oversized: string[]; lastIds: LastIds }
 type BatchLimits = { rows: number; bytes: number }
 type BatchCursor = { log: LogScope; scope: RowScope; exhausted: Set<SyncTableName>; lastIds: LastIds }
 
@@ -30,21 +40,21 @@ function byteLength(text: string): number {
 
 async function readRows(db: Db, entry: SyncTableEntry, { log, scope, lastIds }: BatchCursor, limit: number) {
   const { table } = entry
-  const inScope = scope === "pending" ? isNull(table.syncVersion) : undefined
+  const inScope = scope === "pending" ? pendingRowsOf(entry, log) : rowsOfLog(entry, log)
   const rows: StoredRow[] = await db
     .select()
     .from(table)
-    .where(and(inScope, rowsOfLog(entry, log), gt(table.id, lastIds[entry.name] ?? "")))
+    .where(and(inScope, gt(table.id, lastIds[entry.name] ?? "")))
     .orderBy(asc(table.id))
     .limit(limit)
-  return rows
+  return log === PERSONAL_LOG && scope === "all" ? withoutHeldDeletions(db, rows) : rows
 }
 
 function serializeRow(entry: SyncTableEntry, row: StoredRow, log: LogScope): string {
   return JSON.stringify(pickFields(row, fieldsOf(entry, log)))
 }
 
-type BatchDraft = { rows: OutgoingRow[]; bytes: number; oversized: number }
+type BatchDraft = { rows: OutgoingRow[]; bytes: number; oversized: string[] }
 
 /** Adds the next rows of a table; true once the batch is full. */
 async function fillFromTable(
@@ -64,7 +74,7 @@ async function fillFromTable(
       const fits = size <= MAX_ROW_BYTES
       if (fits && draft.rows.length > 0 && draft.bytes + size > limits.bytes) return true
       cursor.lastIds[entry.name] = row.id
-      if (!fits) draft.oversized += 1
+      if (!fits) draft.oversized.push(row.id)
       else {
         draft.rows.push({ entry, row, text })
         draft.bytes += size
@@ -76,11 +86,11 @@ async function fillFromTable(
 }
 
 async function readBatch(db: Db, cursor: BatchCursor, limits: BatchLimits): Promise<RowBatch | null> {
-  const draft: BatchDraft = { rows: [], bytes: 0, oversized: 0 }
+  const draft: BatchDraft = { rows: [], bytes: 0, oversized: [] }
   for (const entry of tablesOf(cursor.log)) {
     if (await fillFromTable(db, entry, cursor, limits, draft)) break
   }
-  if (draft.rows.length === 0 && draft.oversized === 0) return null
+  if (draft.rows.length === 0 && draft.oversized.length === 0) return null
   return { rows: draft.rows, oversized: draft.oversized, lastIds: { ...cursor.lastIds } }
 }
 
@@ -130,7 +140,9 @@ async function recordAcceptedBatch(
   }
   const contiguous = seq === known.cursor + 1
   if (contiguous) await writeSyncSetting(db, "cursor", seq, log)
-  return { pushed: await stampPendingRows(db, batch, seq, log), contiguous }
+  const pushed = await stampPendingRows(db, batch, seq, log)
+  if (log !== PERSONAL_LOG) await releaseHeldMoves(db)
+  return { pushed, contiguous }
 }
 
 async function sendBatch(run: SyncRun, batch: RowBatch, snapshot: SnapshotPlan | null): Promise<void> {
@@ -146,9 +158,13 @@ async function sendBatch(run: SyncRun, batch: RowBatch, snapshot: SnapshotPlan |
 }
 
 export async function sendPendingRows(run: SyncRun): Promise<void> {
+  const { access } = run.config
   run.oversized = 0
+  if (run.scope === PERSONAL_LOG) await access(releaseHeldMoves)
   for await (const batch of readBatches(run, "pending")) {
-    run.oversized += batch.oversized
+    run.oversized += batch.oversized.length
+    if (run.scope !== PERSONAL_LOG && batch.oversized.length > 0)
+      await access((db) => stopAwaiting(db, batch.oversized))
     if (batch.rows.length > 0) await sendBatch(run, batch, null)
   }
 }
@@ -165,7 +181,7 @@ const BASE64_GROWTH = 4 / 3
 export async function estimateSnapshotBytes(run: SyncRun): Promise<number> {
   let bytes = 0
   for await (const batch of readBatches(run, "all")) {
-    if (batch.oversized > 0) return Number.POSITIVE_INFINITY
+    if (batch.oversized.length > 0) return Number.POSITIVE_INFINITY
     for (const { text } of batch.rows) bytes += byteLength(text)
   }
   return bytes * BASE64_GROWTH
