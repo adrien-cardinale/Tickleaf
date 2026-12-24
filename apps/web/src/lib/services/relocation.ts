@@ -5,6 +5,7 @@ import {
   type Db,
   type ProjectRow,
   projects,
+  type SectionRow,
   sections,
   type TaskOverlayRow,
   type TaskRow,
@@ -15,13 +16,20 @@ import { and, inArray, isNull } from "@tickleaf/db/orm"
 import { noteCopy } from "../files/provenance"
 import { commonRows, listKeyOf, sourceForSpace, sourceInList } from "../import/source-origin"
 import { newId, newIdLike, nowIso, touched } from "./clock"
-import { followCopies, HELD_TABLES, type HeldKind, holdDeletion } from "./held-moves"
+import { followCopies, HELD_TABLES, type HeldKind, holdDeletion, releaseCopies } from "./held-moves"
 import { changesTo, hasPersonalValue, newOverlay, PERSONAL_FIELDS } from "./personal-fields"
 
 /** Pairs of ids: the row left behind, then its copy. An id never changes log, so crossing one means a new id. */
 export type IdPair = readonly [from: string, to: string]
 
-export type Relocation = { projects: IdPair[]; sections: IdPair[]; tasks: IdPair[]; attachments: IdPair[] }
+export type Relocation = {
+  projects: IdPair[]
+  sections: IdPair[]
+  tasks: IdPair[]
+  attachments: IdPair[]
+  /** The copies of what was moved itself are not later than this: a later clock is a change made to them since. */
+  movedAt: string
+}
 
 export type TaskPlacement = Partial<
   Omit<TaskRow, "id" | "spaceId" | "createdAt" | "updatedAt" | "syncVersion" | "clocks">
@@ -40,7 +48,10 @@ function chunksOf<Item>(items: readonly Item[]): Item[][] {
   return chunks
 }
 
-async function selectByIds<Row>(ids: readonly string[], select: (chunk: string[]) => Promise<Row[]>): Promise<Row[]> {
+export async function selectByIds<Row>(
+  ids: readonly string[],
+  select: (chunk: string[]) => Promise<Row[]>,
+): Promise<Row[]> {
   const rows: Row[] = []
   for (const chunk of chunksOf(ids)) rows.push(...(await select(chunk)))
   return rows
@@ -52,6 +63,10 @@ function idsOf(rows: readonly { id: string }[]): string[] {
 
 function pairsFor(rows: readonly { id: string }[]): IdPair[] {
   return rows.map((row) => [row.id, newIdLike(row.id)] as const)
+}
+
+function lastUpdateOf(rows: readonly { updatedAt: string }[]): string {
+  return rows.reduce((latest, { updatedAt }) => (updatedAt > latest ? updatedAt : latest), "")
 }
 
 function idIn(ids: Ids, id: string | null): string | null {
@@ -136,7 +151,7 @@ async function insertInChunks<Row>(rows: readonly Row[], insert: (chunk: Row[]) 
 
 type RelocatedTable = typeof projects | typeof sections | typeof tasks | typeof attachments | typeof taskOverlays
 
-async function setDeletedAt(
+export async function setDeletedAt(
   db: Db,
   table: RelocatedTable,
   ids: readonly string[],
@@ -147,7 +162,7 @@ async function setDeletedAt(
 }
 
 /** From my own lists to a group, the move has an id: the deletions wait for the group to have the copies. */
-function moveIdFor(from: string | null | undefined, to: string | null): string | null {
+export function moveIdFor(from: string | null | undefined, to: string | null): string | null {
   return from === null && to !== null ? newId() : null
 }
 
@@ -164,7 +179,30 @@ async function buryOriginals(
     if (moveId === null) await deleteOriginals()
     else await holdDeletion(db, { kind, moveId, pairs: chunk }, deleteOriginals)
   }
-  if (moveId === null && spaceId !== null) await followCopies(db, pairs)
+  if (moveId !== null) return
+  if (spaceId !== null) return followCopies(db, pairs)
+  await releaseCopies(
+    db,
+    pairs.map(([id]) => id),
+  )
+}
+
+/** Copies the sections into lists of another log (`projectIds`: where each goes) and tombstones the originals. */
+export async function relocateSections(
+  db: Db,
+  rows: readonly SectionRow[],
+  projectIds: Ids,
+  target: Pick<CopyTarget, "moveId" | "spaceId">,
+): Promise<IdPair[]> {
+  const pairs = pairsFor(rows)
+  const ids: Ids = new Map(pairs)
+  const copies = rows.map((row) => ({
+    ...movedRow(row, ids, target.spaceId),
+    projectId: projectIds.get(row.projectId) ?? row.projectId,
+  }))
+  await insertInChunks(copies, (chunk) => db.insert(sections).values(chunk))
+  await buryOriginals(db, "sections", pairs, target)
+  return pairs
 }
 
 /** Copies the attachments of the tasks (`taskIds`: from the original to its copy) and tombstones the originals. */
@@ -202,8 +240,9 @@ async function copyTasks(db: Db, roots: readonly TaskRow[], target: TaskTarget):
   const ids: Ids = new Map(pairs)
   const overlays = await overlaysOf(db, idsOf(rows))
   const copies = rows.map((row) => {
-    const placement = { ...placementOf(row), parentId: idIn(ids, row.parentId) }
-    return copyOfTask(row, overlays.get(row.id), placement, ids, target)
+    const placement = placementOf(row)
+    const parentId = idIn(ids, row.parentId) ?? placement.parentId ?? null
+    return copyOfTask(row, overlays.get(row.id), { ...placement, parentId }, ids, target)
   })
   await insertInChunks(copies, (chunk) => db.insert(tasks).values(chunk.map(({ task }) => task)))
   const newOverlays = copies.flatMap(({ overlay }) => overlay ?? [])
@@ -211,7 +250,8 @@ async function copyTasks(db: Db, roots: readonly TaskRow[], target: TaskTarget):
   const copiedAttachments = await relocateAttachments(db, ids, target)
   await buryOriginals(db, "tasks", pairs, target)
   await setDeletedAt(db, taskOverlays, [...overlays.keys()], nowIso())
-  return { projects: [], sections: [], tasks: pairs, attachments: copiedAttachments }
+  const movedAt = lastUpdateOf([...copies.map(({ task }) => task), ...newOverlays])
+  return { projects: [], sections: [], tasks: pairs, attachments: copiedAttachments, movedAt }
 }
 
 function homeKeysOf(rows: readonly Pick<ProjectRow, "id" | "source">[]): Map<string, string | null> {
@@ -300,20 +340,15 @@ export function relocateProjects(
     const projectIds: Ids = new Map(projectPairs)
     const oldIds = idsOf(rows)
     const { sectionRows, taskRows } = await contentOf(tx, oldIds, rows[0]?.spaceId ?? null)
-    const sectionPairs = pairsFor(sectionRows)
-    const sectionIds: Ids = new Map(sectionPairs)
     const projectCopies = rows.map((row, index) => ({
       ...movedRow(row, projectIds, spaceId),
       source: spaceId === null ? row.source : sourceForSpace(row.source, row.source?.shared === true),
       parentId: index === 0 ? parentId : idIn(projectIds, row.parentId),
     }))
-    const sectionCopies = sectionRows.map((row) => ({
-      ...movedRow(row, sectionIds, spaceId),
-      projectId: projectIds.get(row.projectId) ?? row.projectId,
-    }))
     await insertInChunks(projectCopies, (chunk) => tx.insert(projects).values(chunk))
-    await insertInChunks(sectionCopies, (chunk) => tx.insert(sections).values(chunk))
     const moveId = moveIdFor(rows[0]?.spaceId, spaceId)
+    const sectionPairs = await relocateSections(tx, sectionRows, projectIds, { spaceId, moveId })
+    const sectionIds: Ids = new Map(sectionPairs)
     const isShared = moveId !== null
     // Read before copyTasks, which marks what it moves as deleted.
     const common = isShared ? await commonTasksOf(tx, rows) : []
@@ -327,28 +362,8 @@ export function relocateProjects(
       }),
     })
     if (isShared) await copyBuriedTasks(tx, buried, { ...target, projectIds, taskIds: moved.tasks })
-    await buryOriginals(tx, "sections", sectionPairs, target)
     await buryOriginals(tx, "projects", projectPairs, target)
-    return { ...moved, projects: projectPairs, sections: sectionPairs }
-  })
-}
-
-/** Brings the original rows back and tombstones the copies, whatever was done to them since. */
-export function undoRelocation(db: Db, relocation: Relocation): Promise<void> {
-  const from = (pairs: readonly IdPair[]) => pairs.map(([id]) => id)
-  const to = (pairs: readonly IdPair[]) => pairs.map(([, id]) => id)
-  return db.transaction(async (tx) => {
-    const timestamp = nowIso()
-    const tables = [
-      [projects, relocation.projects],
-      [sections, relocation.sections],
-      [tasks, relocation.tasks],
-      [taskOverlays, relocation.tasks],
-      [attachments, relocation.attachments],
-    ] as const
-    for (const [table, pairs] of tables) {
-      await setDeletedAt(tx, table, to(pairs), timestamp)
-      await setDeletedAt(tx, table, from(pairs), null)
-    }
+    const movedAt = lastUpdateOf(projectCopies)
+    return { ...moved, projects: projectPairs, sections: sectionPairs, movedAt }
   })
 }

@@ -25,9 +25,10 @@ import { and, desc, eq, inArray, isNotNull, isNull, lte, max, or, type SQL } fro
 import { labels } from "@/lib/labels"
 import { deviceTimeZone, newId, nowIso, touched } from "./clock"
 import { changesTo, hasPersonalValue, isEmptyPatch, newOverlay, saveOverlay, splitPatch } from "./personal-fields"
-import { type Relocation, relocateTask, undoRelocation } from "./relocation"
+import { type Relocation, relocateTask } from "./relocation"
 import { insertAmongSiblings, positionChanges } from "./reordering"
 import { ownMemberIn, spaceOfNewTask, spaceOfProject } from "./spaces-of-rows"
+import { undoRelocation } from "./undo-relocation"
 
 export type NewTask = {
   title: string

@@ -3,9 +3,10 @@ import { type Db, type ProjectRow, projects, tasks } from "@tickleaf/db"
 import { and, asc, eq, inArray, isNull, max, type SQL } from "@tickleaf/db/orm"
 import { labels } from "@/lib/labels"
 import { newId, nowIso, touched } from "./clock"
-import { type Relocation, relocateProjects, relocateTask, undoRelocation } from "./relocation"
+import { type Relocation, relocateProjects, relocateTask } from "./relocation"
 import { spaceOfProject } from "./spaces-of-rows"
 import type { TaskSnapshot } from "./tasks"
+import { undoRelocation } from "./undo-relocation"
 
 export type ProjectCascade = { project: Project; projects: Project[]; movedTasks: TaskSnapshot[] }
 

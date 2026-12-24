@@ -12,6 +12,7 @@ type HeldTable = (typeof HELD_TABLES)[HeldKind]
 type IdPair = readonly [from: string, to: string]
 type ClockedRow = { id: string; clocks: Record<string, string> }
 
+const IDS_PER_STATEMENT = 500
 const KINDS = Object.keys(HELD_TABLES) as HeldKind[]
 
 export function isHeldKind(name: string): name is HeldKind {
@@ -54,6 +55,15 @@ export async function followCopies(db: Db, pairs: readonly IdPair[]): Promise<vo
   for (const [from, to] of pairs) {
     const isAwaited = and(eq(heldMoves.copyId, from), eq(heldMoves.isAccepted, false))
     await db.update(heldMoves).set({ copyId: to }).where(isAwaited)
+  }
+}
+
+/** The copies came back among my own lists, or the move was undone: my own log says it all, at once. */
+export async function releaseCopies(db: Db, copyIds: readonly string[]): Promise<void> {
+  if (!(await hasHeldMoves(db))) return
+  for (let start = 0; start < copyIds.length; start += IDS_PER_STATEMENT) {
+    const ids = copyIds.slice(start, start + IDS_PER_STATEMENT)
+    await db.delete(heldMoves).where(inArray(heldMoves.copyId, ids))
   }
 }
 

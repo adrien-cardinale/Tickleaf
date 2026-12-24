@@ -8,6 +8,7 @@ import { and, eq, isNull } from "@tickleaf/db/orm"
 import { labels } from "../labels"
 import { seedUpdateClock } from "../services/clock"
 import { createProject, listProjects, moveProject, undoProjectMove } from "../services/projects"
+import { createSection, listSections } from "../services/sections"
 import { createSubtask, createTask, listAllTasks, restoreTask, setFocus, updateTask } from "../services/tasks"
 import {
   answerLeftSpace,
@@ -419,6 +420,20 @@ describe("pendant l’attente", () => {
     expect(await heldOn(phone)).toBe(0)
     const pending = and(isNull(tasks.syncVersion), isNull(tasks.deletedAt))
     expect(await phone.db.select().from(tasks).where(pending)).toEqual([])
+  })
+
+  test("une section ajoutée sur l’autre appareil suit aussi, avec ses tâches", async () => {
+    const { id: sectionId } = await createSection(tablet.db, listId, "Frais")
+    await createTask(tablet.db, { title: "Beurre", due: null, projectId: listId, sectionId })
+    await syncAll(tablet, phone)
+    reconnect(phone)
+    await syncAll(phone, tablet)
+    for (const device of [phone, tablet]) {
+      const [section, ...others] = await listSections(device.db)
+      expect(others).toEqual([])
+      expect(section).toMatchObject({ name: "Frais", spaceId: space.id })
+      expect(await taskNamed(device, "Beurre")).toMatchObject({ sectionId: section?.id, spaceId: space.id })
+    }
   })
 
   test("une liste supprimée sur l’autre appareil n’y revient pas, et le groupe garde sa copie", async () => {
