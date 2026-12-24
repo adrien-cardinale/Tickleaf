@@ -7,20 +7,38 @@ import { isSameValue, type MergeableRow } from "@/lib/sync/sync-merge"
 import { justAfter, latestOf } from "@/lib/sync/sync-reminders"
 import { fieldsOf, latestUpdatedAt, PERSONAL_LOG, type SyncTableEntry, tablesOf } from "@/lib/sync/sync-tables"
 
-/** What an older version left: its database now, and as it was when it was last taken from. Both already migrated. */
-export type OlderDatabase = { now: Db; taken: Db | null }
+/**
+ * What an older version left: its database now, and as it was when it was last taken from. Both already migrated.
+ * `unreadable`: something was taken, but nothing says any more what it was.
+ */
+export type OlderDatabase = { now: Db; taken: Db | null | "unreadable" }
 
 async function rowsById(db: Db, { table }: SyncTableEntry): Promise<Map<string, MergeableRow>> {
   const rows = (await db.select().from(table)) as unknown as MergeableRow[]
   return new Map(rows.map((row) => [row.id, row]))
 }
 
-/** The row speaks only of the fields that changed: the others hold what the older version had not learnt. */
-function withoutUnchanged(row: MergeableRow, base: MergeableRow, fields: readonly string[]): MergeableRow | null {
-  const changed = fields.filter((field) => !isSameValue(row[field], base[field]))
-  if (changed.length === 0) return null
-  const clocks = Object.fromEntries(changed.map((field) => [field, clockOf(row, field)]))
+/** The row speaks only of these fields: the others hold what the older version had not learnt. */
+function speakingOf(row: MergeableRow, fields: readonly string[]): MergeableRow | null {
+  if (fields.length === 0) return null
+  const clocks = Object.fromEntries(fields.map((field) => [field, clockOf(row, field)]))
   return { ...row, clocks: { [DEFAULT_CLOCK]: NEVER, ...clocks } }
+}
+
+function changedSince(base: MergeableRow, row: MergeableRow, fields: readonly string[]): MergeableRow | null {
+  const changed = fields.filter((field) => !isSameValue(row[field], base[field]))
+  return speakingOf(row, changed)
+}
+
+/**
+ * Without knowing what was taken, a value that differs may be a change or only an old one, and the older version dates
+ * the row as a whole. Only the fields that never changed on their own since are open to it. No row of mine is ever
+ * erased here, only marked: one that is missing is new.
+ */
+function unsettledHere(row: MergeableRow, local: MergeableRow | undefined, fields: readonly string[]) {
+  if (!local) return row
+  const open = fields.filter((field) => local.clocks[field] === undefined && !isSameValue(row[field], local[field]))
+  return speakingOf(row, open)
 }
 
 async function findRow(db: Db, { table }: SyncTableEntry, id: string): Promise<MergeableRow | undefined> {
@@ -56,13 +74,14 @@ export async function takeOlderChanges(db: Db, { now, taken }: OlderDatabase): P
   let metDeleted = false
   for (const entry of tablesOf(PERSONAL_LOG)) {
     const fields = fieldsOf(entry, PERSONAL_LOG)
-    const known = taken ? await rowsById(taken, entry) : new Map<string, MergeableRow>()
+    const isLost = taken === "unreadable"
+    const known = taken ? await rowsById(isLost ? db : taken, entry) : new Map<string, MergeableRow>()
     for (const row of (await rowsById(now, entry)).values()) {
       const base = known.get(row.id)
-      const change = base ? withoutUnchanged(row, base, fields) : row
+      const change = isLost ? unsettledHere(row, base, fields) : base ? changedSince(base, row, fields) : row
       if (!change) continue
       const isAddedToGoneList = !base && row.deletedAt === null && goneLists.has(String(row.projectId))
-      if ((await takeRow(db, entry, change, base !== undefined)) || isAddedToGoneList) metDeleted = true
+      if ((await takeRow(db, entry, change, base !== undefined && !isLost)) || isAddedToGoneList) metDeleted = true
     }
   }
   return metDeleted
