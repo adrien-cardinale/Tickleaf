@@ -63,6 +63,13 @@ jobs:
           bunx tauri android build --apk --target x86_64
         working-directory: apps/desktop
 
+      - name: Check the version of the APK
+        run: |
+          aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)
+          for apk in apps/desktop/src-tauri/gen/android/app/build/outputs/apk/universal/release/*-unsigned.apk; do
+            bun apps/desktop/scripts/check-apk-version.ts "$aapt2" "$apk"
+          done
+
       - uses: actions/upload-artifact@v4
         with:
           name: tickleaf-android-emulator
@@ -73,7 +80,7 @@ jobs:
     name: Test on the emulator
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 110
     env:
       # Android 16 : le retour prédictif y est imposé aux apps qui visent cette version ou une suivante.
       SYSTEM_IMAGE: system-images;android-36;google_apis;x86_64

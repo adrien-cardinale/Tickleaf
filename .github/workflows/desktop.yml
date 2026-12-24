@@ -181,6 +181,12 @@ jobs:
           fi
           mv "$apk" "tickleaf_${GITHUB_REF_NAME#v}.apk"
 
+      # Une version ou un code faux ne se corrige plus une fois l'APK installé : Android refuse un code plus petit.
+      - name: Check the version of the APK
+        run: |
+          aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)
+          bun apps/desktop/scripts/check-apk-version.ts "$aapt2" "tickleaf_${GITHUB_REF_NAME#v}.apk"
+
       - uses: actions/upload-artifact@v4
         with:
           name: tickleaf-desktop-android

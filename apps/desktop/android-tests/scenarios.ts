@@ -1,3 +1,4 @@
+import { BACKUP_DONE, BACKUP_REFUSED, backUp, restoreBackup, stopBackups, useLocalBackups } from "./backup"
 import {
   APP,
   adb,
@@ -33,12 +34,15 @@ export type Scenario = { name: string; run: () => Promise<string | undefined> }
 export type Setup = {
   apk: string
   previousApk: string
-  /** 0.9.0 gave its reminders to Android without storing them. */
+  /** 0.9.0 gave its reminders to Android without storing them. It also let Google back everything up. */
   unstoredApk: string
   invitation: string
   deviceLink: string
   screenshots: string
 }
+
+/** `cancels`: it takes back the alarm of a completed task, which 0.9.0 did not. */
+type PublishedApp = { apk: string; cancels: boolean; screenshot: string }
 
 const ADD_TASK = "Add a task"
 const PAIRING_QUESTION = "Open this account on this device?"
@@ -47,7 +51,7 @@ const ANY_FIELD_OF_THE_TASK = /^Due date/
 const REMINDER_DELAY_MINUTES = 5
 // Time for three reminders, or for one and a restart of the phone.
 const REMINDERS_DELAY_MINUTES = 8
-// Time for three reminders in 0.9.0, whose ARM code the emulator translates, and for the upgrade.
+// Time for three reminders in a published version, whose ARM code the emulator translates, and for the upgrade.
 const UPGRADE_DELAY_MINUTES = 14
 // Without the "Alarms & reminders" permission, Android may hold an alarm for 75% of the wait, and at most one hour.
 const LONGEST_DELAY_SECONDS = REMINDER_DELAY_MINUTES * 60
@@ -139,6 +143,12 @@ async function alarmsOfTheApp(): Promise<string[]> {
 /** How late Android may ring, `0` for an exact alarm. */
 function windowOf(alarm: string): string | undefined {
   return alarm.match(/\bwindow=\+?(\w+)/)?.[1]
+}
+
+async function installedVersion(): Promise<string> {
+  const details = await shell(`dumpsys package ${APP}`)
+  const [name, code] = [/versionName=(\S+)/, /versionCode=(\d+)/].map((pattern) => details.match(pattern)?.[1])
+  return `${name} (code ${code})`
 }
 
 async function hasExactAlarm(): Promise<boolean> {
@@ -423,6 +433,15 @@ export function scenariosFor(setup: Setup): Scenario[] {
     return undefined
   }
 
+  /** Android refuses a package whose version code is lower than the installed one. */
+  async function upgrade(): Promise<string> {
+    const before = await installedVersion()
+    await adb("install", "-r", setup.apk)
+    const after = await installedVersion()
+    await launch()
+    return `${before} → ${after}`
+  }
+
   async function upgradeKeepsTheTasks() {
     const title = "Renew the passport"
     await shell(`pm uninstall ${APP} || true`)
@@ -433,20 +452,19 @@ export function scenariosFor(setup: Setup): Scenario[] {
     await addTask(title)
     await capture("10-previous-version")
     await forceStop()
-    await adb("install", "-r", setup.apk)
-    await launch()
+    const versions = await upgrade()
     await see(startsWith(title), 120)
     await tap(startsWith(title))
     await see(ANY_FIELD_OF_THE_TASK)
     await capture("10-after-upgrade")
-    return "both packages signed again with a throwaway key"
+    return `${versions}; both packages signed again with a throwaway key`
   }
 
   /** The new app must find the alarms that 0.9.0 left without a list. */
-  async function upgradeWithReminders() {
+  async function upgradeWithReminders({ apk, cancels, screenshot }: PublishedApp) {
     const [completed, removed, kept] = ["Renew the visa", "Renew the badge", "Renew the lease"] as const
     await shell(`pm uninstall ${APP} || true`)
-    await adb("install", setup.unstoredApk)
+    await adb("install", apk)
     await startWithExactReminders()
     const due = await minutesFromNow(UPGRADE_DELAY_MINUTES)
     for (const title of [completed, removed, kept]) {
@@ -454,23 +472,70 @@ export function scenariosFor(setup: Setup): Scenario[] {
       await remindAtTheDueTime(title)
       await closeTask()
     }
-    await waitForAlarms(3, "The three reminders of 0.9.0 do not have an alarm each")
+    await waitForAlarms(3, "The three reminders of the published version do not have an alarm each")
     await tap(`Complete: ${completed}`)
     await seeNoMore(startsWith(completed))
-    await Bun.sleep(5000)
+    if (cancels) await waitForAlarms(2, "The published version keeps the alarm of a completed task")
+    else await Bun.sleep(5000)
     const before = (await alarmsOfTheApp()).length
 
-    await adb("install", "-r", setup.apk)
-    await launch()
+    const versions = await upgrade()
     await see(startsWith(kept), 120)
     await waitForAlarms(2, "The task completed before the upgrade keeps its alarm")
     await chooseReminder(removed, "No reminder")
     await closeTask()
     await waitForAlarms(1, "The reminder removed after the upgrade keeps its alarm")
-    await capture("14-reminders-after-upgrade")
+    await capture(screenshot)
 
     const result = await onlyThisOneRings(kept, [completed, removed], due)
-    return `${before} alarms before the upgrade; the kept one ${result}`
+    return `${versions}; ${before} alarms before the upgrade; the kept one ${result}`
+  }
+
+  /** The backup reads what is written on the disk: the app must have left the screen. */
+  async function leaveTheApp(): Promise<void> {
+    await press("HOME")
+    await Bun.sleep(5000)
+  }
+
+  async function nothingReachesTheCloudBackup() {
+    const title = "Hide the presents"
+    await shell(`pm uninstall ${APP} || true`)
+    await adb("install", setup.unstoredApk)
+    await launchOnToday()
+    await addTask(title)
+    await useLocalBackups("cloud")
+    await leaveTheApp()
+    const old = await backUp()
+    check(old === BACKUP_DONE, `0.9.0 is not backed up, so this test would prove nothing: ${old}`)
+
+    const versions = await upgrade()
+    await see(startsWith(title), 120)
+    await leaveTheApp()
+    const result = await backUp()
+    check(result === BACKUP_REFUSED, `Android backs the app up: ${result}`)
+    await stopBackups()
+    return `${versions}; 0.9.0: “${old}”, then “${result}”`
+  }
+
+  async function directTransferKeepsTheTasks() {
+    const title = "Wrap the presents"
+    await shell(`pm uninstall ${APP} || true`)
+    await adb("install", setup.apk)
+    await launchOnToday()
+    await addTask(title)
+    await useLocalBackups("other phone")
+    await leaveTheApp()
+    const result = await backUp()
+    check(result === BACKUP_DONE, `Android does not transfer the app: ${result}`)
+
+    await shell(`pm uninstall ${APP}`)
+    await adb("install", setup.apk)
+    await restoreBackup()
+    await launch()
+    await see(startsWith(title), 120)
+    await capture("17-after-transfer")
+    await stopBackups()
+    return "simulated on one phone, with the local transport of Android"
   }
 
   return [
@@ -487,6 +552,17 @@ export function scenariosFor(setup: Setup): Scenario[] {
     { name: "Pairing link, accepted with the app closed", run: pairingLinkOpensTheAccount },
     { name: "Upgrade from the last release", run: upgradeKeepsTheTasks },
     { name: "Reminder after a restart, app not opened", run: reminderAfterARestart },
-    { name: "Upgrade from 0.9.0, with reminders set there", run: upgradeWithReminders },
+    {
+      name: "Upgrade from 0.9.0, with reminders set there",
+      run: () =>
+        upgradeWithReminders({ apk: setup.unstoredApk, cancels: false, screenshot: "14-reminders-after-upgrade" }),
+    },
+    {
+      name: "Upgrade from the last release, with reminders set there",
+      run: () =>
+        upgradeWithReminders({ apk: setup.previousApk, cancels: true, screenshot: "15-reminders-after-upgrade" }),
+    },
+    { name: "Nothing in the backup of Google, tasks kept by the upgrade", run: nothingReachesTheCloudBackup },
+    { name: "Direct transfer to a new phone", run: directTransferKeepsTheTasks },
   ]
 }

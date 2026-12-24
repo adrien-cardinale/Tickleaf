@@ -17,7 +17,7 @@
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../app/">Open the app</a>
 <a class="lang" href="../fr/docs/encryption.html" hreflang="fr" lang="fr" data-lang="fr" title="Lire en français">FR</a><button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
-<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html">Tasks and projects</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="accounts.html">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html">Desktop and Android apps</a></li><li><a href="encryption.html" aria-current="page">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html">Tasks and projects</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="sharing.html">Shared lists</a></li><li><a href="accounts.html">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html">Desktop and Android apps</a></li><li><a href="encryption.html" aria-current="page">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
 <main class="prose"><h1>Encryption and sync</h1>
 <p>Each device keeps its own SQLite database with all your tasks. The server only relays encrypted blobs and never sees anything in clear text.</p>
 <h2>Keys</h2>
@@ -32,11 +32,21 @@
 <p>The server is a blind, ordered log. Clients do the merging.</p>
 <ol><li><strong>Pull</strong>: the client reads the log from its cursor, decrypts each entry and applies its rows. An unreadable entry stops the sync without moving the cursor.</li>
 <li><strong>Push</strong>: local changes not yet sent go out in batches of 200, each sealed and appended to the log.</li>
-<li><strong>Conflicts</strong>: the most recent change wins. Deletions are soft, so they reach every device.</li>
+<li><strong>Conflicts</strong>: each field keeps its most recent change. Two devices that change the title and the date of the same task keep both. Deletions are soft, so they reach every device.</li>
 <li><strong>Compaction</strong>: when the log passes half of the quota and is mostly obsolete, a client replaces it with a snapshot of the current data.</li></ol>
 <p>If the server loses its data, the clients detect it and send back what is missing.</p>
-<p>Sync runs at startup, every 5 minutes, 5 seconds after each change, as soon as the app moves to the background, when it comes back to the foreground, when the network comes back, and on demand. To sync now, choose <strong>Sync now</strong> in the account menu at the bottom of the sidebar, or in <strong>Settings › Sync</strong>.</p>
+<p>While the app is on the screen, it learns of a change within seconds. Sync also runs at startup, every 5 minutes, 5 seconds after each change, as soon as the app moves to the background, when it comes back to the foreground, when the network comes back, and on demand. To sync now, choose <strong>Sync now</strong> in the account menu at the bottom of the sidebar, or in <strong>Settings › Sync</strong>.</p>
 <p>The account block shows the sync status, for example <strong>Up to date</strong>, <strong>Offline</strong> or the number of changes waiting. On a phone, the top bar shows it.</p>
+<h2 id="files">Files</h2>
+<p>An attached file is cut into chunks of 2 MiB, each encrypted with the key of the account. The server sees a random id, the number of chunks and a rounded size. It never sees the name or the type. A chunk that was altered or swapped is refused.</p>
+<h2 id="sharing">Shared lists</h2>
+<p>Each group has its own random key and its own log on the server. Your master key is never shared.</p>
+<ul><li>The key of the group travels in the invitation, encrypted with a secret that is in the link after the <code>#</code>. A browser never sends this part to the server.</li>
+<li>Removing a person creates a new key for the others. That person cannot read what follows, but keeps what they already received.</li>
+<li>All the members have the same rights. A member can read, change or delete everything in the group.</li>
+<li>The server sees the logs of the groups and of the invitations, the size and the time of each request, and its IP address. It can guess which accounts belong together.</li></ul>
+<p>The <a href="https://github.com/adrien-cardinale/Tickleaf#shared-lists">README</a> gives the details and the known limits.</p>
+<h2>Versions</h2>
 <p>Update every device to the same version. An entry written by a newer version stops the sync and asks you to update the app.</p>
 <nav class="pager"><a href="apps.html">← Desktop and Android apps</a><a href="api.html">Relay API →</a></nav></main></div>
 <footer class="foot"><div class="wrap">Tickleaf is a personal project. <a href="https://github.com/adrien-cardinale/Tickleaf">Source on GitHub</a>.</div></footer>

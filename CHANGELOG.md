@@ -4,6 +4,60 @@ All notable changes to Tickleaf are documented here. The format follows [Keep a 
 
 The section matching the released version is attached automatically as the GitHub release notes.
 
+## [0.10.0] - 2026-12-24
+
+### Before you update
+
+- Update the relay first, then every device. Once a device runs 0.10.0, those on an older version stop syncing and ask for the update. Their tasks stay on them.
+
+### Added
+
+- Share lists. Open a project, tap **Share**, name the group and send the invitation link, or show its QR code. Whoever opens it gives a first name and joins, with no email address or password. A group can share several lists, and everyone sees a change within seconds. The relay only sees encrypted data. Sharing needs a relay.
+- In a shared list, a task can be assigned to someone, and it says who added it and who completed it. Your reminders, your focus and your places stay yours alone.
+- Someone who already had their own copy of a shared list can bring the two together in one tap, without duplicates, then undo it. Tickleaf asks when it is not sure that two tasks are the same.
+- **Settings › Shared lists** shows your groups. You can remove a person, turn off a link, stop sharing a list or leave the group.
+- Attach files to a task, up to 100 MB each. They are encrypted before they leave the device. Images show a preview.
+- Labels: type `@label` or `@"two words"` in quick add, or use the **Labels** field. Each label has its view in the sidebar.
+- Links on a task. The real address shows next to a title that looks like another one.
+- More repeats: several days of the week, the first Monday or the last Friday of the month, an end date or a number of times. Quick add understands them, for example `every monday and thursday until 3 march`.
+- 38 new languages, 40 with English and French. Arabic, Hebrew, Persian and Urdu read from right to left. **No native speaker has reviewed these translations yet**, so expect mistakes. In the new languages, quick add understands English words, and dates in numbers such as `24/12`.
+- The page of an invitation can open the installed app.
+
+### Changed
+
+- Android: your tasks and keys no longer go to the Google backup. If you do not synchronize, export your tasks before you change phones. A backup made by an earlier version can stay in your Google account until you delete it there.
+- Two devices that change different fields of the same task keep both changes. Before, the last change replaced the whole task.
+- Changes from your other devices arrive within seconds while the app is on the screen, instead of at the next synchronization.
+- The first screen is simpler: **Start using Tickleaf** or **I already have a key**.
+- The CSV export has three more columns: labels, links and the person a task is assigned to.
+- The MCP server can set the labels and the links of a new task.
+- Android shows the real version number of the app. Every earlier version said 1.0.
+- Relay: files count in `MAX_USER_BYTES`. With `ALLOW_SIGNUP=false`, existing accounts can still share lists and invite. A reverse proxy must let a request stay silent for 25 seconds. The database is copied to `relay.db.backup-v1` before the migration.
+
+### Fixed
+
+- Android: removing an account from the device or switching accounts also clears its arrival alerts.
+
+### Security
+
+- A title that starts like a formula is no longer run by the spreadsheet that opens the CSV export.
+
+## [0.9.1] - 2026-12-24
+
+This release only changes the Android app, mostly its reminders.
+
+### Added
+
+- Since Android 12, ringing at the exact time needs the **Alarms & reminders** permission, which recent versions leave off. Without it, a reminder can come up to an hour late. The app explains it once, with the first reminder, and **Settings › Reminders at the exact time** shows whether it is on and opens the Android settings.
+
+### Fixed
+
+- A reminder that was removed no longer rings, nor does the one of a completed or deleted task. This includes reminders set with an earlier version, once their account has been opened after the update.
+- Reminders still ring after the phone restarts.
+- The first reminder is set as soon as the notification permission is given.
+- **Settings › This account › Remove from this device** also cancels the reminders of the account, and switching accounts cancels those of the previous one.
+- Closing the app from the recent apps could now and then be reported by Android as a crash. The app now leaves in a way that avoids it.
+
 ## [0.9.0] - 2026-12-23
 
 ### Added

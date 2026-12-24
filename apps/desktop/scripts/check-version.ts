@@ -4,7 +4,7 @@ const root = new URL("../", import.meta.url)
 const read = (path: string) => readFileSync(new URL(path, root), "utf8")
 
 // tauri.conf.json ne déclare pas de version : Tauri la lit dans Cargo.toml, une source de vérité de moins.
-// Sur iOS, la CLI ne regarde pas Cargo.toml : tauri.ios.conf.json renvoie à package.json.
+// Sur Android et iOS, la CLI ne regarde pas Cargo.toml : tauri.{android,ios}.conf.json renvoient à package.json.
 const packageJson = JSON.parse(read("package.json")).version
 const packageSection =
   read("src-tauri/Cargo.toml")

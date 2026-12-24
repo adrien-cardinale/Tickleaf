@@ -17,13 +17,13 @@
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Télécharger</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../../app/">Ouvrir l’app</a>
 <a class="lang" href="../../docs/tasks.html" hreflang="en" lang="en" data-lang="en" title="Read in English">EN</a><button id="theme" type="button" aria-label="Changer de thème">◐</button></nav></div></header>
-<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html" aria-current="page">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html">Rappels</a></li><li><a href="accounts.html">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html" aria-current="page">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html">Rappels</a></li><li><a href="sharing.html">Listes partagées</a></li><li><a href="accounts.html">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
 <main class="prose"><h1>Tâches et projets</h1>
-<p>Une tâche se trouve dans la boîte de réception ou dans un projet. Un projet peut se diviser en sections. Chaque tâche a un titre, une description, des sous-tâches, une échéance avec une heure facultative, et une priorité. Elle peut aussi se répéter, déclencher un <a href="reminders.html">rappel</a>, porter un <a href="places.html">lieu</a> et être en <a href="focus.html">focus</a> pour aujourd’hui.</p>
+<p>Une tâche se trouve dans la boîte de réception ou dans un projet. Un projet peut se diviser en sections. Chaque tâche a un titre, une description, des sous-tâches, une échéance avec une heure facultative, et une priorité. Elle peut aussi se répéter, porter des étiquettes, des liens et des fichiers, déclencher un <a href="reminders.html">rappel</a>, porter un <a href="places.html">lieu</a> et être en <a href="focus.html">focus</a> pour aujourd’hui.</p>
 <h2 id="quick-add">Saisie rapide</h2>
 <p>Le champ en haut de la plupart des vues ajoute une tâche. Appuyez sur <kbd>/</kbd> n’importe où pour y aller. Tickleaf lit dans la phrase la date, l’heure, la répétition, la priorité, le projet et le focus, puis les retire du titre.</p>
-<p>Des étiquettes sous le champ rappellent la syntaxe&nbsp;: <code>demain</code>, <code>à 14h</code>, <code>chaque lundi</code>, <code>!focus</code>, <code>p1…p4</code>, <code>#Projet</code>. Sur un téléphone, le bouton <strong>+</strong> ouvre le champ&nbsp;: voir <a href="#phone">Sur un téléphone</a>.</p>
-<p>La saisie rapide suit la langue de l’app. En anglais, elle lit les mots anglais, par exemple <code>tomorrow at 2pm</code>. Les dates numériques comme <code>24.12</code> ne fonctionnent qu’en français.</p>
+<p>Des étiquettes sous le champ rappellent la syntaxe&nbsp;: <code>demain</code>, <code>à 14h</code>, <code>chaque lundi</code>, <code>!focus</code>, <code>p1…p4</code>, <code>#Projet</code>, <code>@étiquette</code>. Sur un téléphone, le bouton <strong>+</strong> ouvre le champ&nbsp;: voir <a href="#phone">Sur un téléphone</a>.</p>
+<p>La saisie rapide suit la langue de l’app en français et en anglais. En anglais et dans les autres langues, elle lit les mots anglais, par exemple <code>tomorrow at 2pm</code>. Les dates numériques comme <code>24/12</code> fonctionnent dans toutes les langues sauf l’anglais, avec le jour et le mois dans l’ordre habituel de la langue.</p>
 <table><thead><tr><th>Saisie</th><th>Résultat</th></tr></thead><tbody>
 <tr><td><code>aujourd'hui</code>, <code>demain</code>, <code>après-demain</code></td><td>Échéance aujourd’hui, demain ou après-demain.</td></tr>
 <tr><td><code>lundi</code> … <code>dimanche</code></td><td>Échéance le prochain jour de ce nom.</td></tr>
@@ -33,7 +33,9 @@
 <tr><td><code>tous les jours</code>, <code>chaque semaine</code>, <code>tous les mois</code>, <code>chaque année</code></td><td>Se répète à partir d’aujourd’hui.</td></tr>
 <tr><td><code>tous les 3 jours</code>, <code>toutes les 2 semaines</code></td><td>Se répète avec cet intervalle.</td></tr>
 <tr><td><code>tous les jours ouvrés</code></td><td>Se répète du lundi au vendredi.</td></tr>
-<tr><td><code>chaque lundi</code>, <code>tous les vendredis</code></td><td>Se répète chaque semaine ce jour-là.</td></tr>
+<tr><td><code>chaque lundi</code>, <code>chaque lundi et jeudi</code></td><td>Se répète chaque semaine ces jours-là.</td></tr>
+<tr><td><code>chaque premier lundi</code>, <code>chaque dernier vendredi</code></td><td>Se répète chaque mois ce jour-là.</td></tr>
+<tr><td><code>tous les jours jusqu’au 3 mars</code>, <code>chaque lundi pour 6 fois</code></td><td>Se répète, puis s’arrête.</td></tr>
 <tr><td><code>p1</code> … <code>p4</code>, ou <code>!1</code> … <code>!4</code></td><td>Priorité, d’urgente à basse. Par défaut&nbsp;: <code>p4</code>.</td></tr>
 <tr><td><code>#Projet</code></td><td>Range la tâche dans ce projet.</td></tr>
 <tr><td><code>@focus</code> ou <code>!focus</code></td><td>Met la tâche en <a href="focus.html">focus</a> pour aujourd’hui.</td></tr>
@@ -54,6 +56,8 @@
 <li>L’heure d’échéance reste la même. Un rappel garde son délai avant l’heure d’échéance&nbsp;: voir <a href="reminders.html#moves">Rappels</a>.</li>
 <li>La prochaine occurrence démarre hors du focus.</li>
 <li><strong>Annuler</strong> dans la notification remet la date précédente.</li>
+<li><strong>Personnaliser…</strong>, dans le champ <strong>Répétition</strong>, choisit les jours de la semaine, un jour du mois comme le dernier vendredi, et une fin&nbsp;: une date ou un nombre de fois.</li>
+<li>Terminer la dernière occurrence termine la tâche pour de bon. Les occurrences manquées pendant que la tâche était en retard comptent dans le nombre de fois.</li>
 <li>Pour arrêter la répétition, choisissez <strong>Ne se répète pas</strong> dans le détail de la tâche.</li></ul>
 <h2 id="subtasks">Sous-tâches</h2>
 <p>Le champ <strong>Sous-tâches</strong> du détail de la tâche découpe une tâche en étapes. Tapez une étape et appuyez sur <kbd>Entrée</kbd>.</p>
@@ -63,6 +67,18 @@
 <li>Terminer la tâche termine ses sous-tâches ouvertes. Supprimer la tâche supprime ses sous-tâches. <strong>Annuler</strong> rétablit les deux.</li>
 <li>Quand une tâche récurrente passe à sa prochaine occurrence, ses sous-tâches sont rouvertes.</li>
 <li>L’export CSV liste les sous-tâches avec le titre de leur tâche parente.</li></ul>
+<h2 id="labels">Étiquettes</h2>
+<p>Une étiquette regroupe des tâches de plusieurs projets. Ajoutez-en une dans le champ <strong>Étiquettes</strong> du détail de la tâche, dans le menu de la tâche, ou avec <code>@étiquette</code> dans la saisie rapide.</p>
+<ul><li>La barre latérale liste les étiquettes des tâches ouvertes. Cliquez sur l’une d’elles pour voir ses tâches.</li>
+<li>Tapez <code>@étiquette</code> dans le champ de recherche pour filtrer la vue ouverte.</li></ul>
+<h2 id="links">Liens</h2>
+<p>Le champ <strong>Liens</strong> garde les adresses web d’une tâche. Quand le titre d’un lien ressemble à une autre adresse, Tickleaf affiche la vraie à côté. Un lien d’un type inconnu s’affiche mais ne s’ouvre pas.</p>
+<h2 id="files">Fichiers</h2>
+<p><strong>Ajouter un fichier</strong> joint une photo ou un document à une tâche, jusqu’à 100 Mo. Tickleaf le chiffre avant qu’il ne quitte l’appareil.</p>
+<ul><li>Une image s’ouvre dans l’app. Tout fichier peut s’enregistrer sur l’appareil.</li>
+<li>Les fichiers de plus de 1 Mo sont téléchargés quand vous les ouvrez.</li>
+<li>Un fichier supprimé reste une semaine sur le serveur, puis disparaît.</li>
+<li>Les fichiers demandent un serveur en version 0.10.0 ou plus récente. Avant, ils restent sur l’appareil où vous les avez ajoutés.</li></ul>
 <h2 id="views">Vues</h2>
 <p>La barre latérale liste les vues dans cet ordre, chacune avec un compteur.</p>
 <figure class="shot">
@@ -99,7 +115,7 @@
 <li>L’étoile à droite met la tâche en focus pour aujourd’hui, ou la retire du focus.</li>
 <li>Sous le titre, une ligne affiche l’échéance et l’heure, le nom du lieu, l’avancement des sous-tâches et le projet. La première ligne de la description suit.</li>
 <li>Faites un clic droit sur une tâche pour ouvrir son menu. Sur un écran tactile, appuyez longuement sur la tâche.</li></ul>
-<p>Le menu de la tâche contient <strong>Sélectionner</strong>, <strong>Ouvrir</strong>, <strong>Terminer</strong> ou <strong>Rouvrir</strong>, <strong>Mettre en focus</strong> ou <strong>Retirer du focus</strong>, <strong>Échéance</strong>, <strong>Priorité</strong>, <strong>Projet</strong> et <strong>Supprimer</strong>.</p>
+<p>Le menu de la tâche contient <strong>Sélectionner</strong>, <strong>Ouvrir</strong>, <strong>Terminer</strong> ou <strong>Rouvrir</strong>, <strong>Mettre en focus</strong> ou <strong>Retirer du focus</strong>, <strong>Échéance</strong>, <strong>Priorité</strong>, <strong>Projet</strong>, <strong>Répétition</strong>, <strong>Étiquettes</strong> et <strong>Supprimer</strong>.</p>
 <ul><li><strong>Échéance</strong> fixe l’échéance à <strong>Aujourd’hui</strong> ou <strong>Demain</strong>, ou la retire avec <strong>Sans échéance</strong>.</li>
 <li><strong>Projet</strong> déplace la tâche vers un autre projet ou vers la <strong>Boîte de réception</strong>.</li>
 <li>Quand la tâche fait partie de la sélection, le menu agit sur toute la sélection.</li></ul>
@@ -155,6 +171,8 @@
 <li><strong>Heure</strong>, dès que la tâche a une échéance&nbsp;: voir <a href="#due-time">Heure d’échéance</a>.</li>
 <li><strong>Rappel</strong>, dès que la tâche a une heure d’échéance&nbsp;: voir <a href="reminders.html">Rappels</a>.</li>
 <li><strong>Répétition</strong>&nbsp;: voir <a href="#recurring">Tâches récurrentes</a>.</li>
+<li><strong>Assignée à</strong>, dans une <a href="sharing.html">liste partagée</a>.</li>
+<li><strong>Étiquettes</strong>, <strong>Liens</strong> et <strong>Fichiers</strong>&nbsp;: voir <a href="#labels">Étiquettes</a>, <a href="#links">Liens</a> et <a href="#files">Fichiers</a>.</li>
 <li><strong>Lieu</strong>&nbsp;: voir <a href="places.html">Lieux</a>.</li>
 <li><strong>Projet</strong>, et <strong>Section</strong> quand le projet a des sections.</li></ul>
 <p>L’icône de corbeille dans l’en-tête supprime la tâche.</p>

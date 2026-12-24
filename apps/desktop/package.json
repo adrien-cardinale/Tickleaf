@@ -1,6 +1,6 @@
 {
   "name": "@tickleaf/desktop",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,7 @@
     "ios:dev": "bunx tauri ios dev",
     "ios:build": "bunx tauri ios build",
     "typecheck": "tsc -p android-tests/tsconfig.json",
-    "test": "bun test android-tests",
+    "test": "bun test android-tests scripts",
     "icon": "bunx tauri icon src-tauri/icons/icon.png"
   },
   "devDependencies": {

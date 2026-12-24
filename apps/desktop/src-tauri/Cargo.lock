@@ -4350,7 +4350,7 @@ dependencies = [
 
 [[package]]
 name = "tickleaf-desktop"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "http-body-util",
  "hyper",

@@ -13,9 +13,9 @@ Task app inspired by Todoist. Local-first: data lives in the browser, the app in
 
 ## Languages
 
-The interface exists in French, English, German and Arabic, and is ready for 36 more languages, right-to-left ones included. **Settings › Language** switches between them, and the app reloads in the chosen language. The choice is stored per device. Without a choice, the app takes the first language of the system that it knows, English otherwise. Only the texts of that language are downloaded and kept offline. Dates, times, numbers and the first day of the week follow the region of the device.
+The interface exists in 40 languages, right-to-left ones included. No native speaker has reviewed the 38 translations other than French and English yet. **Settings › Language** switches between them, and the app reloads in the chosen language. The choice is stored per device. Without a choice, the app takes the first language of the system that it knows, English otherwise. Only the texts of that language are downloaded and kept offline. Dates, times, numbers and the first day of the week follow the region of the device.
 
-Quick add reads French in the French interface (`demain à 14h`) and English in the others (`tomorrow at 2pm`), where dates and times in numbers work too (`24.12. 14:30`). The CSV export uses the column names of the active language.
+Quick add reads French in the French interface (`demain à 14h`) and English in the others (`tomorrow at 2pm`). All of them but English also read dates in numbers, in the usual order of the language (`24/12 14:30`). The CSV export uses the column names of the active language.
 
 The public site under `site/` comes in both languages too: English at the root, French under `site/fr/`, with a language switch in the header.
 
@@ -70,7 +70,9 @@ Building needs Rust, plus the Android SDK, NDK and a JDK for Android. The apps a
 
 ### Android
 
-The `android.yml` workflow builds the app unsigned, signs it with a throwaway key and drives it on an Android 16 emulator with `apps/desktop/android-tests`. It also installs it over the last release, signed again with the same key, to check that an upgrade keeps the tasks.
+The `android.yml` workflow builds the app unsigned, signs it with a throwaway key and drives it on an Android 16 emulator with `apps/desktop/android-tests`. It also installs it over the last release and over 0.9.0, signed again with the same key, to check that an upgrade keeps the tasks and their reminders, and that nothing reaches the Google backup.
+
+The app keeps its data out of the Google backup: `android:allowBackup` is off, and `data_extraction_rules.xml` excludes everything from the cloud. Since Android 12, the direct transfer from an old phone to a new one ignores the first setting and copies the app. Before Android 12, that setting stops the direct transfer too. Someone who does not synchronize must therefore export their tasks before changing phones. The CSV export is for reading: Tickleaf does not import it.
 
 ### iOS
 
@@ -325,7 +327,7 @@ Each task can be put in focus for the current day, from the star on its row, the
 
 ## Reminders
 
-The task detail sets a reminder at the due time or a delay before it, so it needs a due time. The reminder is still stored as an instant (`reminderAt`); `packages/core/src/reminders.ts` derives the delay from it and moves it when the due date or time moves. Clearing the due date or time keeps the reminder where it is. The desktop and mobile apps show a notification at that time; the web build stores the reminder but never rings. On the desktop, the reminder only rings while the app is open. On Android and iOS, the system schedules it, so it rings with the app closed. Since Android 12, ringing at the exact time needs the “Alarms & reminders” permission, off by default on recent versions: without it, Android can ring up to an hour late. The app explains it once, with the first reminder, and keeps the switch in its settings. iOS keeps 64 scheduled notifications per app: Tickleaf gives it the next 64 reminders and refreshes them each time it opens.
+The task detail sets a reminder at the due time or a delay before it, so it needs a due time. The reminder is still stored as an instant (`reminderAt`); `packages/core/src/reminders.ts` derives the delay from it and moves it when the due date or time moves. Clearing the due date or time keeps the reminder where it is. The desktop and mobile apps show a notification at that time; the web build stores the reminder but never rings. On the desktop, the reminder only rings while the app is open. On Android and iOS, the system schedules it, so it rings with the app closed, even after a restart of the phone. Since Android 12, ringing at the exact time needs the “Alarms & reminders” permission, off by default on recent versions: without it, Android can ring up to an hour late. The app explains it once, with the first reminder, and keeps the switch in its settings. iOS keeps 64 scheduled notifications per app: Tickleaf gives it the next 64 reminders and refreshes them each time it opens.
 
 ## Places
 

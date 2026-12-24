@@ -17,7 +17,7 @@
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Télécharger</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../../app/">Ouvrir l’app</a>
 <a class="lang" href="../../docs/encryption.html" hreflang="en" lang="en" data-lang="en" title="Read in English">EN</a><button id="theme" type="button" aria-label="Changer de thème">◐</button></nav></div></header>
-<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html">Rappels</a></li><li><a href="accounts.html">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html" aria-current="page">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html">Rappels</a></li><li><a href="sharing.html">Listes partagées</a></li><li><a href="accounts.html">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html" aria-current="page">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
 <main class="prose"><h1>Chiffrement et synchronisation</h1>
 <p>Chaque appareil garde sa propre base SQLite avec toutes vos tâches. Le serveur relaie seulement des blocs chiffrés et ne voit jamais rien en clair.</p>
 <h2>Clés</h2>
@@ -32,11 +32,21 @@
 <p>Le serveur est un journal ordonné et aveugle. Les clients font la fusion.</p>
 <ol><li><strong>Réception</strong>&nbsp;: le client lit le journal depuis son curseur, déchiffre chaque entrée et applique ses lignes. Une entrée illisible arrête la synchronisation sans avancer le curseur.</li>
 <li><strong>Envoi</strong>&nbsp;: les modifications locales pas encore envoyées partent par lots de 200, chacune scellée et ajoutée au journal.</li>
-<li><strong>Conflits</strong>&nbsp;: la modification la plus récente l’emporte. Les suppressions sont logiques&nbsp;: elles atteignent donc chaque appareil.</li>
+<li><strong>Conflits</strong>&nbsp;: chaque champ garde sa modification la plus récente. Deux appareils qui changent le titre et la date d’une même tâche gardent les deux changements. Les suppressions sont logiques&nbsp;: elles atteignent donc chaque appareil.</li>
 <li><strong>Compactage</strong>&nbsp;: quand le journal dépasse la moitié du quota et contient surtout des données périmées, un client le remplace par une copie des données actuelles.</li></ol>
 <p>Si le serveur perd ses données, les clients le détectent et renvoient ce qui manque.</p>
-<p>La synchronisation se lance au démarrage, toutes les 5 minutes, 5 secondes après chaque modification, dès que l’app passe en arrière-plan, quand elle revient au premier plan, quand le réseau revient, et à la demande. Pour synchroniser tout de suite, choisissez <strong>Synchroniser</strong> dans le menu du compte en bas de la barre latérale, ou dans <strong>Paramètres › Synchronisation</strong>.</p>
+<p>Quand l’app est à l’écran, elle apprend un changement en quelques secondes. La synchronisation se lance aussi au démarrage, toutes les 5 minutes, 5 secondes après chaque modification, dès que l’app passe en arrière-plan, quand elle revient au premier plan, quand le réseau revient, et à la demande. Pour synchroniser tout de suite, choisissez <strong>Synchroniser</strong> dans le menu du compte en bas de la barre latérale, ou dans <strong>Paramètres › Synchronisation</strong>.</p>
 <p>Le bloc du compte affiche l’état de la synchronisation, par exemple <strong>À jour</strong>, <strong>Hors ligne</strong> ou le nombre de modifications en attente. Sur un téléphone, la barre du haut l’affiche.</p>
+<h2 id="files">Fichiers</h2>
+<p>Un fichier joint est découpé en morceaux de 2 Mio, chacun chiffré avec la clé du compte. Le serveur voit un identifiant aléatoire, le nombre de morceaux et une taille arrondie. Il ne voit jamais le nom ni le type. Un morceau modifié ou échangé est refusé.</p>
+<h2 id="sharing">Listes partagées</h2>
+<p>Chaque groupe a sa propre clé aléatoire et son propre journal sur le serveur. Votre clé maîtresse n’est jamais partagée.</p>
+<ul><li>La clé du groupe voyage dans l’invitation, chiffrée avec un secret placé dans le lien après le <code>#</code>. Un navigateur n’envoie jamais cette partie au serveur.</li>
+<li>Retirer une personne crée une nouvelle clé pour les autres. Cette personne ne peut pas lire la suite, mais garde ce qu’elle a déjà reçu.</li>
+<li>Tous les membres ont les mêmes droits. Un membre peut lire, modifier ou supprimer tout ce qui est dans le groupe.</li>
+<li>Le serveur voit les journaux des groupes et des invitations, la taille et l’heure de chaque requête, et son adresse IP. Il peut deviner quels comptes vont ensemble.</li></ul>
+<p>Le <a href="https://github.com/adrien-cardinale/Tickleaf#shared-lists">README</a> (en anglais) donne les détails et les limites connues.</p>
+<h2>Versions</h2>
 <p>Mettez tous vos appareils à la même version. Une entrée écrite par une version plus récente arrête la synchronisation et vous demande de mettre l’app à jour.</p>
 <nav class="pager"><a href="apps.html">← Apps ordinateur et Android</a><a href="api.html">API du relais →</a></nav></main></div>
 <footer class="foot"><div class="wrap">Tickleaf est un projet personnel. <a href="https://github.com/adrien-cardinale/Tickleaf">Code source sur GitHub</a>.</div></footer>

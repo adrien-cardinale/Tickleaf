@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shared lists — Tickleaf docs</title>
+<meta name="description" content="Shared lists">
+<link rel="alternate" hreflang="en" href="https://adrien-cardinale.github.io/Tickleaf/docs/sharing.html">
+<link rel="alternate" hreflang="fr" href="https://adrien-cardinale.github.io/Tickleaf/fr/docs/sharing.html">
+<link rel="alternate" hreflang="x-default" href="https://adrien-cardinale.github.io/Tickleaf/docs/sharing.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
+<nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../app/">Open the app</a>
+<a class="lang" href="../fr/docs/sharing.html" hreflang="fr" lang="fr" data-lang="fr" title="Lire en français">FR</a><button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html">Tasks and projects</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="sharing.html" aria-current="page">Shared lists</a></li><li><a href="accounts.html">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html">Desktop and Android apps</a></li><li><a href="encryption.html">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
+<main class="prose"><h1>Shared lists</h1>
+<p>Share a project with your family, your flatmates or your team. The people in a group see the same lists and change them together. The server relays the changes without being able to read them.</p>
+<div class="note">Sharing needs a <a href="self-hosting.html">sync server</a>, in version 0.10.0 or later. Update every device too.</div>
+<h2 id="share">Share a list</h2>
+<ol><li>Open the project and choose <strong>Share</strong> under its title, or in its menu.</li>
+<li>Choose a group, or create one with a name and your first name. The others will see this name.</li>
+<li>Send the invitation link, or choose <strong>Show a QR code</strong>.</li></ol>
+<p>Subprojects are shared with their project. One group can share several lists: a single link gives them all. The <strong>Inbox</strong> is never shared: put its tasks in a list first.</p>
+<div class="note"><strong>Anyone who has the link can join.</strong> Only send it to people you trust. A link is valid for 7 days by default, 90 at most. <strong>Turn off</strong> stops it earlier.</div>
+<h2 id="join">Join a group</h2>
+<ul><li>Open the link, type your first name and choose <strong>Join</strong>. It takes no email address and no password. Someone new to Tickleaf gets an account at the same time. The app then reminds them to write down their recovery key: without it, lost tasks do not come back.</li>
+<li>In the app, <strong>Settings › Shared lists › I received a link</strong> opens a link you paste.</li></ul>
+<h2 id="shared">What the group sees</h2>
+<ul><li>Everyone can add, change, complete and delete the tasks of the shared lists. All the members have the same rights.</li>
+<li><strong>Assigned to</strong> in the task detail names the person in charge. The detail also says who added the task and who completed it.</li>
+<li>Your reminders, your focus, your places and your other lists stay yours alone.</li>
+<li>When two people change different fields of the same task, both changes stay.</li>
+<li>Changes arrive within seconds while the app is open. Offline, they leave when the connection is back.</li></ul>
+<h2 id="merge">Bring two copies together</h2>
+<p>When you join a list you already had on your side, Tickleaf offers to <strong>bring them together</strong>. The tasks that are the same become one, and the others are added. When it is not sure, it asks <strong>Is it the same task?</strong></p>
+<p>The others then see your notes and changes. <strong>Undo</strong> gives your list back, and <strong>Keep both</strong> leaves the two lists as they are.</p>
+<h2 id="manage">Manage a group</h2>
+<p><strong>Settings › Shared lists</strong> lists your groups. <strong>Manage</strong> shows the people, the lists and the links.</p>
+<ul><li><strong>Remove</strong> takes someone out of the group. They receive nothing new, but keep what their device already received. The links already sent stop working.</li>
+<li><strong>Stop sharing this list</strong> gives the list back to you alone. It disappears for the others.</li>
+<li><strong>Leave the group</strong> removes its lists from your devices. The others keep them.</li>
+<li>If someone removes you, Tickleaf asks whether you keep a copy of the lists or erase them.</li></ul>
+<h2 id="privacy">What the server learns</h2>
+<p>Each group has its own random key. The server never sees the names, the lists or the tasks. It does see that a group exists, when its devices connect, how much they write and from which addresses. See <a href="encryption.html#sharing">Encryption and sync</a>.</p>
+<nav class="pager"><a href="reminders.html">← Reminders</a><a href="accounts.html">Accounts and devices →</a></nav></main></div>
+<footer class="foot"><div class="wrap">Tickleaf is a personal project. <a href="https://github.com/adrien-cardinale/Tickleaf">Source on GitHub</a>.</div></footer>
+<script src="../site.js"></script>
+</body></html>

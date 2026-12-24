@@ -17,7 +17,7 @@
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Télécharger</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../../app/">Ouvrir l’app</a>
 <a class="lang" href="../../docs/reminders.html" hreflang="en" lang="en" data-lang="en" title="Read in English">EN</a><button id="theme" type="button" aria-label="Changer de thème">◐</button></nav></div></header>
-<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html" aria-current="page">Rappels</a></li><li><a href="accounts.html">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Premiers pas</a></li><li><a href="tasks.html">Tâches et projets</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Lieux</a></li><li><a href="reminders.html" aria-current="page">Rappels</a></li><li><a href="sharing.html">Listes partagées</a></li><li><a href="accounts.html">Comptes et appareils</a></li><li><a href="self-hosting.html">Auto-hébergement</a></li><li><a href="apps.html">Apps ordinateur et Android</a></li><li><a href="encryption.html">Chiffrement et synchronisation</a></li><li><a href="api.html">API du relais</a></li></ul></aside>
 <main class="prose"><h1>Rappels</h1>
 <p>Un rappel déclenche une notification avant l’échéance d’une tâche. Il demande une échéance avec une heure.</p>
 <p>Pour être prévenu en arrivant quelque part, ajoutez plutôt un <a href="places.html">lieu</a> à la tâche.</p>
@@ -46,9 +46,11 @@
 <tr><td>Navigateur</td><td>Le rappel est enregistré et synchronisé, mais ne sonne jamais. Le champ l’indique en dessous.</td></tr>
 </tbody></table>
 <p>Les rappels se synchronisent comme le reste de la tâche&nbsp;: réglez-en un sur votre ordinateur et il sonne sur votre téléphone.</p>
+<h2 id="exact-time">Heure exacte sur Android</h2>
+<p>Depuis Android 12, sonner à l’heure exacte demande une autorisation, désactivée par défaut sur les versions récentes. Sans elle, un rappel peut arriver jusqu’à une heure plus tard. Tickleaf l’explique à votre premier rappel. Pour l’activer plus tard, ouvrez <strong>Paramètres › Rappels à l’heure exacte</strong>, puis autorisez Tickleaf dans <strong>Alarmes et rappels</strong>.</p>
 <h2>Notifications bloquées</h2>
 <p>Si vous avez refusé l’autorisation, Tickleaf affiche <strong>Notifications désactivées</strong> quand vous réglez un rappel. Autorisez les notifications de Tickleaf dans les réglages de l’appareil, puis rouvrez l’app.</p>
-<nav class="pager"><a href="places.html">← Lieux</a><a href="accounts.html">Comptes et appareils →</a></nav></main></div>
+<nav class="pager"><a href="places.html">← Lieux</a><a href="sharing.html">Listes partagées →</a></nav></main></div>
 <footer class="foot"><div class="wrap">Tickleaf est un projet personnel. <a href="https://github.com/adrien-cardinale/Tickleaf">Code source sur GitHub</a>.</div></footer>
 <script src="../../site.js"></script>
 </body></html>

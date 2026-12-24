@@ -17,7 +17,7 @@
 <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z"/><path d="M3 13l5-5"/></svg></span>tickleaf</a>
 <nav><a href="../docs/index.html" aria-current="page">Docs</a><a href="../download.html">Download</a><a href="https://github.com/adrien-cardinale/Tickleaf">GitHub</a><a class="btn" href="../app/">Open the app</a>
 <a class="lang" href="../fr/docs/apps.html" hreflang="fr" lang="fr" data-lang="fr" title="Lire en français">FR</a><button id="theme" type="button" aria-label="Toggle theme">◐</button></nav></div></header>
-<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html">Tasks and projects</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="accounts.html">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html" aria-current="page">Desktop and Android apps</a></li><li><a href="encryption.html">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
+<div class="wrap docs"><aside class="side"><p class="side-title">Documentation</p><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="tasks.html">Tasks and projects</a></li><li><a href="focus.html">Focus</a></li><li><a href="places.html">Places</a></li><li><a href="reminders.html">Reminders</a></li><li><a href="sharing.html">Shared lists</a></li><li><a href="accounts.html">Accounts and devices</a></li><li><a href="self-hosting.html">Self-hosting</a></li><li><a href="apps.html" aria-current="page">Desktop and Android apps</a></li><li><a href="encryption.html">Encryption and sync</a></li><li><a href="api.html">Relay API</a></li></ul></aside>
 <main class="prose"><h1>Desktop and Android apps</h1>
 <p>The native apps are the web interface packaged with Tauri 2. They work offline, ring <a href="reminders.html">reminders</a> and sync through your server. The Android app also notifies you when you arrive at the <a href="places.html">place</a> of a task.</p>
 <p>Outside text fields, a right-click opens the Tickleaf menu, never the browser menu.</p>
@@ -36,10 +36,17 @@
 <h2 id="android-permissions">Android permissions</h2>
 <p>The Android app asks for each permission the first time a feature needs it.</p>
 <ul><li><strong>Notifications</strong>: for reminders and arrival alerts.</li>
+<li><strong>Alarms &amp; reminders</strong>: to ring reminders <a href="reminders.html#exact-time">at the exact time</a>. The app opens the system settings for this choice.</li>
 <li><strong>Camera</strong>: to scan the QR code at first launch.</li>
 <li><strong>Location</strong>: the first time a task has a place, or when you tap <strong>Use my location</strong>.</li>
 <li><strong>Background location</strong>, shown as <strong>Allow all the time</strong>: right after the location, so arrivals notify with the app closed. From Android 11, the app opens the system settings for this choice.</li></ul>
 <p><strong>Settings › Places</strong> shows whether the arrival alert works with the app closed and asks for the permission again. See <a href="places.html#android">Arrival alerts on Android</a>.</p>
+<h2 id="new-phone">Change phones</h2>
+<p>From version 0.10.0, the Android app stays out of the Google backup: your tasks and keys never go to your Google account.</p>
+<ul><li><strong>With a sync server</strong>: on the new phone, enter your recovery key or scan the QR code of another device. See <a href="accounts.html#pairing">Pair a phone</a>.</li>
+<li><strong>Without a server</strong>: <strong>export your tasks first</strong>, with <strong>Settings › Export</strong>, and copy the file off the phone. A spreadsheet opens it, but Tickleaf cannot read it back. To find your tasks in the new app, connect the old phone to a server first.</li></ul>
+<p>Since Android 12, the direct transfer from the old phone to the new one, by cable or Wi-Fi, can copy the app with its tasks. It depends on the phones, so do not rely on it alone.</p>
+<p>A backup made by an earlier version can stay in your Google account until you delete it there.</p>
 <h2>Closing the app</h2>
 <p>The desktop app waits for the local save before it closes, up to 3 seconds. Pending changes go to the server as soon as the app moves to the background.</p>
 <h2>Connect synchronization</h2>
