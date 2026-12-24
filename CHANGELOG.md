@@ -4,7 +4,7 @@ All notable changes to Tickleaf are documented here. The format follows [Keep a 
 
 The section matching the released version is attached automatically as the GitHub release notes.
 
-## [0.9.1] - 2026-12-23
+## [0.9.1] - 2026-12-24
 
 This release only changes the Android app, mostly its reminders.
 
