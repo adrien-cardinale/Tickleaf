@@ -378,7 +378,7 @@ Changes go through the same code as the interface, so they show up at once and s
 
 ## Where the data lives
 
-The SQLite database runs in memory with sql.js. It is saved encrypted in IndexedDB (database `tickleaf`, entry `database:<id>`, key in the entry `master-key:<id>`) 500 ms after the last write. `<id>` is the public user id derived from the key. The entry `accounts` lists the accounts and the open one. The `database` and `master-key` entries of an earlier version move under the new names on the next launch.
+The SQLite database runs in memory with sql.js. It is saved encrypted in IndexedDB (database `tickleaf`, entry `database-v2:<id>`, key in the entry `master-key:<id>`) 500 ms after the last write. `<id>` is the public user id derived from the key. The entry `accounts` lists the accounts and the open one. The `database` and `master-key` entries of an earlier version move under the new names on the next launch. The entry `database:<id>` belongs to the versions up to 0.9.1, which open whatever they find there: it stays as they left it, and what they change in it later is taken at the next start, by comparison with the entry `database-taken:<id>`.
 
 Only one tab opens an account at a time, through a Web Lock. Another tab waits and opens when the first one closes. Over plain HTTP, browsers hide Web Locks: a weaker `BroadcastChannel` check replaces them.
 

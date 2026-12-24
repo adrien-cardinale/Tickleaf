@@ -16,6 +16,7 @@ import { createTask, deleteTask, listAllTasks, updateTask } from "../services/ta
 import { createSpace, shareProject } from "../sharing"
 import { createMemoryDisk, createMemoryIdb, type MemoryDisk } from "../test-support/memory-idb"
 import { insertRow, openVersion091 } from "../test-support/version-091"
+import { acquireDatabaseLock } from "./database-lock"
 import { idbDelete, idbGet, idbKeys, idbSet } from "./idb"
 import { type LocalDatabase, openLocalDb } from "./open-local-db"
 
@@ -31,7 +32,15 @@ const originals = new Map(GLOBALS.map((name) => [name, Object.getOwnPropertyDesc
 const originalLocks = Object.getOwnPropertyDescriptor(navigator, "locks")
 const warned = spyOn(toast, "warning")
 
+/** A page that waited for another tab stays blocked until it is loaded again, or until a lock is refused. */
+async function loadPageAgain(): Promise<void> {
+  const nothing = () => undefined
+  const hold = () => Promise.reject(new Error("refusé"))
+  await acquireDatabaseLock("autre", { onLost: nothing, reload: nothing, hold }).catch(nothing)
+}
+
 beforeEach(async () => {
+  await loadPageAgain()
   disk = createMemoryDisk()
   const page = { addEventListener: () => undefined, location: { reload: () => undefined } }
   const values = {
