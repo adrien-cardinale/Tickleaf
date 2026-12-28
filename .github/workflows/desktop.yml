@@ -107,7 +107,7 @@ jobs:
             apps/desktop/src-tauri/target/**/bundle/**/*.dmg
             apps/desktop/src-tauri/target/**/bundle/**/*.deb
             apps/desktop/src-tauri/target/**/bundle/**/*.rpm
-            apps/desktop/src-tauri/target/**/bundle/**/*.AppImage
+            apps/desktop/src-tauri/target/**/bundle/**/Tickleaf*.AppImage
             apps/desktop/src-tauri/target/**/bundle/**/*.app.tar.gz
             apps/desktop/src-tauri/target/**/bundle/**/*.sig
           if-no-files-found: error
@@ -221,7 +221,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          mapfile -t files < <(find artifacts -type f \( -name '*.msi' -o -name '*.exe' -o -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.apk' -o -name '*.app.tar.gz' \))
+          mapfile -t files < <(find artifacts -type f \( -name '*.msi' -o -name '*.exe' -o -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' -o -name 'Tickleaf*.AppImage' -o -name '*.apk' -o -name '*.app.tar.gz' \))
           if [[ ${#files[@]} -eq 0 ]]; then
             echo "Aucun installateur trouvé dans les artefacts" >&2
             exit 1

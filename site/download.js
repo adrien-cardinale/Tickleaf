@@ -7,7 +7,7 @@
     dmg: /\.dmg$/i,
     deb: /\.deb$/i,
     rpm: /\.rpm$/i,
-    appimage: /\.appimage$/i,
+    appimage: /^tickleaf.*\.appimage$/i,
     apk: /\.apk$/i,
   }
   const TEXTS = {

@@ -34,9 +34,12 @@ The public site under `site/` comes in both languages too: English at the root, 
 | `bun run android:build` | Builds the Android APK and AAB. |
 | `bun run ios:init` | Generates the Xcode project, on a Mac with Xcode. |
 | `bun run ios:dev` | Starts the app in the iOS simulator. |
+| `bun run ios:build` | Builds the iOS app. |
 | `bun run desktop:check-version` | Checks that `package.json`, `Cargo.toml` and `Cargo.lock` of `apps/desktop` carry the same version. |
 | `bun run typecheck` | Type-checks every package. |
-| `bun run test` | Runs the unit tests of `core`, `web` and `server`. |
+| `bun run test` | Runs the unit tests of `core`, `web`, `server` and `desktop`. |
+| `bun run i18n:check` | Checks every translation for missing texts and errors. |
+| `bun run i18n:register` | Registers the languages after a file is added to or removed from `translations/`. |
 | `bun run lint` | Runs Biome. |
 | `bun run format` | Formats the code with Biome. |
 | `bun run db:generate` | Generates a migration after a schema change, then bundles it. |
@@ -212,7 +215,7 @@ Only the description of a file (name, type, size, SHA-256) goes through the log.
 
 ## Content Security Policy
 
-The relay sends a Content Security Policy with the web app, and `tauri.conf.json` declares one for the desktop and mobile apps. Scripts come from the app only. The external hosts are `tile.openstreetmap.org` (map tiles) and `nominatim.openstreetmap.org` (place search). A new external host must be added to `apps/server/src/security-headers.ts` and to `tauri.conf.json`.
+The relay sends a Content Security Policy with the web app, and `tauri.conf.json` declares one for the desktop and mobile apps. Scripts come from the app only. The external hosts are `tile.openstreetmap.org` (map tiles) and `nominatim.openstreetmap.org` (place search). The relay also allows `login.microsoftonline.com` and `graph.microsoft.com`, for an import from Microsoft To Do that stays hidden unless the build sets `VITE_MICROSOFT_CLIENT_ID`. A new external host must be added to `apps/server/src/security-headers.ts` and to `tauri.conf.json`.
 
 ## Synchronization
 
