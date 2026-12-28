@@ -4,7 +4,7 @@ All notable changes to Tickleaf are documented here. The format follows [Keep a 
 
 The section matching the released version is attached automatically as the GitHub release notes.
 
-## [0.10.0] - 2026-12-24
+## [0.10.0] - 2026-12-28
 
 ### Before you update
 
